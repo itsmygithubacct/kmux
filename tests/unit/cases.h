@@ -24,7 +24,7 @@ static inline void run_cases(const char *path, char *(*run)(const char *input, s
     if(!file) return;
     for(unsigned number=1;(n=getline(&line,&size,file))>0;++number) {
         char *tab=strchr(line,'\t');
-        if(*line=='#' || *line=='\n') continue;
+        if(!strncmp(line,"# ",2) || !strncmp(line,"#!",2) || *line=='\n') continue;
         if(line[n-1]=='\n') line[--n]=0;
         if(!tab) { fprintf(stderr,"%s:%u: no result recorded\n",path,number); ++test_failures; continue; }
         size_t input_length,length;

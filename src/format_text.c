@@ -61,6 +61,14 @@ char *km_format_pretty_time(int64_t when, bool seconds) {
     else format="%h%y";
     return km_strdup(strftime(text,sizeof text,format,&day)?text:"");
 }
+/* Like ctime(3), which is in English in every locale. */
+char *km_format_full_time(int64_t when) {
+    static const char days[]="SunMonTueWedThuFriSat",months[]="JanFebMarAprMayJunJulAugSepOctNovDec";
+    time_t t=(time_t)when; struct tm tm;
+    if(!localtime_r(&t,&tm)) return NULL;
+    return km_printf("%.3s %.3s%3d %.2d:%.2d:%.2d %lld",days+tm.tm_wday*3,months+tm.tm_mon*3,tm.tm_mday,tm.tm_hour,
+                     tm.tm_min,tm.tm_sec,1900+(long long)tm.tm_year);
+}
 char *km_format_relative_time(int64_t when) {
     int64_t age=km_time()-when,parts[]={age/86400,age%86400/3600,age%3600/60,age%60};
     if(age<0) return NULL;
@@ -131,30 +139,24 @@ char *km_format_substitute(const char *text, const char *pattern, const char *wi
 }
 
 /* To a whole number. What does not fit becomes the lowest, as on the machines tmux usually runs on. */
-static double whole(double d) { return d>=-0x1p63 && d<0x1p63?(double)(long long)d:-0x1p63; }
-char *km_format_calculate(const char *operator, const char *left, const char *right, bool real, int digits, char **why) {
-    static const char *const operators[]={"+","-","*","/","%","m","==","!=",">","<",">=","<="};
-    size_t kind=0; char *end; double a,b,result;
-    *why=NULL;
-    while(kind<KM_COUNT(operators) && strcmp(operators[kind],operator)) ++kind;
-    a=strtod(left,&end);
-    if(*end) { *why=km_printf("expression left side is invalid: %s",left); return NULL; }
-    b=strtod(right,&end);
-    if(*end) { *why=km_printf("expression right side is invalid: %s",right); return NULL; }
-    if(!real) { a=whole(a); b=whole(b); }
-    switch(kind) {
-        case 0: result=a+b; break;
-        case 1: result=a-b; break;
-        case 2: result=a*b; break;
-        case 3: result=a/b; break;
-        case 4: case 5: result=fmod(a,b); break;
-        case 6: result=fabs(a-b)<1e-9; break;
-        case 7: result=fabs(a-b)>1e-9; break;
-        case 8: result=a>b; break;
-        case 9: result=a<b; break;
-        case 10: result=a>=b; break;
-        case 11: result=a<=b; break;
-        default: *why=km_printf("expression has no valid operator: '%s'",operator); return NULL;
+double km_format_whole(double d) { return d>=-0x1p63 && d<0x1p63?(double)(long long)d:-0x1p63; }
+int km_format_operator(const char *name) {
+    static const char *const names[]={"+","-","*","/","%","m","==","!=",">","<",">=","<="};
+    for(size_t i=0;i<KM_COUNT(names);++i) if(!strcmp(names[i],name)) return (int)i;
+    return -1;
+}
+double km_format_calculate(int operator, double a, double b) {
+    switch(operator) {
+        case 0: return a+b;
+        case 1: return a-b;
+        case 2: return a*b;
+        case 3: return a/b;
+        case 4: case 5: return fmod(a,b);
+        case 6: return fabs(a-b)<1e-9;
+        case 7: return fabs(a-b)>1e-9;
+        case 8: return a>b;
+        case 9: return a<b;
+        case 10: return a>=b;
+        default: return a<=b;
     }
-    return km_printf("%.*f",digits,real?result:whole(result));
 }

@@ -40,7 +40,7 @@ void km_commands_join_group(KmCommandList *, KmCommandList *from); /* the same, 
 KmCommandList *km_commands_copy(const KmCommandList *, char *const *with, unsigned count);
 size_t km_commands_count(const KmCommandList *);
 KmCommand *km_commands_at(const KmCommandList *, size_t);
-/* " ; " between commands and " ;; " between groups, or if escaped " \\; " everywhere. */
+/* " ; " between commands and " ;; " between groups, or if escaped " \; " everywhere. */
 char *km_commands_print(const KmCommandList *, bool escaped);
 /* Takes ownership of what is inside values. */
 KmCommand *km_command_new(KmArg *values, unsigned count, const char *file, unsigned line, char **error);
