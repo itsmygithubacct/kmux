@@ -8,9 +8,9 @@ static KmResult report(KmItem *item, void *data) { km_item_error(item,"%s",(char
 /* The command that opened the prompt goes on. */
 static void go_on(KmItem **item) {
     KmItem *i=*item; if(!i) return;
-    *item=NULL; km_item_continue(i);
+    KmClient *client=i->client; *item=NULL; km_item_continue(i);
     /* Nobody runs the queue of a client that has gone. This frees what is in it. */
-    KmClient *client=i->client; if(!client || !(client->flags&KM_CLIENT_DEAD)) return;
+    if(!client || !(client->flags&KM_CLIENT_DEAD)) return;
     km_client_ref(client); km_queue_client_lost(client); km_client_unref(client);
 }
 

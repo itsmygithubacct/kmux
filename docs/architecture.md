@@ -22,7 +22,8 @@ kmux is new code that behaves like tmux 3.8a. This page is for people who change
 | Language | `args` `parse` `command` `options` `options_table` `style` `format` | Base. Reaches objects only through callbacks |
 | Layout | `layout` `layout_floating` `layout_named` `layout_text` `json` | Base. Works on numbers, not panes |
 | Objects | `model` `session` `window` `pane` `spawn` `environ` | All of the above |
-| Server | `server` `client` `queue` `target` `variables` `draw` | Objects |
+| Prompts | `prompt` `prompt_text` `prompt_complete` `prompt_draw` `prompt_history` | Options, formats and command names. Not where they are shown |
+| Server | `server` `client` `queue` `target` `variables` `draw` `status` `input` `prompt_pane` | Objects |
 | Commands | `cmd_*` `command_table` | Everything |
 
 Modules use each other only through their headers. A module that would need to know about an object
@@ -36,6 +37,21 @@ line and anything on top. `draw.c` describes these in a `KmScene`, and `compose.
 that alone, so it can be tested without a server. The terminal writer compares it with what the terminal already shows and
 sends the difference. If a client's terminal is slow, frames are skipped until it has caught up, so a
 slow client cannot hold up a pane or fill the server's memory.
+
+## Prompts
+
+A `KmPrompt` is one line that asks for text. Whoever shows it passes on keys and draws it: `status.c` for a
+client, `prompt_pane.c` for `command-prompt -P`, and modes such as choose-tree. Its callback may free it, so
+after a key look at `gone` in the result before using the prompt again. `input.c` offers a key to a message,
+then to prompts, and only then to the key tables. While a command waits for its prompt, `offer` in `KmItem` lets
+later keys reach that prompt instead of queueing behind the command.
+
+Most prompts and messages freeze the panes on that client: `draw.c` marks their rows as `kept` in the frame, and
+the terminal writer leaves those alone. They are drawn again when the prompt closes.
+
+The history file belongs to the user. It is written only if all of it was read and nobody has changed it since. If
+it did change, it is read again and the new lines are put after it. The new file gets a name of its own first and
+then takes the place of the old one.
 
 ## Rules for code
 
