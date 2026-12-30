@@ -30,7 +30,6 @@ void km_tty_invalidate(KmTty *t) {
     if(t->rows) memset(t->joined,0,t->rows);
     t->cx=t->cy=KM_TTY_UNKNOWN; t->pen_known=false; t->raw_valid=false; t->lost=true;
 }
-void km_tty_forget_screen(KmTty *t) { km_tty_invalidate(t); }
 void km_tty_resize(KmTty *t, unsigned cols, unsigned rows) {
     size_t row;
     if(__builtin_mul_overflow((size_t)cols,sizeof(KmCell),&row)) km_fatal("terminal of %u columns",cols);

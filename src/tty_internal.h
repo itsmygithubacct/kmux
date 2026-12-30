@@ -87,7 +87,6 @@ void km_tty_resolve(KmTty *, const KmCell *, KmCell *out); /* as this terminal c
 void km_tty_set_pen(KmTty *, const KmCell *);
 void km_tty_reset_pen(KmTty *);
 /* tty_draw.c */
-void km_tty_forget_screen(KmTty *);
 void km_tty_free_links(KmTty *);
 /* tty_input.c */
 void km_tty_build_keys(KmTty *);
