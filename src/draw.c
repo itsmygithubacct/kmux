@@ -8,7 +8,7 @@
 #include <string.h>
 
 typedef struct {
-    KmClient *client; KmScene scene; int32_t theme[KM_THEME_COLOURS];
+    KmClient *client; KmScene scene; bool again; /* formats are worked out again */
     KmList panes;                    /* KmPane, one for each in shown, lowest first */
     KmScenePane *shown;
     KmList made;                     /* KmScreen, only for this frame */
@@ -17,38 +17,67 @@ typedef struct {
     bool prompts; int prompt_x,prompt_y; /* the cursor of the client's prompt */
 } Picture;
 
+/* What comes from formats and styles. As in tmux it is worked out when a client or its status line is drawn again, and
+ * stays the same while programs only write. */
+typedef struct {
+    uint32_t pane; bool active; KmCell border;
+    bool has_bar; unsigned bar_width,bar_pad; KmCell bar;
+    KmScreen *text; KmCell text_base; /* the status line, if it was needed */
+} PaneLook;
+struct KmDrawn {
+    bool known; uint32_t window,active; int32_t theme[KM_THEME_COLOURS]; KmCell border,inside,outside; char *title;
+    PaneLook *panes; size_t count;
+};
+static void forget(struct KmDrawn *k) {
+    for(size_t i=0;i<k->count;++i) km_screen_free(k->panes[i].text);
+    km_free(k->panes); km_free(k->title); *k=(struct KmDrawn){0};
+}
+void km_client_drawn_free(KmClient *c) { if(c->drawn) forget(c->drawn); km_free(c->drawn); c->drawn=NULL; }
+
 static KmCell option_cell(KmOptions *options, const char *name, const KmScope *scope) {
     KmStyle style; km_options_style(options,name,scope,&style); return style.cell;
 }
 
-/* The scroll bar. Works out pane->bar as well, which the mouse uses. */
-static void describe_bar(KmPane *p, KmScenePane *out) {
-    const KmWindow *w=p->window; const char *when=km_options_choice(w->options,"pane-scrollbars"); const KmPane *zoomed=km_window_zoomed_pane(w);
-    bool scrolls=p->mode && p->mode->history,modal=!strcmp(when,"modal"),hides=modal || !strcmp(when,"auto-hide");
-    p->bar.over=hides; p->bar.on=strcmp(when,"off") && (!modal || scrolls) && !p->screen->saved_grid &&
-                                 !(zoomed && zoomed->mode && zoomed->mode->hides_border_status);
-    if(!p->bar.on) return;
+static PaneLook *look_of(const Picture *d, const KmPane *p) {
+    struct KmDrawn *k=d->client->drawn; bool active=p->window->active==p;
+    for(size_t i=0;i<k->count;++i) if(k->panes[i].pane==p->id) return &k->panes[i];
+    k->panes=km_realloc(k->panes,k->count+1,sizeof(*k->panes)); PaneLook *l=&k->panes[k->count++];
+    const KmScope scope=km_scope(d->client,NULL,NULL,(KmPane *)p);
+    *l=(PaneLook){.pane=p->id,.active=active,.border=option_cell(p->options,active?"pane-active-border-style":"pane-border-style",&scope)};
+    return l;
+}
+static void bar_look(const KmPane *p, PaneLook *l) {
     /* What the option does not say comes from its default, not from no style. */
     KmStyle style; const KmCell base=KM_CELL_DEFAULT; const KmOption *option=km_options_get(p->options,"pane-scrollbars-style");
     const KmScope nothing={0}; const char *own=km_options_string(p->options,"pane-scrollbars-style"),*texts[]={km_option_entry(option)->default_text,own};
     km_style_from_cell(&style,&base);
     for(size_t i=0;i<KM_COUNT(texts);++i) { char *text=km_format_text(&nothing,texts[i]); km_style_parse(&style,&base,text); km_free(text); }
-    p->bar.width=style.width>0?(unsigned)style.width:1; p->bar.pad=style.pad>0?(unsigned)style.pad:0;
+    l->bar_width=style.width>0?(unsigned)style.width:1; l->bar_pad=style.pad>0?(unsigned)style.pad:0; l->bar=style.cell; l->has_bar=true;
+}
+
+/* The scroll bar. Works out pane->bar as well, which the mouse uses. */
+static void describe_bar(KmPane *p, KmScenePane *out, PaneLook *look) {
+    const KmWindow *w=p->window; const char *when=km_options_choice(w->options,"pane-scrollbars"); const KmPane *zoomed=km_window_zoomed_pane(w);
+    bool scrolls=p->mode && p->mode->history,modal=!strcmp(when,"modal"),hides=modal || !strcmp(when,"auto-hide");
+    p->bar.over=hides; p->bar.on=strcmp(when,"off") && (!modal || scrolls) && !p->screen->saved_grid &&
+                                 !(zoomed && zoomed->mode && zoomed->mode->hides_border_status);
+    if(!p->bar.on) return;
+    if(!look->has_bar) bar_look(p,look);
+    p->bar.width=look->bar_width; p->bar.pad=look->bar_pad;
     if(scrolls) { p->mode->history(p,&out->bar.offset,&out->bar.lines); out->bar.moved=true; }
     km_compose_slider(out,&p->bar.y,&p->bar.rows);
     if(hides && !p->bar.shown) return;
-    out->bar.width=p->bar.width; out->bar.pad=p->bar.pad; out->bar.style=style.cell; out->bar.overlay=hides;
+    out->bar.width=p->bar.width; out->bar.pad=p->bar.pad; out->bar.style=look->bar; out->bar.overlay=hides;
     out->bar.left=!strcmp(km_options_choice(w->options,"pane-scrollbars-position"),"left");
 }
 static void describe_pane(const Picture *d, KmPane *p, KmScenePane *out) {
-    const KmWindow *w=p->window; bool active=w->active==p; int index=km_window_pane_index(w,p);
+    const KmWindow *w=p->window; int index=km_window_pane_index(w,p);
     *out=(KmScenePane){.screen=km_pane_shown(p),.x=p->x,.y=p->y,.cols=p->cols,.rows=p->rows,.floating=p->floating,
                        .index=index>0?(unsigned)index:0,.palette=&p->palette,.status=km_pane_border_status(p)};
     out->lines=(KmLines)km_options_number(p->floating?p->options:w->options,"pane-border-lines");
     const KmPaneStyle style=km_pane_style(p); out->fg=style.fg; out->bg=style.bg; out->dim=style.dim>0?(unsigned)style.dim:0;
-    const KmScope scope=km_scope(d->client,NULL,NULL,p);
-    out->border=option_cell(p->options,active?"pane-active-border-style":"pane-border-style",&scope);
-    describe_bar(p,out);
+    PaneLook *look=look_of(d,p); out->border=look->border;
+    describe_bar(p,out,look);
 }
 /* From the lowest to the top one. */
 static void describe_panes(Picture *d) {
@@ -68,10 +97,11 @@ static void describe_panes(Picture *d) {
 
 /* The status line of a pane. What the format leaves empty stays border. */
 static const KmScreen *border_text(void *data, size_t at, unsigned width) {
-    Picture *d=data; KmPane *p=d->panes.items[at]; const KmScope scope=km_scope(d->client,NULL,NULL,p);
+    Picture *d=data; KmPane *p=d->panes.items[at]; const KmScope scope=km_scope(d->client,NULL,NULL,p); PaneLook *look=look_of(d,p);
+    if(look->text && look->text->cols==width && !memcmp(&look->text_base,&d->shown[at].border,sizeof(look->text_base))) return look->text;
     KmFormat *f=km_format_new(&scope); km_format_set_flags(f,KM_FORMAT_STATUS); km_format_set_kind(f,'P');
     char *text=km_format_expand_time(f,km_options_string(p->options,"pane-border-format")); km_format_free(f);
-    KmScreen *s=km_screen_new(width,1,0); km_list_add(&d->made,s);
+    KmScreen *s=km_screen_new(width,1,0); km_screen_free(look->text); look->text=s; look->text_base=d->shown[at].border;
     km_style_ranges_free(&p->border_ranges);
     km_styled_draw(s,&d->shown[at].border,width,text,&p->border_ranges,false); km_free(text);
     return s;
@@ -105,7 +135,7 @@ static void describe_lines(Picture *d) {
     d->scene.status_lines=n; d->scene.lines=d->lines;
     d->scene.status_top=!strcmp(km_options_choice(c->session->options,"status-position"),"top");
     if(row>=0) {
-        km_status_update(c);
+        if(d->again) km_status_update(c);
         for(unsigned i=0;i<n;++i) d->lines[d->scene.line_count++]=(KmSceneScreen){c->status[i],0,row+(int)i};
     }
     KmScreen *message=km_status_message(c,&at);
@@ -161,11 +191,20 @@ void km_client_draw(KmClient *c) {
     if(!c->frame) c->frame=km_frame_new(c->cols,c->rows);
     if(c->frame->cols!=c->cols || c->frame->rows!=c->rows) km_frame_resize(c->frame,c->cols,c->rows);
     KmFrame *f=c->frame; Picture d={.client=c,.scene=KM_SCENE_EMPTY}; KmScene *s=&d.scene; const KmScope scope=km_scope(c,NULL,NULL,NULL);
+    if(!c->drawn) c->drawn=km_alloc(sizeof(*c->drawn));
+    struct KmDrawn *k=c->drawn; d.again=c->redraw || c->redraw_status || !k->known || k->window!=w->id || k->active!=w->active->id;
+    if(d.again) {
+        forget(k); k->known=true; k->window=w->id; k->active=w->active->id; km_client_theme_colours(c,k->theme);
+        k->border=option_cell(w->options,"pane-border-style",&scope); k->inside=fill(w,true); k->outside=fill(w,false);
+        if(km_options_number(options,"set-titles")) {
+            KmFormat *format=km_format_new(&scope); k->title=km_format_expand_time(format,km_options_string(options,"set-titles-string")); km_format_free(format);
+        }
+    }
     s->cols=c->cols; s->rows=c->rows; s->window_cols=w->cols; s->window_rows=w->rows;
     describe_lines(&d); describe_panes(&d); choose_view(&d); describe_top(&d); focus_prompt(&d);
     s->indicators=(KmIndicators)km_options_number(w->options,"pane-border-indicators");
     s->halves=km_layout_two_panes(w->layout,&s->halves_split);
-    s->border=option_cell(w->options,"pane-border-style",&scope); s->inside=fill(w,true); s->outside=fill(w,false);
+    s->border=k->border; s->inside=k->inside; s->outside=k->outside;
     s->pane_status=border_text; s->data=&d;
     const char *bars=km_options_choice(w->options,"pane-scrollbars");
     s->mouse=km_options_number(options,"mouse")!=0; s->plain_bold=km_tty_has_capability(c->tty,"Nobr");
@@ -173,7 +212,7 @@ void km_client_draw(KmClient *c) {
     s->erases=km_tty_erases_colour(c->tty)?KM_ERASES_COLOUR:0;
     for(size_t i=0;i<KM_COUNT(ways);++i) if(km_tty_has_capability(c->tty,ways[i].name)) s->erases|=ways[i].erases;
     s->mouse_moves=km_options_number(options,"focus-follows-mouse") || !strcmp(bars,"modal") || !strcmp(bars,"auto-hide");
-    km_client_theme_colours(c,d.theme); s->theme=d.theme; s->default_fg=own_colour(c,true); s->default_bg=own_colour(c,false);
+    s->theme=k->theme; s->default_fg=own_colour(c,true); s->default_bg=own_colour(c,false);
     /* With a prompt the panes still say if all movement is wanted. */
     if(s->focus && !w->menu && !c->overlay) for(size_t i=0;i<s->pane_count;++i) if(d.shown[i].screen->mode&KM_MODE_MOUSE_ALL) s->mouse_moves=true;
     km_compose(&c->composer,s,f); default_cursor(&d,f);
@@ -189,13 +228,9 @@ void km_client_draw(KmClient *c) {
     }
     if(frozen) f->scroll_lines=0;
 
-    char *title=NULL;
-    if(km_options_number(options,"set-titles")) {
-        KmFormat *format=km_format_new(&scope); title=km_format_expand_time(format,km_options_string(options,"set-titles-string")); km_format_free(format);
-    }
-    f->title=title; f->path=w->active->screen->path;
+    f->title=k->title; f->path=w->active->screen->path;
     f->together=c->together; c->together=false; km_tty_draw(c->tty,f);
-    f->title=f->path=NULL; km_free(title);
+    f->title=f->path=NULL;
     for(size_t i=0;i<d.made.count;++i) km_screen_free(d.made.items[i]);
     km_list_free(&d.made); km_list_free(&d.panes); km_free(d.shown);
 }

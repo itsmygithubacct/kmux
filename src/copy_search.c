@@ -291,7 +291,7 @@ static void step_over(Copy *c, const Search *s, unsigned *x, unsigned *line, boo
 }
 static void place(Copy *c, unsigned x, unsigned line) {
     unsigned top=copy_top(c);
-    if(line>=top && line-top<c->screen->rows) { c->cx=x; c->cy=line-top; } else copy_go_to(c,x,line,false);
+    if(line>=top && line-top<=c->screen->rows) { c->cx=x; c->cy=line-top; } else copy_go_to(c,x,line,false);
 }
 bool copy_search(Copy *c, bool down, bool regex) {
     KmPane *p=c->pane; const char *text=c->search; bool wrap=km_options_number(p->window->options,"wrap-search"),vi=copy_vi_keys(c),visible=false;

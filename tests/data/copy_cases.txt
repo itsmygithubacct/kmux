@@ -1,0 +1,328 @@
+# Commands in copy mode. The expected results, in copy_cases.expected, come from tmux 3.8a with tools/copy_reference.py.
+# case NAME KEYS COLUMNS ROWS, text BYTES (with \e \n \t \\ \xHH), then steps: do COMMAND [ARGUMENTS] (\s is a space
+# in a word, -N COUNT first repeats it), size COLUMNS ROWS.
+case words vi 30 6
+text one two-three  four\n  five.six (seven)\n\nlast\n
+do history-top
+do start-of-line
+do next-word
+do next-word
+do next-word-end
+do next-space
+do next-space-end
+do -N 3 next-word
+do previous-word
+do -N 2 previous-space
+do back-to-indentation
+do end-of-line
+do cursor-right
+do previous-paragraph
+do next-paragraph
+do next-paragraph
+case words-emacs emacs 30 6
+text one two-three  four\n  five.six (seven)\n\nlast\n
+do history-top
+do next-word-end
+do next-word-end
+do -N 2 next-space-end
+do next-word
+do end-of-line
+do cursor-right
+do cursor-left
+do previous-word
+do back-to-indentation
+case wrapped vi 10 5
+text a long line that wraps around a few times\nshort\n
+do history-top
+do end-of-line
+do -N 3 cursor-down
+do start-of-line
+do select-line
+do copy-selection-no-clear
+do cursor-down
+do copy-selection
+do -N 2 next-word
+do copy-line
+do copy-end-of-line
+case wide vi 12 5
+text \xe6\xbc\xa2\xe5\xad\x97 a\xcc\x81b\n\tx\ty\nab\xe6\x97\xa5\xe6\x9c\xac\xe6\xbc\xa2\xe5\xad\x97\xe6\x97\xa5\xe6\x9c\xac\n
+do history-top
+do cursor-right
+do cursor-right
+do cursor-right
+do begin-selection
+do cursor-down
+do cursor-right
+do cursor-down
+do copy-selection
+do start-of-line
+do -N 3 cursor-right
+do cursor-up
+do -N 2 cursor-left
+case follow-column emacs 20 6
+text a long first line\nshort\n\nanother long line\n
+do history-top
+do -N 12 cursor-right
+do cursor-down
+do cursor-down
+do cursor-down
+do cursor-left
+do cursor-up
+do cursor-down
+case rectangle vi 20 6
+text abcdef\nghi\njklmno\npq\n
+do history-top
+do -N 2 cursor-right
+do rectangle-toggle
+do begin-selection
+do -N 2 cursor-down
+do -N 2 cursor-right
+do copy-selection-no-clear
+do other-end
+do cursor-left
+do copy-selection
+case rectangle-emacs emacs 20 6
+text abcdef\nghi\njklmno\npq\n
+do history-top
+do cursor-right
+do begin-selection
+do rectangle-on
+do -N 2 cursor-down
+do -N 3 cursor-right
+do copy-selection-no-clear
+do rectangle-off
+do copy-selection
+case by-word vi 24 5
+text alpha beta-gamma delta\nepsilon zeta\n
+do history-top
+do -N 8 cursor-right
+do select-word
+do next-word
+do copy-selection-no-clear
+do other-end
+do previous-word
+do copy-selection
+do selection-mode word
+do begin-selection
+do cursor-down
+do copy-selection
+case by-line vi 24 4
+text one\ntwo\nthree\nfour\nfive\nsix\n
+do -N 2 cursor-up
+do select-line
+do cursor-up
+do cursor-up
+do copy-selection-no-clear
+do -N 4 cursor-down
+do copy-selection
+do -N 2 select-line
+do copy-selection
+case append emacs 20 5
+text one two\nthree four\n
+do history-top
+do begin-selection
+do next-word-end
+do append-selection
+do next-word
+do begin-selection
+do next-word-end
+do append-selection
+case selection-ends emacs 20 4
+text one\ntwo\nthree\nfour\nfive\nsix\nseven\n
+do history-top
+do begin-selection
+do page-down
+do other-end
+do scroll-up
+do scroll-down
+do page-down
+do stop-selection
+do cursor-up
+do clear-selection
+case pages vi 10 4
+text 1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n
+do page-up
+do halfpage-up
+do page-up
+do scroll-down
+do -N 3 scroll-up
+do halfpage-down
+do page-down
+do history-top
+do history-bottom
+do goto-line 7
+do goto-line 9999
+do goto-line -1
+do top-line
+do middle-line
+do bottom-line
+do scroll-middle
+do scroll-top
+do scroll-bottom
+do recentre-top-bottom
+do recentre-top-bottom
+do recentre-top-bottom
+case small emacs 8 2
+text 1 a\n2 bb\n3 a\n4 bb\n5 a\n6 bb\n7 a\n8 bb\n
+do search-backward bb
+do search-again
+do search-reverse
+do begin-selection
+do cursor-up
+do other-end
+do cursor-down
+do page-up
+do copy-selection
+case search vi 20 5
+text foo bar\nFoo baz foo\nnothing\nfoofoo\nend\n
+do search-backward foo
+do search-again
+do search-again
+do search-reverse
+do search-forward Foo
+do search-again
+do search-backward-text o
+do -N 3 search-again
+do search-forward none
+do search-again
+case search-emacs emacs 20 5
+text foo bar\nFoo baz foo\nnothing\nfoofoo\nend\n
+do history-top
+do search-forward foo
+do search-again
+do search-again
+do search-reverse
+do -N 2 search-reverse
+do search-forward-text o\sb
+do copy-selection
+case regex vi 20 5
+text a1 b22 c333\nno digits\nd4444\n^x\n
+do history-top
+do search-forward [0-9]+
+do search-again
+do search-again
+do search-backward ^[a-z]
+do search-again
+do search-forward-text [0-9]+
+do search-forward [
+do search-forward x$
+do search-backward o\s*d
+case search-wrapped vi 8 5
+text abcdefghijklmnop\nxx\nghijxx\n
+do search-backward ghij
+do search-again
+do history-top
+do search-forward hijk
+do search-forward p$
+do search-forward ^i
+case incremental emacs 20 5
+text foo\nfob\nfoo bar\nfab\n
+do search-backward-incremental =f
+do search-backward-incremental =fo
+do search-backward-incremental =foo
+do search-backward-incremental -foo
+do search-backward-incremental +foo
+do search-backward-incremental =
+do search-forward-incremental =fob
+case jumps vi 20 5
+text a.b.c.d\nx.y.z wrapped here once.more\n
+do history-top
+do jump-forward .
+do jump-again
+do jump-reverse
+do -N 2 jump-again
+do jump-to-backward a
+do jump-to-forward c
+do jump-backward .
+do jump-again
+do jump-forward q
+case brackets vi 24 5
+text f(a, [b, c], {d\n  (e) }) tail\n
+do history-top
+do next-matching-bracket
+do previous-matching-bracket
+do -N 7 cursor-right
+do next-matching-bracket
+do next-matching-bracket
+do cursor-right
+do -N 3 cursor-right
+do next-matching-bracket
+do previous-matching-bracket
+case mark emacs 12 4
+text 1\n2\n3\n4\n5\n6\n7\n8\n
+do -N 5 cursor-up
+do set-mark
+do history-bottom
+do jump-to-mark
+do jump-to-mark
+case prompts vi 20 5
+text \e]133;A\e\\$ one\n\e]133;C\e\\out\nout\n\e]133;A\e\\$ two\n\e]133;C\e\\more\nmore\nmore\n
+do previous-prompt
+do previous-prompt
+do previous-prompt
+do next-prompt
+do next-prompt
+do previous-prompt -o
+do previous-prompt -o
+do next-prompt -o
+case resized vi 20 5
+text a line that is longer than the view\n1\n2\n3\n4\n5\n
+do history-top
+do -N 25 cursor-right
+do begin-selection
+do search-forward 3
+size 9 4
+do cursor-down
+do history-bottom
+size 40 8
+do page-up
+do cursor-up
+case wrong emacs 20 4
+text a\nb\nc\nd\ne\n
+do no-such-command
+do goto-line
+do goto-line x
+do cursor-up extra
+do jump-forward
+do search-forward
+do jump-again
+do search-again
+do jump-to-mark
+case past-the-end emacs 6 3
+text ab cd\n\tx yz
+do next-word
+do begin-selection
+do next-word
+do next-word
+do copy-selection-no-clear
+do next-word-end
+do cursor-left
+do history-top
+do -N 9 next-word
+do -N 9 next-space
+case past-the-end-vi vi 6 3
+text ab\nabcdef
+do -N 3 next-word
+do next-word-end
+do -N 2 cursor-right
+do select-word
+do next-word
+do copy-selection
+case mark-resized emacs 30 4
+text one\na line that is long enough\ntwo\nthree\nfour\nfive\n
+do history-top
+do cursor-down
+do -N 20 cursor-right
+do set-mark
+do history-bottom
+size 8 4
+do jump-to-mark
+do begin-selection
+do cursor-down
+do copy-selection
+do jump-to-mark
+do cursor-right
+do jump-to-mark
+do cursor-left
+do jump-to-mark
+do search-backward o

@@ -140,6 +140,10 @@ bool km_list_remove(KmList *l, const void *item) {
 }
 void km_list_free(KmList *l) { km_free(l->items); *l=(KmList){0}; }
 
+uint64_t km_work_ms(void) {
+    struct timespec t; clock_gettime(CLOCK_PROCESS_CPUTIME_ID,&t);
+    return (uint64_t)t.tv_sec*1000+(uint64_t)t.tv_nsec/1000000;
+}
 uint64_t km_now_ms(void) {
     struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t);
     return (uint64_t)t.tv_sec*1000+(uint64_t)t.tv_nsec/1000000;
