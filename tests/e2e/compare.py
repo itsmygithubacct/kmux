@@ -81,6 +81,9 @@ class Side:
         self.out("new-session", "-d", "-x", str(cols), "-y", str(rows), *environment,
                  f"unset TMUX TMUX_PANE; cd {self.folder}; {line}; echo status $?; exec sleep 1000")
         self.out("set", "-g", "status", "off"); self.out("set", "-g", "escape-time", "0")
+        # What is typed before the client has the terminal would be echoed on the main screen.
+        end = time.time() + 5
+        while time.time() < end and self.out("display-message", "-p", "#{alternate_on}").strip() != "1": time.sleep(0.05)
 
     def keys(self, *keys): self.out("send-keys", *keys); self.settle()
     def text(self, text): self.out("send-keys", "-l", text); self.settle()
