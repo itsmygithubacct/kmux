@@ -7,7 +7,7 @@
 #include "queue.h"
 #include <string.h>
 
-typedef struct { KmKey key; KmMouse mouse; } Event;
+typedef struct { KmKey key; KmMouse mouse; KmClient *client; /* if it is in the queue of another one */ } Event;
 
 static const char *table_of(const KmClient *c) {
     return c->key_table?c->key_table:km_options_string(c->session->options,"key-table");
@@ -105,19 +105,29 @@ static void handle(KmClient *c, KmItem *item, Event *e) {
     if(c->session && c->session->current) use_now(c);
 }
 static KmResult queued_key(KmItem *i, void *data) {
-    Event *e=data; KmClient *c=i->client;
+    Event *e=data; KmClient *c=e->client?e->client:i->client;
     if(c->session && c->session->current && !(c->flags&(KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED|KM_CLIENT_EXITING))) handle(c,i,e);
-    km_free(e); return KM_DONE;
+    km_client_unref(e->client); km_free(e); return KM_DONE;
+}
+/* False if the key has done its work already, or can do none. */
+static bool to_queue(KmClient *c, KmKey key) {
+    if(!c->session || !c->session->current || c->flags&(KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED|KM_CLIENT_EXITING)) return false;
+    if(!(c->flags&KM_CLIENT_READONLY) && key!=KM_KEY_FOCUS_IN && key!=KM_KEY_FOCUS_OUT) {
+        if(c->message) { if(c->message_ignore_keys) return false; km_client_clear_message(c); }
+        if(ends_dead_pane(c->session->current->window->active,key)) return false;
+    }
+    return true;
 }
 void km_client_key(KmClient *c, KmKey key, const KmMouse *m) {
-    if(!c->session || !c->session->current || c->flags&(KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED|KM_CLIENT_EXITING)) return;
-    if(!(c->flags&KM_CLIENT_READONLY) && key!=KM_KEY_FOCUS_IN && key!=KM_KEY_FOCUS_OUT) {
-        if(c->message) { if(c->message_ignore_keys) return; km_client_clear_message(c); }
-        if(ends_dead_pane(c->session->current->window->active,key)) return;
-    }
+    if(!to_queue(c,key)) return;
     /* After earlier commands, which may change what this key means. */
     Event *e=km_alloc(sizeof(*e)); e->key=key; if(m) e->mouse=*m;
     km_queue_append_callback(c,"key",queued_key,e);
+}
+void km_client_key_after(KmClient *c, KmKey key, KmItem *after) {
+    if(!to_queue(c,key)) return;
+    Event *e=km_alloc(sizeof(*e)); e->key=key; e->client=km_client_ref(c);
+    km_queue_insert_callback(after,"key",queued_key,e);
 }
 void km_client_paste(KmClient *c, const void *bytes, size_t n) {
     if(!c->session || !c->session->current || c->flags&KM_CLIENT_READONLY) return;

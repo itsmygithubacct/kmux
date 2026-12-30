@@ -276,7 +276,8 @@ void km_client_view(KmClient *, const char *line); /* output of a command, in a 
 void km_pane_view(KmPane *, const char *line);     /* the same for a pane */
 void km_client_redraw(KmClient *);
 void km_client_redraw_status(KmClient *);
-void km_client_key(KmClient *, KmKey, const KmMouse *); /* typed, or from send-keys -K */
+void km_client_key(KmClient *, KmKey, const KmMouse *); /* typed */
+void km_client_key_after(KmClient *, KmKey, KmItem *after); /* send-keys -K: what it does comes before the next command */
 void km_client_paste(KmClient *, const void *, size_t);
 void km_client_set_table(KmClient *, const char *name); /* NULL for the default, see key-table */
 /* The terminal's answers, for the pane that asked. */

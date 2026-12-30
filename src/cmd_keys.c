@@ -115,7 +115,7 @@ KmResult km_cmd_list_keys(KmCommand *command, KmItem *item) {
 static bool send_key(KmItem *item, const KmArgs *args, KmKey key) {
     KmClient *client=item->target_client;
     if(!km_args_has(args,'K')) return km_pane_key(item->target.pane,client,key,NULL);
-    if(client) km_client_key(client,key|KM_KEY_SENT,NULL);
+    if(client) km_client_key_after(client,key|KM_KEY_SENT,item);
     return true;
 }
 static void send_text(KmItem *item, const KmArgs *args, const char *text) {
