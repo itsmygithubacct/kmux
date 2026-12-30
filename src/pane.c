@@ -16,6 +16,7 @@
  * OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 #define _GNU_SOURCE
+#include "control.h"
 #include "mode.h"
 #include "model.h"
 #include "queue.h"
@@ -248,7 +249,7 @@ static _Noreturn void run_program(KmPane *p, const KmSession *s, KmEnviron *envi
 }
 /* Starts the program in a pane that has a place and a size. */
 static bool start(KmPane *p, const KmSpawn *how, bool again, char **error) {
-    KmSession *s=how->session; KmClient *c=how->client;
+    KmSession *s=how->session; KmClient *c=how->asked;
     if(how->command_count) {
         KmStrings words={0};
         for(unsigned i=0;i<how->command_count;++i) km_strings_add(&words,how->command[i]);
@@ -352,7 +353,7 @@ bool km_pane_respawn(KmPane *p, const KmSpawn *how, bool kill, char **error) {
     }
     km_server_reaped_cancel(p); km_stream_free(p->io); p->io=NULL; p->pid=0;
     km_mode_close_all(p); km_screen_reset(p->screen); km_grid_clear_history(p->screen->grid); km_vt_reset(p->vt,true);
-    p->output_bytes=0;
+    p->output_bytes=0; km_control_forget_output(p);
     if(!start(p,how,true,error)) return false;
     km_pane_redraw(p); return true;
 }

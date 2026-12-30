@@ -16,6 +16,7 @@
 #include <unistd.h>
 
 static uint32_t next_client;
+enum { EXIT_WAIT_MS=10000 };
 enum { GONE=KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED|KM_CLIENT_EXITING };
 
 KmClient *km_client_ref(KmClient *c) { ++c->references; return c; }
@@ -134,7 +135,7 @@ static void terminal_stop(KmClient *c) {
     /* The setting is shared with the shell, which expects it as it was. */
     fcntl(fd,F_SETFL,c->old_status_flags);
 }
-static bool terminal_open(KmClient *c, char **error) {
+bool km_client_open(KmClient *c, char **error) {
     if(c->tty || c->flags&KM_CLIENT_CONTROL) return true;
     if(c->ttyname && !strcmp(c->ttyname,_PATH_TTY)) { *error=km_printf("can't use %s",c->ttyname); return false; }
     if(!(c->flags&KM_CLIENT_TERMINAL)) { *error=km_strdup("not a terminal"); return false; }
@@ -168,7 +169,7 @@ void km_client_resume(KmClient *c) {
 
 /* Attaching and leaving. */
 bool km_client_attach(KmClient *c, KmSession *s, char **error) {
-    if(!terminal_open(c,error)) return false;
+    if(!km_client_open(c,error)) return false;
     c->attached=true; km_peer_send(c->peer,KM_MSG_ATTACHED,0,0,"",0);
     km_client_set_session(c,s);
     km_notify("client-attached",s,NULL,NULL,c);
@@ -195,13 +196,25 @@ void km_client_exit(KmClient *c, int status, const char *message) {
     if(c->flags&(KM_CLIENT_EXITING|KM_CLIENT_DEAD)) return;
     c->exit_status=status; c->flags|=KM_CLIENT_EXITING;
     char *text=km_strdup(message?message:""); km_free(c->exit_message); c->exit_message=text;
+    if(c->control) km_control_leaving(c);
     left_session(c);
+}
+/* It does not take what we still have for it. */
+static void give_up(void *data) {
+    KmClient *c=data;
+    if(c->flags&(KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED)) return;
+    if(c->exit_sent) { km_client_lost(c); return; }
+    c->gave_up=true; if(c->control) km_control_give_up(c);
 }
 /* Sends the last message once everything before it is on its way. */
 static void finish_exit(KmClient *c) {
-    if(c->exit_sent || (c->control && !km_control_idle(c)) || !km_files_idle(c)) return;
-    c->exit_sent=true; terminal_close(c);
-    km_peer_send(c->peer,KM_MSG_EXIT,c->exit_status,0,c->exit_message,strlen(c->exit_message));
+    if(c->exit_sent) return;
+    if(!c->gave_up && ((c->control && !km_control_idle(c)) || !km_files_idle(c))) {
+        if(!km_timer_running(&c->exit_timer)) km_timer_start(&c->exit_timer,EXIT_WAIT_MS,give_up,c);
+        return;
+    }
+    c->exit_sent=true; terminal_close(c); km_timer_start(&c->exit_timer,EXIT_WAIT_MS,give_up,c);
+    km_peer_send(c->peer,KM_MSG_EXIT,c->exit_status,c->flags&KM_CLIENT_WAIT_EXIT,c->exit_message,strlen(c->exit_message));
 }
 void km_client_detach(KmClient *c, bool hangup, const char *command) {
     if(!c->session || c->flags&(KM_CLIENT_EXITING|KM_CLIENT_DEAD)) return;
@@ -220,7 +233,7 @@ void km_client_exec(KmClient *c, const char *command) {
 void km_client_lost(KmClient *c) {
     if(c->flags&KM_CLIENT_DEAD) return;
     bool known=c->name && c->flags&(KM_CLIENT_CONTROL|KM_CLIENT_TERMINAL);
-    c->flags|=KM_CLIENT_DEAD; km_list_remove(&km_server.clients,c);
+    c->flags|=KM_CLIENT_DEAD; km_timer_stop(&c->exit_timer); km_list_remove(&km_server.clients,c);
     km_files_lost(c); km_queue_client_lost(c); left_session(c);
     if(known) km_notify("client-closed",NULL,NULL,NULL,c);
     if(c->control) km_control_stop(c);
@@ -352,6 +365,7 @@ KmClient *km_client_new(int fd) {
 }
 /* Everything that waits for the end of a pass. */
 void km_clients_before_sleep(void) {
+    km_control_before_sleep();
     KmList all={0};
     for(size_t i=0;i<km_server.clients.count;++i) km_list_add(&all,km_client_ref(km_server.clients.items[i]));
     for(size_t i=0;i<all.count;++i) {

@@ -65,12 +65,15 @@ static int place(const void *x, const void *y, KmSortOrder order) {
 }
 int km_pane_level(const KmPane *pane) {
     const KmWindow *window=pane->window; int level=0;
-    size_t count=window->panes.count;
-    KmPlace *places=km_alloc(count*sizeof(*places));
-    count=km_layout_places(window->unzoomed?window->unzoomed:window->layout,KM_BORDER_STATUS_OFF,places,count);
+    size_t count=window->panes.count; uint32_t *ids=km_alloc((count+1)*sizeof(*ids));
+    count=km_layout_stack(window->layout,ids,count);
     /* Floating panes come first, from the top. All tiled ones are at the same level below. */
-    for(size_t i=0;i<count && places[i].floating && places[i].pane!=pane->id;++i) ++level;
-    km_free(places);
+    for(size_t i=0;i<count && ids[i]!=pane->id;++i) {
+        KmPlace place;
+        if(!km_layout_place(window->layout,ids[i],&place) || !place.floating) break;
+        ++level;
+    }
+    km_free(ids);
     return level;
 }
 static const char *title(const KmPane *pane) { return km_pane_shown(pane)->title; }

@@ -17,13 +17,14 @@
  * OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 #include "cmd.h"
+#include "mode.h"
 #include "utf8.h"
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 
 KmResult km_cmd_bind_key(KmCommand *command, KmItem *item) {
-    KmParseContext context={0}; KmParseInput input=km_parse_input(&context); char *error;
+    KmConfigLoad how={0}; KmParseInput input=km_config_parse_input(&how,NULL); char *error;
     input.flags=KM_PARSE_ONE_GROUP;
     if(km_bindings_bind(command->args,&input,&error)) return KM_DONE;
     km_item_error(item,"%s",error); km_free(error);
@@ -155,7 +156,9 @@ KmResult km_cmd_send_keys(KmCommand *command, KmItem *item) {
     }
     if(km_args_has(args,'N') && !repeat_count(item,args,&times)) return KM_FAILED;
     if(km_args_has(args,'X')) {
-        km_item_error(item,pane->mode?"send-keys -X: not implemented in kmux yet":"not in a mode"); return KM_FAILED;
+        if(!pane->mode || !pane->mode->command) { km_item_error(item,"not in a mode"); return KM_FAILED; }
+        pane->mode->command(pane,client,command->args,item->mouse.valid?&item->mouse:NULL);
+        return KM_DONE;
     }
     if(km_args_has(args,'M')) return send_mouse(item);
     if(km_args_has(args,'R')) {

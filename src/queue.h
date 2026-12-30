@@ -37,6 +37,8 @@ void km_item_continue(KmItem *);
 void km_queues_run(void);        /* called by the server before it sleeps */
 KmItem *km_queue_running(KmClient *);
 void km_queue_client_lost(KmClient *); /* what is left fails */
+/* The hook of a command, with its arguments. Commands without KM_CMD_AFTER_HOOK call it themselves. */
+void km_item_hook(KmItem *, const char *name, const KmScope *);
 /* Runs a hook after an item, or in the server's queue. Adds to formats. */
 void km_hook_run(KmItem *after, const char *name, const KmScope *, KmFormat *formats);
 

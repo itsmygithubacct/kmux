@@ -167,6 +167,10 @@ int km_nonblock(int fd) {
     int flags=fcntl(fd,F_GETFL);
     return flags<0?-1:fcntl(fd,F_SETFL,flags|O_NONBLOCK);
 }
+int km_block(int fd) {
+    int flags=fcntl(fd,F_GETFL);
+    return flags<0?-1:fcntl(fd,F_SETFL,flags&~O_NONBLOCK);
+}
 
 int km_log_open(const char *name, int level) {
     if(log_fd>=0) { close(log_fd); log_fd=-1; }
