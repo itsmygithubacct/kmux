@@ -256,6 +256,7 @@ static bool width_is_certain(const KmCell *c) {
     if(c->size==1) return c->width==1;
     n=km_utf8_decode(c->text,c->size,&code);
     if(n<1) return false;
+    if(code==KM_HOLDER) return c->width==1; /* terminals that know it agree */
     if((code>=0x2300 && code<0x2500) || (code>=0x2600 && code<0x2800) || (code>=0x2900 && code<0x2e80)) return false;
     if((code>=0xa4d0 && code<0xac00) || (code>=0xd7a4 && code<0xf900) || (code>=0xfb00 && code<0xff01) || code>=0xff61) return false;
     if(code==0x303d || code==0x303f || code==0x3297 || code==0x3299 || (code>=0x3248 && code<0x3250) || (code>=0x4dc0 && code<0x4e00)) return false;

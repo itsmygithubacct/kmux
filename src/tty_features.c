@@ -59,7 +59,8 @@ static const Feature features[]={
     {"usstyle","Smulx=\\E[4::%p1%dm:Setulc=\\E[58::2::%p1%{65536}%/%d::%p1%{256}%/%{255}%&%d::%p1%{255}%&%d%;m:"
                "Setulc1=\\E[58::5::%p1%dm:ol=\\E[59m",0},
     {"utf8",NULL,0},
-    {"kitty",NULL,0}, /* not in tmux: the Kitty graphics protocol */
+    /* Not in tmux: the Kitty graphics protocol. Placeholders have numbers as colours. */
+    {"kitty","setrgbf=\\E[38;2;%p1%d;%p2%d;%p3%dm:setrgbb=\\E[48;2;%p1%d;%p2%d;%p3%dm:Setulc=\\E[58::2::%p1%{65536}%/%d::%p1%{256}%/%{255}%&%d::%p1%{255}%&%d%;m",0},
 };
 enum { FEATURE_256=0, FEATURE_CSTYLE=6, FEATURE_IGNOREFKEYS=9, FEATURE_RGB=16, FEATURE_SIXEL=17, FEATURE_UTF8=22, FEATURE_KITTY=23 };
 _Static_assert(KM_COUNT(features)==FEATURE_KITTY+1,"feature numbers");
