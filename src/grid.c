@@ -103,7 +103,10 @@ static Line *writable(KmGrid *g, unsigned x, unsigned row, unsigned count) {
     Line *l=grid_line(g,row); line_touch(l); return l;
 }
 void km_grid_set(KmGrid *g, unsigned x, unsigned row, const KmCell *c) {
-    Line *l=writable(g,x,row,1); if(l) line_set(l,g->cols,x,c);
+    /* A character that gets wider in the last column has its padding outside the grid. tmux
+     * stores that, and it counts when the line is wrapped again. */
+    if(row>=grid_total(g) || x>=g->cols+KM_GRID_SPARE) return;
+    Line *l=grid_line(g,row); line_touch(l); line_set(l,g->cols,x,c);
 }
 void km_grid_set_padding(KmGrid *g, unsigned x, unsigned row, int32_t bg) {
     KmCell c=KM_CELL_DEFAULT; c.size=c.width=0; c.flags=KM_CELL_PADDING; c.bg=bg; km_grid_set(g,x,row,&c);

@@ -31,7 +31,7 @@ typedef struct KmScreen {
     char *title,*path;        /* never NULL */
     KmStrings title_stack;
     KmGrid *saved_grid;       /* the main screen while the alternate one is shown, else NULL */
-    unsigned saved_cx,saved_cy; KmCell saved_cell;
+    unsigned saved_cx,saved_cy; KmCell saved_cell; bool saved_history;
     uint64_t *tabs;           /* bit set */
     KmLinks *links;
     KmProgress progress; unsigned progress_value;
@@ -46,7 +46,19 @@ void km_screen_reset(KmScreen *);
  * screen). The cursor stays on the same character. */
 void km_screen_resize(KmScreen *, unsigned cols, unsigned rows, bool reflow);
 bool km_screen_set_title(KmScreen *, const char *); /* false if it is not valid UTF-8 */
-void km_screen_set_path(KmScreen *, const char *);
+bool km_screen_set_path(KmScreen *, const char *);  /* the same */
+void km_screen_push_title(KmScreen *);         /* keeps the last ten */
+bool km_screen_pop_title(KmScreen *);          /* false if there is none */
+void km_screen_set_progress(KmScreen *, KmProgress, int value); /* -1 keeps the value */
+void km_screen_set_cursor_style(KmScreen *, int style); /* 0 to 6 as in DECSCUSR */
+void km_screen_reset_tabs(KmScreen *);         /* every eight columns */
+void km_screen_set_tab(KmScreen *, unsigned x, bool);
+bool km_screen_has_tab(const KmScreen *, unsigned x);
+/* The alternate screen of full-screen programs. The main screen's visible lines are put
+ * aside; history stays where it is and does not grow. cursor saves and restores that, too,
+ * with the cell style. Both return false if nothing changed. */
+bool km_screen_enter_alternate(KmScreen *, const KmCell *style, bool cursor);
+bool km_screen_leave_alternate(KmScreen *, KmCell *style, bool cursor);
 
 /* Drawing for code that is not a terminal program: status line, menus, copy mode. */
 void km_screen_move(KmScreen *, int cx, int cy);       /* -1 keeps a coordinate */
