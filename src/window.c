@@ -43,7 +43,7 @@ void km_window_unref(KmWindow *w) {
     if(!w || --w->references) return;
     ++w->references; /* closing panes must not come back here */
     while(w->panes.count) { KmPane *p=km_list_last(&w->panes); --w->panes.count; km_pane_free(p); }
-    km_list_remove(&km_server.windows,w); km_list_remove(&alert_windows,w);
+    km_list_remove(&km_server.windows,w);
     km_timer_stop(&w->silence_timer); km_timer_stop(&w->name_timer);
     km_layout_free(w->layout); km_options_free(w->options);
     km_list_free(&w->panes); km_list_free(&w->last); km_list_free(&w->places);
@@ -262,8 +262,7 @@ static void tell_clients(KmWinlink *l, const char *text, const char *option) {
 static void pass_on_alerts(void *unused) {
     (void)unused; KmList windows=alert_windows; alert_windows=(KmList){0};
     for(size_t i=0;i<windows.count;++i) {
-        KmWindow *w=windows.items[i]; unsigned alerts=w->alerting; w->alerting=0;
-        if(!km_window_by_id(w->id)) continue;
+        KmWindow *w=windows.items[i]; unsigned alerts=w->alerting; w->alerting=0; /* the list holds it */
         for(size_t k=0;k<KM_COUNT(alert_kinds);++k) {
             if(!(alerts&alert_kinds[k].alert) || !km_options_number(w->options,alert_kinds[k].monitor)) continue;
             KmList told={0};
@@ -278,6 +277,7 @@ static void pass_on_alerts(void *unused) {
             }
             km_list_free(&told);
         }
+        km_window_unref(w);
     }
     km_list_free(&windows);
 }
@@ -295,7 +295,7 @@ void km_window_alert(KmWindow *w, unsigned alert) {
         wanted=wanted || (alert&alert_kinds[k].alert && km_options_number(w->options,alert_kinds[k].monitor));
     if(!wanted) return;
     w->alerting|=alert;
-    if(km_list_index(&alert_windows,w)==alert_windows.count) km_list_add(&alert_windows,w);
+    if(km_list_index(&alert_windows,w)==alert_windows.count) km_list_add(&alert_windows,km_window_ref(w));
     if(!km_timer_running(&alert_timer)) km_timer_start(&alert_timer,0,pass_on_alerts,NULL);
 }
 void km_window_clear_alerts(KmWindow *w) {

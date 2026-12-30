@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #define _GNU_SOURCE
+#include "access.h"
 #include "bindings.h"
 #include "buffers.h"
 #include "config.h"
@@ -62,7 +63,7 @@ static void accept_client(void *data, int fd, short events) {
     }
     if(km_server.exiting) { close(client); return; }
     KmClient *c=km_client_new(client);
-    if(!km_server_user_allowed(c->user)) km_client_exit(c,1,"access not allowed");
+    if(!km_access_join(c)) km_client_exit(c,1,"access not allowed");
 }
 
 static void listen_on(int fd) {
@@ -79,14 +80,6 @@ static void mark_socket(void) {
     if(any) mode|=(mode&(S_IRUSR|S_IRGRP|S_IROTH))>>2; else mode&=~(mode_t)(S_IXUSR|S_IXGRP|S_IXOTH);
     chmod(km_server.socket_path,mode);
 }
-static KmList allowed_users; /* uid+1 as pointers; see server-access */
-bool km_server_user_allowed(uid_t user) {
-    return !user || user==getuid() || km_list_index(&allowed_users,(void *)((uintptr_t)user+1))<allowed_users.count;
-}
-void km_server_allow_user(uid_t user, bool allow) {
-    void *item=(void *)((uintptr_t)user+1); km_list_remove(&allowed_users,item); if(allow) km_list_add(&allowed_users,item);
-}
-
 KmScope km_scope(KmClient *c, KmSession *s, KmWinlink *l, KmPane *p) {
     if(l && !s) s=l->session;
     if(!s && p && c && c->session && km_window_place_in(p->window,c->session)) s=c->session;
@@ -150,12 +143,13 @@ static void end_unattached(void) {
 }
 void km_server_kill(void) {
     if(km_server.exiting) return;
-    km_server.exiting=true;
+    km_server.exiting=true; km_waits_end(NULL);
     for(size_t i=km_server.clients.count;i-->0;) {
         KmClient *c=km_server.clients.items[i];
         if(c->flags&KM_CLIENT_SUSPENDED) km_client_lost(c);
         /* A command that asked for this has its own result. */
-        else if(c->attached || km_queue_running(c)==NULL) km_client_exit(c,1,"server exited");
+        else if(c->attached && !c->control) km_client_exit(c,1,"server exited");
+        else if(c->control || km_queue_running(c)==NULL) km_client_exit(c,c->exit_status,NULL);
     }
     while(km_server.sessions.count) km_session_destroy(km_list_last(&km_server.sessions),true);
 }
@@ -220,5 +214,6 @@ _Noreturn void km_server_run(int fd, char *path, bool foreground) {
     km_signals_watch(watched,KM_COUNT(watched),on_signal);
     listen_on(fd); km_loop_before_sleep(before_sleep);
     int result=km_loop_run(); if(result<0) km_log("poll failed: %s",strerror(errno));
-    unlink(path); exit(result<0);
+    /* The socket stays, as with tmux: "no server running" instead of a missing file. */
+    exit(result<0);
 }

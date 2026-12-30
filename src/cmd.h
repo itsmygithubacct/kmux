@@ -48,6 +48,8 @@ typedef struct { KmWindow *window; uint32_t pane; bool again; } KmZoom;
 KmZoom km_zoom_push(KmWindow *, bool always, bool keep); /* always: zoom afterwards even if it was not */
 void km_zoom_pop(const KmZoom *);
 
+KmResult km_input_start(KmItem *, KmPane *); /* what the client reads goes to an empty pane; -I */
+
 /* ---- Numbers in flags, with the error reported as "NAME: invalid" and so on */
 bool km_flag_number(KmItem *, const KmArgs *, char flag, const char *name, int64_t low, int64_t high, int64_t *);
 

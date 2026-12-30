@@ -38,7 +38,10 @@ static void view_key(KmPane *p, KmClient *c, KmKey key, const KmMouse *m) {
 }
 static const KmMode view_mode={.name="view-mode",.open=view_open,.close=view_close,.resize=view_resize,.key=view_key};
 void km_client_view(KmClient *c, const char *line) {
-    KmPane *p=c->session && c->session->current?c->session->current->window->active:NULL; if(!p) return;
+    if(c->session && c->session->current) km_pane_view(c->session->current->window->active,line);
+}
+void km_pane_view(KmPane *p, const char *line) {
+    if(!p) return;
     if(p->mode!=&view_mode && !km_mode_open(p,&view_mode,NULL,NULL,NULL) && p->mode!=&view_mode) return;
     View *v=p->mode_data; char *clean=km_utf8_visible(line,strlen(line)); km_strings_take(&v->lines,clean); draw(p);
 }

@@ -38,6 +38,13 @@ void km_client_draw(KmClient *c) {
     if(km_options_number(c->session->options,"mouse")) f->mode=(f->mode&~(uint32_t)KM_MODES_MOUSE)|(s->mode&KM_MODE_MOUSE_ALL?KM_MODE_MOUSE_ALL:KM_MODE_MOUSE_BUTTON);
     unsigned at; KmScreen *message=km_status_message(c,&at);
     if(message) { copy_screen(f,message,NULL,0,(int)at,c->cols,1); f->cursor_visible=false; km_screen_free(message); }
+    int32_t theme[KM_THEME_COLOURS]; km_client_theme_colours(c,theme);
+    for(size_t i=0;i<(size_t)f->cols*f->rows;++i) {
+        int32_t *parts[]={&f->cells[i].fg,&f->cells[i].bg,&f->cells[i].us};
+        for(unsigned k=0;k<3;++k) if(*parts[k]>=0 && *parts[k]&KM_COLOUR_THEME) {
+            unsigned n=(unsigned)(*parts[k]&~KM_COLOUR_THEME); *parts[k]=n<KM_THEME_COLOURS?theme[n]:KM_COLOUR_DEFAULT;
+        }
+    }
     char *title=NULL;
     if(km_options_number(c->session->options,"set-titles")) {
         KmScope scope=km_scope(c,NULL,NULL,NULL); title=km_format_text(&scope,km_options_string(c->session->options,"set-titles-string"));

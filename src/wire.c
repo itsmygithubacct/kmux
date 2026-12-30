@@ -194,6 +194,10 @@ int km_socket_listen(const char *path) {
     if(rc<0 || listen(fd,128)<0) { if(rc>=0) saved=errno; close(fd); errno=saved; return -1; }
     return fd;
 }
+gid_t km_socket_group(int fd) {
+    struct ucred peer; socklen_t n=sizeof(peer);
+    return getsockopt(fd,SOL_SOCKET,SO_PEERCRED,&peer,&n)<0 || n!=sizeof(peer)?(gid_t)-1:peer.gid;
+}
 uid_t km_socket_user(int fd) {
     struct ucred peer; socklen_t n=sizeof(peer);
     return getsockopt(fd,SOL_SOCKET,SO_PEERCRED,&peer,&n)<0 || n!=sizeof(peer)?(uid_t)-1:peer.uid;

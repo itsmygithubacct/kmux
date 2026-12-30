@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "keys.h"
 #include "screen.h"
-#include "fallback.h"
 #include "test.h"
 #include "keys_data.h"
 

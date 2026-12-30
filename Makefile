@@ -10,6 +10,7 @@ CFLAGS ?= -O2 -g
 OUT := build
 ifdef SANITIZE
 OUT := build-asan
+CFLAGS := -O1 -g
 SAN := -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined -static-libasan -static-libubsan
 endif
 ALL_CFLAGS := -std=c11 $(CFLAGS) $(SAN) -Wall -Wextra -Werror -Wshadow -Wstrict-prototypes \
