@@ -396,7 +396,7 @@ def find_window(s):
 
 def prompt_setup(s, *options, cols=80, rows=24, pane="cat"):
     s.run("new-session", "-d", "-s", "one", "-x", str(cols), "-y", str(rows), pane, show=False)
-    for o in ("escape-time 0", "status-keys emacs", *options): s.run("set", "-g", *o.split(" ", 1), show=False)
+    for o in ("escape-time 0", "status-keys emacs", "display-time 0", *options): s.run("set", "-g", *o.split(" ", 1), show=False)
     s.open("attach-session", cols=cols, rows=rows); s.settle()
 
 def result(s, title): s.settle(); s.note(title, s.run("show", "-gqv", "@r", show=False))
