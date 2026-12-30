@@ -204,7 +204,7 @@ bool km_client_mouse(KmClient *c, KmKey *key, KmMouse *m) {
         if(c->drag_end) c->drag_end(c,m);
         end_drag(c); what=KM_MOUSE_DRAG_END;
     }
-    if(what==KM_MOUSE_MOVE && where==KM_AT_PANE && p && p!=w->active && km_options_number(s->options,"focus-follows-mouse")) km_window_select_pane(w,p);
+    if(what==KM_MOUSE_MOVE && where==KM_AT_PANE && p && p!=w->active && km_options_number(s->options,"focus-follows-mouse")) km_window_focus_pane(w,p);
     m->valid=true; c->mouse=*m;
     if(what==KM_MOUSE_DRAG) {
         bool follows=c->drag!=NULL;

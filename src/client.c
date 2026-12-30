@@ -57,6 +57,7 @@ static void read_size(KmClient *c) {
     /* Not all terminals fill in the pixels; those that do not are asked with a sequence. */
     if(size.ws_col && size.ws_xpixel) c->cell_width=size.ws_xpixel/size.ws_col;
     if(size.ws_row && size.ws_ypixel) c->cell_height=size.ws_ypixel/size.ws_row;
+    c->ask_size=!size.ws_xpixel || !size.ws_ypixel;
 }
 static void on_key(void *data, KmKey key, const KmMouse *m) { km_client_key(data,key,m); }
 static void on_paste(void *data, const void *bytes, size_t n) { km_client_paste(data,bytes,n); }
@@ -68,12 +69,13 @@ static void on_colours(void *data, int32_t fg, int32_t bg) {
     KmClient *c=data;
     if(fg!=KM_COLOUR_NONE) c->fg=fg;
     if(bg!=KM_COLOUR_NONE) c->bg=bg;
-    km_client_redraw(c);
+    km_client_redraw(c); km_session_style_changed(c->session);
 }
 static void on_theme(void *data, bool dark) {
-    KmClient *c=data; int theme=dark?KM_THEME_DARK:KM_THEME_LIGHT; if((int)c->theme==theme) return;
-    c->theme=dark?KM_THEME_DARK:KM_THEME_LIGHT; km_client_redraw(c);
+    KmClient *c=data; bool same=c->theme==(dark?KM_THEME_DARK:KM_THEME_LIGHT);
+    c->theme=dark?KM_THEME_DARK:KM_THEME_LIGHT; if(!same) km_client_redraw(c);
     km_notify(dark?"client-dark-theme":"client-light-theme",c->session,NULL,NULL,c);
+    km_tty_ask_colours(c->tty,true); /* programs hear of the theme when the new colours are known */
 }
 static void on_clipboard(void *data, char target, const void *bytes, size_t n) { km_client_clipboard(data,target,bytes,n); }
 static void on_palette(void *data, unsigned index, int32_t colour) { km_client_palette(data,index,colour); }
@@ -138,8 +140,8 @@ static void terminal_start(KmClient *c) {
     raw.c_lflag&=~(tcflag_t)(IEXTEN|ICANON|ECHO|ECHOE|ECHONL|ECHOCTL|ECHOPRT|ECHOKE|ISIG);
     raw.c_cc[VMIN]=1; raw.c_cc[VTIME]=0;
     km_nonblock(fd); if(!tcsetattr(fd,TCSANOW,&raw)) tcflush(fd,TCOFLUSH);
-    read_size(c); km_tty_resize(c->tty,c->cols,c->rows); km_tty_start(c->tty); km_client_flush(c);
-    c->started=true; km_client_redraw(c);
+    read_size(c); km_tty_resize(c->tty,c->cols,c->rows); km_tty_start(c->tty); if(c->ask_size) km_tty_ask_size(c->tty);
+    km_client_flush(c); c->started=true; km_client_redraw(c);
 }
 static void terminal_stop(KmClient *c) {
     if(!c->started) return;
@@ -203,7 +205,7 @@ void km_client_set_session(KmClient *c, KmSession *s) {
         KmFormat *sessions=km_event_details(); km_event_session(sessions,"new_session",s); km_event_session(sessions,"old_session",old);
         km_notify_with("client-session-changed",s,NULL,NULL,c,sessions);
     }
-    km_status_start(c); km_client_redraw(c); km_config_show_errors(s); km_server_check_unattached();
+    km_session_style_changed(s); km_status_start(c); km_client_redraw(c); km_config_show_errors(s); km_server_check_unattached();
 }
 static void stop_timers(KmClient *c) {
     KmTimer *all[]={&c->status_timer,&c->repeat_timer,&c->message_timer,&c->click_timer,&c->cycle_timer};
@@ -370,7 +372,7 @@ static void received(void *data, KmMessage *m) {
     case KM_MSG_RESIZE:
         if(c->flags&KM_CLIENT_CONTROL || !c->tty) break;
         { unsigned cols=c->cols,rows=c->rows; read_size(c);
-          if(c->started) km_tty_resize(c->tty,c->cols,c->rows);
+          if(c->started) { km_tty_resize(c->tty,c->cols,c->rows); if(c->ask_size) km_tty_ask_size(c->tty); km_client_flush(c); }
           if(c->session && c->session->current) c->session->current->window->latest=c;
           km_windows_fit(); km_client_redraw(c);
           if(c->session && (cols!=c->cols || rows!=c->rows)) km_notify_with("client-resized",c->session,NULL,NULL,c,km_event_sizes(c->cols,c->rows,cols,rows)); }
@@ -390,6 +392,7 @@ KmClient *km_client_new(int fd) {
 }
 /* Everything that waits for the end of a pass. */
 void km_clients_before_sleep(void) {
+    km_panes_tell_theme();
     km_control_before_sleep();
     KmList all={0};
     for(size_t i=0;i<km_server.clients.count;++i) km_list_add(&all,km_client_ref(km_server.clients.items[i]));

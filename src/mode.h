@@ -13,9 +13,14 @@ typedef struct KmMode {
     void (*resize)(KmPane *, unsigned cols, unsigned rows);
     void (*key)(KmPane *, KmClient *, KmKey, const KmMouse *);
     const char *(*key_table)(KmPane *);           /* NULL: keys go to key() */
-    void (*command)(KmPane *, KmClient *, KmArgs *, const KmMouse *); /* send-keys -X */
+    /* send-keys -X. The scope has the client, which may be NULL, and the session and place of the target. The
+     * mouse event is NULL if there is none. repeat is send-keys -N, which counts for the next command. */
+    void (*command)(KmPane *, const KmScope *, KmArgs *, const KmMouse *);
+    void (*repeat)(KmPane *, unsigned count);
     void (*formats)(KmPane *, KmFormat *);
     void (*output)(KmPane *);                     /* the program wrote something */
+    void (*style_changed)(KmPane *);              /* an option for the style of panes, or an @option */
+    KmScreen *(*screen)(KmPane *);                /* for capture-pane -M: all of its text, not only what is shown */
     /* Only copy and view mode, for the scroll bar: lines above the view, and all of the history. */
     void (*history)(KmPane *, unsigned *offset, unsigned *lines);
     void (*update)(KmPane *);                     /* what it lists may have changed: before a client that shows

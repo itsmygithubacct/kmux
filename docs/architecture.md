@@ -32,7 +32,8 @@ from a lower row takes a callback instead.
 
 Programs change a pane's `KmScreen`. Nothing is sent to a client at that moment. Before the loop
 sleeps, the compositor builds a `KmFrame` for each client that needs one: panes, borders, status
-line and anything on top. The terminal writer compares it with what the terminal already shows and
+line and anything on top. `draw.c` describes these in a `KmScene`, and `compose.c` makes the frame from
+that alone, so it can be tested without a server. The terminal writer compares it with what the terminal already shows and
 sends the difference. If a client's terminal is slow, frames are skipped until it has caught up, so a
 slow client cannot hold up a pane or fill the server's memory.
 

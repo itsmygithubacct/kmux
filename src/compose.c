@@ -47,7 +47,7 @@ static int32_t dimmed(int32_t c, int32_t otherwise, unsigned dim) {
     return dark==KM_COLOUR_NONE?c:dark;
 }
 static void colour(const KmScene *s, const Look *look, KmCell *c) {
-    const KmPalette *palette=c->flags&KM_CELL_NOPALETTE?NULL:look->palette; bool bright=c->attr&KM_ATTR_BRIGHT;
+    const KmPalette *palette=c->flags&KM_CELL_NOPALETTE?NULL:look->palette; bool bright=c->attr&KM_ATTR_BRIGHT && !s->plain_bold;
     if(!(c->flags&KM_CELL_NOPALETTE)) {
         if(c->fg==KM_COLOUR_DEFAULT) c->fg=look->fg;
         if(c->bg==KM_COLOUR_DEFAULT) c->bg=look->bg;
@@ -58,6 +58,17 @@ static void colour(const KmScene *s, const Look *look, KmCell *c) {
         if(!pass && look->dim) { c->fg=dimmed(c->fg,s->default_fg,look->dim); c->bg=dimmed(c->bg,s->default_bg,look->dim); }
     }
     c->us=themed(s,from_palette(palette,c->us,false));
+}
+
+/* The same, for cells in a row: most have the colours of the one before. */
+typedef struct { bool known; uint16_t attr; uint8_t flags; int32_t from[3],to[3]; } LastColour;
+static void colour_again(const KmScene *s, const Look *look, LastColour *last, KmCell *c) {
+    uint16_t attr=c->attr&KM_ATTR_BRIGHT; uint8_t flags=c->flags&KM_CELL_NOPALETTE;
+    if(!last->known || last->attr!=attr || last->flags!=flags || last->from[0]!=c->fg || last->from[1]!=c->bg || last->from[2]!=c->us) {
+        *last=(LastColour){true,attr,flags,{c->fg,c->bg,c->us},{0}};
+        colour(s,look,c); last->to[0]=c->fg; last->to[1]=c->bg; last->to[2]=c->us;
+    }
+    c->fg=last->to[0]; c->bg=last->to[1]; c->us=last->to[2];
 }
 
 /* Links. Numbers are of one screen, the frame needs its own. */
@@ -101,7 +112,9 @@ static void blank(KmCell *c) { c->text[0]=' '; c->size=c->width=1; c->flags=0; c
 static void draw_text(Drawing *d, const KmScreen *s, unsigned from, unsigned row, unsigned count, unsigned x,
                       unsigned y, const Look *look) {
     unsigned line=km_grid_history(s->grid)+row,i=0; KmCell c,space;
-    bool known=row<s->rows;
+    bool known=row<s->rows; LastColour last={0};
+    unsigned end=known?km_grid_line_size(s->grid,line):0; /* what comes after it is empty */
+    if(end>s->cols) end=s->cols;
     /* The first half of a wide character is not in this run. tmux leaves out its background as well. */
     for(;i<count && known;++i) {
         km_grid_get(s->grid,from+i,line,&c);
@@ -109,11 +122,11 @@ static void draw_text(Drawing *d, const KmScreen *s, unsigned from, unsigned row
         space=KM_CELL_DEFAULT; colour(d->scene,look,&space); put(d,x+i,y,&space);
     }
     while(i<count) {
-        if(known && from+i<s->cols) km_grid_get(s->grid,from+i,line,&c); else c=KM_CELL_DEFAULT;
+        if(from+i<end) km_grid_get(s->grid,from+i,line,&c); else c=KM_CELL_DEFAULT;
         unsigned width=c.width; uint32_t link=c.link;
         bool cut=width>count-i,empty=cut || !width || !c.size || c.flags&KM_CELL_PADDING,tab=c.flags&KM_CELL_TAB;
         c.flags&=KM_CELL_NOPALETTE; c.link=0;
-        colour(d->scene,look,&c);
+        colour_again(d->scene,look,&last,&c);
         if(empty || tab) { blank(&c); if(cut) width=count-i; else if(!tab) width=1; }
         if(!empty) c.link=frame_link(d,s->links,link);
         put(d,x+i,y,&c);

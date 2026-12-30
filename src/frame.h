@@ -24,6 +24,7 @@ typedef struct {
     uint32_t mode;
     const char *title;       /* NULL leaves the terminal's title alone */
     const char *path;
+    bool together;           /* a program says that this is one update: let the terminal show it at once */
     KmProgress progress; unsigned progress_value;
     /* Rows [scroll_top,scroll_bottom] moved up by scroll_lines since the last frame. Only a
      * hint to save bytes; the result must be the same if it is wrong or ignored. */

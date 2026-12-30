@@ -35,7 +35,7 @@ static KmStrings find(const char *start, bool first) {
     static const char *const layouts[]={"even-horizontal","even-vertical","main-horizontal","main-horizontal-mirrored",
                                         "main-vertical","main-vertical-mirrored","tiled"};
     KmStrings list={0};
-    for(const KmCommandEntry *const *e=km_command_table;*e;++e) add(&list,(*e)->name,strlen((*e)->name),start);
+    for(size_t i=0;i<km_command_count;++i) add(&list,km_command_table[i]->name,strlen(km_command_table[i]->name),start);
     const KmOption *aliases=km_options_get_only(km_server.options,"command-alias");
     for(const char *key=aliases?km_option_next(aliases,NULL):NULL;key;key=km_option_next(aliases,key)) {
         const char *alias=km_option_item(aliases,key),*end=alias?strchr(alias,'='):NULL;

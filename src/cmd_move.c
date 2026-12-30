@@ -78,7 +78,7 @@ static void drag(KmClient *client, const KmMouse *mouse) {
 static KmResult follow_mouse(KmItem *item) {
     KmClient *client=item->client; KmScope at;
     if(!km_target_from_mouse(&item->mouse,true,&at) || !client || client->session!=at.session || !at.pane->floating) return KM_DONE;
-    km_window_select_pane(at.pane->window,at.pane);
+    km_window_focus_pane(at.pane->window,at.pane);
     client->drag_pane=at.pane->id; client->drag=drag; drag(client,&item->mouse);
     return KM_DONE;
 }

@@ -59,6 +59,7 @@ typedef struct {
     const KmSceneScreen *focus;
     bool no_cursor;                   /* there is something on top without a cursor or modes */
     bool mouse,mouse_moves;           /* the option mouse; movement is wanted too */
+    bool plain_bold;                  /* the terminal does not show bold in bright colours (Nobr) */
     const int32_t *theme;             /* KM_THEME_COLOURS colours of the client, or NULL */
     int32_t default_fg,default_bg;    /* what dim makes darker for the default; KM_COLOUR_DEFAULT if unknown */
 } KmScene;

@@ -89,7 +89,7 @@ static void drag_floating(KmClient *client, const KmMouse *mouse) {
 static KmResult follow_mouse(KmItem *item) {
     KmClient *client=item->client; KmScope at;
     if(!km_target_from_mouse(&item->mouse,true,&at) || !client || client->session!=at.session) return KM_DONE;
-    if(at.pane->floating) { km_window_select_pane(at.pane->window,at.pane); client->drag_pane=at.pane->id; client->drag=drag_floating; }
+    if(at.pane->floating) { km_window_focus_pane(at.pane->window,at.pane); client->drag_pane=at.pane->id; client->drag=drag_floating; }
     else client->drag=drag_border;
     client->drag(client,&item->mouse);
     return KM_DONE;
@@ -166,6 +166,8 @@ static bool apply_text(KmItem *item, KmWindow *window, const char *text) {
     KmLayoutFocus focus={0}; char *error=NULL;
     if(!km_layout_apply(window->layout,text,window->id,&focus,&error)) { km_item_error(item,"%s: %s",error,text); km_free(error); return false; }
     km_window_apply_layout(window);
+    /* tmux tells twice about a layout in the old format, and programs for its control mode know that. */
+    if(text[strspn(text," \t\r\n")]!='{') changed(window);
     if(!focus.focus) return true;
     KmPane *active=focus.active==KM_PANE_NONE?NULL:km_pane_by_id(focus.active);
     if(active && active->window==window) km_window_select_pane(window,active);
