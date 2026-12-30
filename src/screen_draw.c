@@ -218,10 +218,12 @@ static bool combine(KmScreen *s, const KmCell *c) {
     switch(km_utf8_combine(found?&last:NULL,c)) {
     case KM_COMBINE_NONE: return false;
     case KM_COMBINE_DROP: return true;
-    case KM_COMBINE_ADDED: km_grid_set(s->grid,s->cx-n,row(s),&last); km_draw_set_cursor(s,s->cx,-1); return true;
+    case KM_COMBINE_ADDED: km_grid_set(s->grid,s->cx-n,row(s),&last); return true;
     case KM_COMBINE_WIDER:
         km_grid_set(s->grid,s->cx-1,row(s),&last); km_grid_set_padding(s->grid,s->cx,row(s),last.bg);
-        km_draw_set_cursor(s,s->cx+1,-1); return true;
+        /* tmux only moves the cursor if all of the character can be seen. */
+        if(s->cx<s->cols) km_draw_set_cursor(s,s->cx+1,-1);
+        return true;
     }
     return false;
 }

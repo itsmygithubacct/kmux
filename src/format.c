@@ -78,6 +78,7 @@ KmFormat *km_format_new(const KmScope *scope) {
     if(scope) { f->scope=*scope; f->client=scope->client; }
     return f;
 }
+void km_format_set_buffer(KmFormat *f, const struct KmBuffer *buffer) { f->scope.buffer=buffer; }
 void km_format_free(KmFormat *f) {
     if(!f) return;
     variables_free(&f->own); variables_free(&f->merged); km_free(f);

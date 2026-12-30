@@ -5,7 +5,8 @@
 #include <limits.h>
 #include <string.h>
 
-enum { STRING_START=32, STRING_LIMIT=1024*1024, STRING_MS=5000, SYNC_MS=1000 };
+enum { PENDING_KEEP=4096, STRING_START=32, STRING_LIMIT=1024*1024, STRING_MS=5000,
+       SYNC_MS=1000 };
 enum { KEYS_EXTENDED=KM_MODE_KEYS_EXTENDED|KM_MODE_KEYS_EXTENDED_2 };
 
 void vt_event(KmVt *vt, KmVtEvent event, int value) { if(vt->host.event) vt->host.event(vt->data,event,value); }
@@ -115,7 +116,7 @@ static void print(KmVt *vt, const char *text, size_t n) {
 static void utf8_byte(KmVt *vt, uint8_t ch) {
     vt->has_last=false;
     if(!vt->partial_size) {
-        vt->partial_size=ch>=0xC2 && ch<=0xDF?2:ch>=0xE0 && ch<=0xEF?3:ch>=0xF0 && ch<=0xF4?4:0; vt->partial_bytes=0;
+        vt->partial_size=km_utf8_length(ch); vt->partial_bytes=0;
         if(!vt->partial_size) { put_replacement(vt); return; }
     }
     vt->partial[vt->partial_bytes++]=(char)ch;
@@ -419,7 +420,8 @@ static void go(KmVt *vt, VtState state) {
     vt->state=state;
     switch(state) {
     case VT_GROUND:
-        km_timer_stop(&vt->string_timer); km_buf_free(&vt->pending); vt->pending=(KmBuf){0};
+        km_timer_stop(&vt->string_timer);
+        if(vt->pending.capacity>PENDING_KEEP) km_buf_free(&vt->pending); else km_buf_clear(&vt->pending);
         if(vt->space>STRING_START) { vt->space=STRING_START; vt->string=km_realloc(vt->string,vt->space,1); vt->string[vt->length=0]=0; }
         break;
     case VT_ESC: case VT_CSI: clear_sequence(vt); break;

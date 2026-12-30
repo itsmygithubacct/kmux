@@ -5,6 +5,7 @@
 #include "control.h"
 #include "events.h"
 #include "utf8.h"
+#include "variables.h"
 #include <ctype.h>
 #include <pwd.h>
 #include <stdio.h>
@@ -227,8 +228,12 @@ void km_item_error(KmItem *i, const char *format, ...) {
     km_free(text);
 }
 KmFormat *km_item_format(KmItem *i, const KmScope *scope) {
-    KmFormat *f=km_format_new(scope);
+    KmScope full=*scope; full.asker=i->client; KmFormat *f=km_format_new(&full);
     if(i->state->formats) km_format_merge(f,i->state->formats);
+    if(i->mouse.valid) { /* merged, so that loops have them too */
+        KmFormat *mouse=km_format_new(NULL); km_variables_add_mouse(mouse,&i->mouse,i->client);
+        km_format_merge(f,mouse); km_format_free(mouse);
+    }
     if(i->command) km_format_add(f,"command","%s",i->command->entry->name);
     return f;
 }
@@ -267,7 +272,8 @@ void km_hook_run(KmItem *after_item, const char *name, const KmScope *where, KmF
         if(after_item) km_queue_insert(after_item,list,&origin); else km_queue_append(NULL,list,&origin);
     }
 }
-void km_notify(const char *event, KmSession *s, KmWindow *w, KmPane *p, KmClient *c) {
+void km_notify(const char *event, KmSession *s, KmWindow *w, KmPane *p, KmClient *c) { km_notify_with(event,s,w,p,c,NULL); }
+void km_notify_with(const char *event, KmSession *s, KmWindow *w, KmPane *p, KmClient *c, KmFormat *details) {
     km_control_event(event,s,w,p,c);
     KmWinlink *l=s && w?km_window_place_in(w,s):s?s->current:w && w->places.count?w->places.items[0]:NULL;
     KmScope scope={0};
@@ -280,5 +286,6 @@ void km_notify(const char *event, KmSession *s, KmWindow *w, KmPane *p, KmClient
     /* An event of a client is about everything it shows. */
     if(c && scope.session) { s=scope.session; l=scope.winlink; w=l?l->window:NULL; p=scope.pane; }
     km_event_describe(f,s,w,s && w && l?l->index:-1,p,c);
+    if(details) { km_format_merge(f,details); km_format_free(details); }
     km_event_fire(event,&scope,f); km_format_free(f);
 }

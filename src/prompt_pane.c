@@ -7,10 +7,8 @@
 
 static bool at_top(const KmClient *c) { return c && km_status_row(c)==0; }
 static void fire(const char *event, KmPane *p, KmPromptType type) {
-    KmScope scope; if(!km_target_from_pane(p,&scope)) return;
-    KmFormat *f=km_format_new(&scope); km_event_describe(f,NULL,p->window,-1,p,NULL);
-    km_format_add(f,"hook_prompt_type","%s",km_prompt_type_name(type));
-    km_event_fire(event,&scope,f); km_format_free(f);
+    KmFormat *f=km_event_details(); km_format_add(f,"hook_prompt_type","%s",km_prompt_type_name(type));
+    km_notify_with(event,NULL,p->window,p,NULL,f);
 }
 void km_pane_clear_prompt(KmPane *p) {
     KmPrompt *prompt=p->prompt; if(!prompt) return;

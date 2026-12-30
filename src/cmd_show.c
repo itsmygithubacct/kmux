@@ -44,7 +44,7 @@ static void show_message(KmItem *item, const char *text, int delay) {
     KmClient *client=item->target_client; const KmArgs *args=item->command->args;
     if(!item->client) km_item_error(item,"%s",text);
     else if(km_args_has(args,'p')) km_item_print(item,"%s",text);
-    else if(client && client->flags&KM_CLIENT_CONTROL) km_control_notice(client,"%%message %s",text);
+    else if(client && client->flags&KM_CLIENT_CONTROL) km_control_line(client,"%%message %s",text);
     else if(client) {
         km_client_message(client,delay,text);
         if(delay<0 && client->session) delay=(int)km_options_number(client->session->options,"display-time");

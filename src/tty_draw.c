@@ -123,11 +123,18 @@ static bool resolve_row(KmTty *t, const KmFrame *f, unsigned y) {
     for(unsigned x=cols;x<t->cols;++x) *wanted_at(t,x,y)=plain;
     return links;
 }
+/* Wants what the terminal shows. False if that is not known. */
+static bool keep_row(KmTty *t, unsigned y) {
+    for(unsigned x=0;x<t->cols;++x) if(shown_at(t,x,y)->size==UNKNOWN) return false;
+    memcpy(wanted_at(t,0,y),shown_at(t,0,y),t->cols*sizeof(*t->wanted));
+    t->raw[(size_t)y*t->cols].size=UNKNOWN; return true;
+}
 static void resolve_frame(KmTty *t, const KmFrame *f) {
     bool same_size=f->cols==t->cols && f->rows==t->rows;
     t->link_map_size=0;
     for(unsigned y=0;y<t->rows;++y) {
         if(y>=f->rows) { for(unsigned x=0;x<t->cols;++x) *wanted_at(t,x,y)=plain; continue; }
+        if(same_size && f->kept[y] && keep_row(t,y)) continue;
         const KmCell *from=&f->cells[(size_t)y*f->cols]; KmCell *raw=&t->raw[(size_t)y*t->cols]; size_t n=t->cols*sizeof(*raw);
         if(same_size && t->raw_valid && !memcmp(from,raw,n)) continue;
         bool links=resolve_row(t,f,y);

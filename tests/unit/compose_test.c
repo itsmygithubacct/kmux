@@ -7,9 +7,9 @@ enum { COLS=60, ROWS=20 }; /* of the client in the reference */
 
 /* tty.h's side makes frames in the program. Here one is enough that never changes its size. */
 static KmFrame frame_make(unsigned cols, unsigned rows) {
-    return (KmFrame){.cols=cols,.rows=rows,.cells=km_alloc((size_t)cols*rows*sizeof(KmCell))};
+    return (KmFrame){.cols=cols,.rows=rows,.cells=km_alloc((size_t)cols*rows*sizeof(KmCell)),.wrapped=km_alloc(((size_t)rows+1)*sizeof(bool))};
 }
-static void frame_drop(KmFrame *f) { km_free(f->cells); km_free(f->links); }
+static void frame_drop(KmFrame *f) { km_free(f->cells); km_free(f->wrapped); km_free(f->links); }
 
 static int32_t parse_colour(const char *name) { return km_colour_parse(name); }
 /* Styles in the tables: words with commas, "default" for none. */
@@ -343,9 +343,13 @@ static void test_scroll(void) {
     km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,2); CHECK_INT(f.scroll_top,0); CHECK_INT(f.scroll_bottom,5);
     km_grid_scroll_region(screen->grid,1,3,KM_COLOUR_DEFAULT,false);
     km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,1); CHECK_INT(f.scroll_top,1); CHECK_INT(f.scroll_bottom,3);
+    /* A line that goes on in the next row. */
+    unsigned first=km_grid_history(screen->grid);
+    km_grid_set_line_flags(screen->grid,first+2,KM_LINE_WRAPPED); km_grid_set_line_flags(screen->grid,first+5,KM_LINE_WRAPPED);
+    km_compose(&k,&s,&f); for(unsigned y=0;y<6;++y) CHECK_INT(f.wrapped[y],y==2);
     /* Not when the pane is narrower than the client. */
     km_grid_scroll_history(screen->grid,KM_COLOUR_DEFAULT); p.cols=9;
-    km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,0);
+    km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,0); for(unsigned y=0;y<6;++y) CHECK(!f.wrapped[y]);
     km_composer_free(&k); frame_drop(&f); km_screen_free(screen);
 }
 static void test_modes(void) {

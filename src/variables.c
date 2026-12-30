@@ -96,19 +96,15 @@ static char *tree_mode_format(const View *v) {
         "#{?session_grouped, (group #{session_group}: #{session_group_list}),}#{?session_attached, (attached),}}");
 }
 
-/* ---- The newest buffer */
-static char *buffer_name(const View *v) { (void)v; KmBuffer *b=km_buffers_top(); return b?km_strdup(b->name):NULL; }
-static char *buffer_sample(const View *v) { (void)v; KmBuffer *b=km_buffers_top(); return b?km_buffers_sample(b):NULL; }
-static char *buffer_full(const View *v) { (void)v; KmBuffer *b=km_buffers_top(); return b?km_strndup((const char *)b->data,b->size):NULL; }
-static char *buffer_size(const View *v) { (void)v; KmBuffer *b=km_buffers_top(); return b?km_printf("%zu",b->size):NULL; }
-static char *buffer_created(const View *v) { (void)v; KmBuffer *b=km_buffers_top(); return b?km_printf("%lld",(long long)b->created):NULL; }
-void km_variables_add_buffer(KmFormat *format, const KmBuffer *buffer) {
-    char *sample=km_buffers_sample(buffer),*full=km_strndup((const char *)buffer->data,buffer->size);
-    km_format_add(format,"buffer_name","%s",buffer->name); km_format_add(format,"buffer_size","%zu",buffer->size);
-    km_format_add(format,"buffer_created","%lld",(long long)buffer->created);
-    km_format_add(format,"buffer_sample","%s",sample); km_format_add(format,"buffer_full","%s",full);
-    km_free(sample); km_free(full);
-}
+/* ---- Buffers */
+static const KmBuffer *buffer_of(const View *v) { return v->given->buffer?v->given->buffer:km_buffers_top(); }
+static char *buffer_name(const View *v) { const KmBuffer *b=buffer_of(v); return b?km_strdup(b->name):NULL; }
+static char *buffer_sample(const View *v) { const KmBuffer *b=buffer_of(v); return b?km_buffers_sample(b):NULL; }
+static char *buffer_full(const View *v) { const KmBuffer *b=buffer_of(v); return b?km_strndup((const char *)b->data,b->size):NULL; }
+static char *buffer_size(const View *v) { const KmBuffer *b=buffer_of(v); return b?km_printf("%zu",b->size):NULL; }
+static char *buffer_created(const View *v) { const KmBuffer *b=buffer_of(v); return b?km_printf("%lld",(long long)b->created):NULL; }
+
+void km_variables_add_buffer(KmFormat *format, const KmBuffer *buffer) { km_format_set_buffer(format,buffer); }
 
 /* ---- Client */
 static char *client_cell_height(const View *v) { return v->client && v->client->tty?km_printf("%u",v->client->cell_height):NULL; }
@@ -271,7 +267,7 @@ static char *place_flags(const KmWinlink *place, bool escaped) {
 static char *window_flags(const View *v) { return place_flags(v->place,true); }
 static char *window_raw_flags(const View *v) { return place_flags(v->place,false); }
 static char *layout_text(const View *v, unsigned flags) {
-    const KmWindow *window=v->window; const KmClient *client=v->client;
+    const KmWindow *window=v->window; const KmClient *client=v->given->asker?v->given->asker:v->client;
     if(!window) return NULL;
     uint32_t *last=km_alloc((window->last.count+1)*sizeof(*last));
     for(size_t i=0;i<window->last.count;++i) last[i]=((const KmPane *)window->last.items[i])->id;
@@ -340,7 +336,7 @@ static char *pane_index(const View *v) { return v->pane?km_printf("%d",km_window
 static char *pane_format(const View *v) { return flag(v->given->pane!=NULL); }
 static char *pane_active(const View *v) { return v->pane?flag(v->pane->window->active==v->pane):NULL; }
 static bool last_pane(const KmPane *pane) { return pane->window->last.count && pane->window->last.items[0]==pane; }
-static bool zoomed(const KmPane *pane) { return km_window_zoomed_pane(pane->window) && pane->window->active==pane; }
+static bool zoomed(const KmPane *pane) { return km_window_zoomed_pane(pane->window)==pane; }
 static char *pane_last(const View *v) { return v->pane?flag(last_pane(v->pane)):NULL; }
 static char *pane_zoomed_flag(const View *v) { return v->pane?flag(zoomed(v->pane)):NULL; }
 static char *pane_modal_flag(const View *v) { return v->pane?flag(v->pane->window->modal==v->pane):NULL; }
@@ -639,6 +635,7 @@ void km_variables_each(const KmScope *scope, void (*each)(void *, const char *, 
     for(size_t i=0;i<KM_COUNT(variables);++i) { char *value=value_of(&variables[i],&v); if(value) each(data,variables[i].name,value); km_free(value); }
 }
 static bool known(const char *name) {
+    if(!strncmp(name,"mouse_",6)) return false; /* km_variables_add_mouse() may have added it */
     for(size_t low=0,high=KM_COUNT(variables);low<high;) {
         size_t middle=(low+high)/2; int order=strcmp(name,variables[middle].name);
         if(!order) return true;
@@ -829,6 +826,6 @@ void km_variables_add_mouse(KmFormat *format, const KmMouse *mouse, const KmClie
 
 void km_variables_init(void) {
     static const KmFormatHost host_functions={.variable=variable,.known=known,.options=options,.environment=environment,.loop=loop,
-        .job=km_format_job,.name_exists=name_exists,.search=search,.terminal=terminal,.attached=attached};
+        .job=km_format_job,.animate=km_status_animate,.name_exists=name_exists,.search=search,.terminal=terminal,.attached=attached};
     km_format_host(&host_functions);
 }
