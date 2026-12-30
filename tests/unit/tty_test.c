@@ -119,6 +119,7 @@ static void test_drawing(void) {
 }
 /* A terminal for text in both directions is told not to order it across a border. */
 static void test_isolates(void) {
+    KmTty *kitty=open_with("xterm-kitty",kitty_caps,NULL,NULL,NULL,NULL); CHECK(!km_tty_erases_colour(kitty)); km_tty_free(kitty);
     static const char *const bidi[]={"*:Bidi=\033[8h",NULL};
     for(int able=0;able<3;++able) {
         KmTty *t=open_with("xterm",xterm_caps,NULL,NULL,NULL,able?bidi:NULL); KmFrame *f=km_frame_new(20,2); km_tty_start(t); t->utf8=able!=2;

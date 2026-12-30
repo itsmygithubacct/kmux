@@ -108,12 +108,14 @@ static uint32_t frame_link(Drawing *d, const KmLinks *table, uint32_t link) {
 static void put(Drawing *d, unsigned x, unsigned y, const KmCell *c) { *km_frame_cell(d->frame,x,y)=*c; }
 static void blank(KmCell *c) { c->text[0]=' '; c->size=c->width=1; c->flags=0; c->link=0; c->attr&=(uint16_t)~KM_ATTR_CHARSET; }
 
-/* tmux writes a few blanks as spaces, all in the text colour of the last one. More of them it erases, so
- * they have none. Only a program that reads the screen can see that. */
-static void finish_blanks(Drawing *d, unsigned end, unsigned y, unsigned count) {
-    enum { ERASED=10 };
+/* tmux writes a few blanks as spaces, all in the text colour of the last one. More of them it erases if the
+ * terminal can, so they have none. Only a program that reads the screen can see that. */
+static void finish_blanks(Drawing *d, unsigned end, unsigned y, unsigned count, bool coloured) {
+    enum { ERASED=10 }; const KmScene *s=d->scene;
     if(!count) return;
-    int32_t fg=count<ERASED?km_frame_cell(d->frame,end-1,y)->fg:KM_COLOUR_DEFAULT;
+    unsigned ways=KM_ERASES_SOME|(end>=d->frame->cols?KM_ERASES_END:0u)|(end==count?KM_ERASES_START:0u);
+    bool erased=count>=ERASED && s->erases&ways && (!coloured || s->erases&KM_ERASES_COLOUR) && !s->over_count;
+    int32_t fg=!erased?km_frame_cell(d->frame,end-1,y)->fg:KM_COLOUR_DEFAULT;
     while(count) km_frame_cell(d->frame,end-count--,y)->fg=fg;
 }
 /* Draws count cells of a screen's row from column from, at x,y of the client. What was never written shows
@@ -123,6 +125,7 @@ static void draw_text(Drawing *d, const KmScreen *s, unsigned from, unsigned row
     unsigned line=km_grid_history(s->grid)+row,i=0; KmCell c,space;
     bool known=row<s->rows; LastColour last={0};
     int32_t bg=look->bg; unsigned blanks=0; /* the background before this cell, not yet looked up, and columns to erase */
+    bool coloured=false; /* they are, or the pane is */
     unsigned end=known?km_grid_line_size(s->grid,line):0; /* what comes after it is empty */
     if(end>s->cols) end=s->cols;
     /* The first half of a wide character is not in this run. tmux leaves out its background as well. */
@@ -147,10 +150,10 @@ static void draw_text(Drawing *d, const KmScreen *s, unsigned from, unsigned row
             KmCell rest=c; if(!empty && !tab) { rest.size=0; rest.width=0; rest.flags|=KM_CELL_PADDING; }
             for(unsigned n=1;n<width;++n) put(d,x+i+n,y,&rest);
         }
-        if(!erased) { finish_blanks(d,x+i,y,blanks); blanks=0; } else blanks+=width;
+        if(!erased) { finish_blanks(d,x+i,y,blanks,coloured); blanks=0; } else { blanks+=width; coloured=!km_colour_is_default(bg) || !km_colour_is_default(look->bg); }
         i+=width;
     }
-    finish_blanks(d,x+i,y,blanks);
+    finish_blanks(d,x+i,y,blanks,coloured);
 }
 
 /* Borders. */

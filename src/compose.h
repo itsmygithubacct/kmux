@@ -35,8 +35,12 @@ typedef struct {
 /* A screen on top, all of it. */
 typedef struct { const KmScreen *screen; int x,y; } KmSceneScreen;
 
+/* What the terminal can erase: to the end of a row, from its start, some columns, with a background colour. */
+enum { KM_ERASES_END=1, KM_ERASES_START=2, KM_ERASES_SOME=4, KM_ERASES_COLOUR=8 };
+
 typedef struct {
     unsigned cols,rows;               /* the client */
+    unsigned erases;                  /* KM_ERASES_*. Blanks that are not erased keep their text colour */
     unsigned status_lines; bool status_top; /* rows that the window cannot use, and where */
     const KmSceneScreen *lines; size_t line_count; /* status lines, message, prompt. Client places */
 
@@ -63,7 +67,7 @@ typedef struct {
     const int32_t *theme;             /* KM_THEME_COLOURS colours of the client, or NULL */
     int32_t default_fg,default_bg;    /* what dim makes darker for the default; KM_COLOUR_DEFAULT if unknown */
 } KmScene;
-#define KM_SCENE_EMPTY ((KmScene){.active=-1,.marked=-1,.border=KM_CELL_DEFAULT,\
+#define KM_SCENE_EMPTY ((KmScene){.erases=15,.active=-1,.marked=-1,.border=KM_CELL_DEFAULT,\
                                   .default_fg=KM_COLOUR_DEFAULT,.default_bg=KM_COLOUR_DEFAULT})
 
 /* What is kept between the frames of one client, to see what scrolled. Zero is the start. */

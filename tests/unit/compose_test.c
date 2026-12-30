@@ -147,7 +147,7 @@ static bool check_screen(Look *l, FILE *f, const char *status, char **line, size
     size_t known=km_layout_order(w->layout,index,KM_COUNT(index)); (void)known;
     size_t stacked=km_layout_stack(w->layout,ids,KM_COUNT(ids)); KmPlace places[256];
     size_t placed=km_layout_places(w->layout,w->rules.border_status,places,KM_COUNT(places));
-    KmScene s=KM_SCENE_EMPTY;
+    KmScene s=KM_SCENE_EMPTY; s.erases=KM_ERASES_END|KM_ERASES_START; /* tmux-256color */
     unsigned dim,active_dim; KmCell style=parse_style(l->style,&dim),active_style=parse_style(l->active_style,&active_dim);
     KmCell border=parse_style(l->border,NULL),active_border=parse_style(l->active_border,NULL);
     for(size_t i=stacked;i-->0;) {
@@ -365,6 +365,9 @@ static void test_blanks(void) {
     CHECK_INT(km_frame_cell(&f,1,0)->fg,3); CHECK_INT(km_frame_cell(&f,9,0)->fg,3); CHECK_INT(km_frame_cell(&f,10,0)->fg,3); /* 9 blanks, and 9 at the end */
     CHECK_INT(km_frame_cell(&f,19,0)->fg,3); CHECK_INT(km_frame_cell(&f,1,1)->fg,KM_COLOUR_DEFAULT); CHECK_INT(km_frame_cell(&f,10,1)->fg,KM_COLOUR_DEFAULT);
     CHECK_INT(km_frame_cell(&f,11,1)->fg,3);
+    s.erases=KM_ERASES_END|KM_ERASES_START; km_compose(&k,&s,&f); CHECK_INT(km_frame_cell(&f,1,1)->fg,3); /* not in the middle */
+    s.erases=15; p.bg=4; km_compose(&k,&s,&f); CHECK_INT(km_frame_cell(&f,1,1)->fg,KM_COLOUR_DEFAULT);
+    s.erases=7; km_compose(&k,&s,&f); CHECK_INT(km_frame_cell(&f,2,1)->fg,3); s.erases=15; p.bg=KM_COLOUR_DEFAULT;
     KmScenePane panes[2]={p,p}; panes[0].cols=9; panes[1].x=10; panes[1].cols=10; s.panes=panes; s.pane_count=2; s.active=0;
     km_compose(&k,&s,&f); CHECK(km_frame_cell(&f,9,0)->flags&KM_CELL_ISOLATE); CHECK(!(km_frame_cell(&f,8,0)->flags&KM_CELL_ISOLATE));
     panes[0].cols=panes[1].cols=20; panes[0].rows=1; panes[1]=panes[0]; s.pane_count=1; s.window_rows=2;
