@@ -63,7 +63,10 @@ static void on_event(void *data, KmVtEvent event, int value) {
         /* A program that never ends its update must not freeze the picture. */
         p->synchronising=true; km_timer_start(&p->sync_timer,1000,sync_ended,p); break;
     case KM_VT_SYNC_END: km_timer_stop(&p->sync_timer); p->synchronising=false; break;
-    case KM_VT_ALTERNATE: case KM_VT_COLOURS: case KM_VT_MODES: case KM_VT_PROMPT:
+    case KM_VT_ALTERNATE: /* a pane on the alternate screen has no scroll bar, so its size changes */
+        if(!strcmp(km_options_choice(w->options,"pane-scrollbars"),"on")) km_window_apply_layout(w);
+        break;
+    case KM_VT_COLOURS: case KM_VT_MODES: case KM_VT_PROMPT:
     case KM_VT_COMMAND_START: case KM_VT_COMMAND_END: case KM_VT_PROGRESS: break;
     }
     (void)value;
