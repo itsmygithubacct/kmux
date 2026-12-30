@@ -26,14 +26,19 @@ typedef struct { Copy *copy; const KmScope *scope; const KmArgs *args,*outer; /*
 static const char *value(const Call *k, unsigned i) { return km_args_string(k->args,i); }
 static const char *separators(const Call *k) { return km_options_string(k->scope->session?k->scope->session->options:km_server.session_options,"word-separators"); }
 
-/* ---- repeating. Counts can be up to 4294967295, so it ends when nothing changes any more, or after some seconds. */
-typedef struct { Copy before; uint64_t until; unsigned left; } Repeat;
+/* ---- repeating. Counts can be up to 4294967295, so it ends when nothing changes any more, or after some seconds.
+ * A search can stay where it is and only find new marks, and go on the next time. The second time it is the end. */
+typedef struct { Copy before; uint64_t until; unsigned left,same; } Repeat;
+static bool unchanged(const Copy *a, const Copy *b) {
+    return a->cx==b->cx && a->cy==b->cy && a->oy==b->oy && a->last_cx==b->last_cx && a->last_length==b->last_length && a->follows==b->follows &&
+           a->lines==b->lines && a->start.x==b->start.x && a->start.line==b->start.line && a->end.x==b->end.x && a->end.line==b->end.line;
+}
 static bool again(Copy *c, Repeat *r) {
-    const Copy *b=&r->before;
     if(!r->until) { r->until=km_now_ms()+COPY_TIME_LIMIT_MS; r->left=c->repeat; }
-    else if(b->cx==c->cx && b->cy==c->cy && b->oy==c->oy && b->last_cx==c->last_cx && b->last_length==c->last_length && b->follows==c->follows &&
-            b->lines==c->lines && b->start.x==c->start.x && b->start.line==c->start.line && b->end.x==c->end.x && b->end.line==c->end.line) return false;
-    else if(!(r->left&63) && km_now_ms()>r->until) return false;
+    else {
+        r->same=unchanged(&r->before,c)?r->same+1:0;
+        if(r->same==2 || (!(r->left&63) && km_now_ms()>r->until)) return false;
+    }
     r->before=*c;
     return r->left && r->left--;
 }
