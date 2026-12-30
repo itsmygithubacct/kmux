@@ -96,7 +96,7 @@ void km_config_show_errors(KmSession *s) {
     }
     for(size_t i=0;i<errors->count;++i) {
         if(c->flags&KM_CLIENT_CONTROL) km_control_notice(c,"%%config-error %s",errors->items[i]);
-        else km_client_view(c,errors->items[i]);
+        else km_pane_view(c->session->current->window->active,errors->items[i],true);
     }
     km_strings_free(errors);
 }

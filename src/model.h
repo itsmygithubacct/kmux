@@ -281,8 +281,8 @@ void km_client_suspend(KmClient *);
 void km_client_output(KmClient *, int stream, const void *, size_t); /* its stdout or stderr */
 void km_client_message(KmClient *, int delay_ms /* -1 uses display-time */, const char *text);
 void km_client_clear_message(KmClient *);
-void km_client_view(KmClient *, const char *line); /* output of a command, in a pager over the pane */
-void km_pane_view(KmPane *, const char *line);     /* the same for a pane */
+void km_client_view(KmClient *, const char *text); /* output of a command, in view mode over the pane */
+void km_pane_view(KmPane *, const char *line, bool plain); /* one line for a pane. plain: no escape sequences in it */
 void km_client_redraw(KmClient *);
 void km_client_redraw_status(KmClient *);
 void km_client_key(KmClient *, KmKey, const KmMouse *);

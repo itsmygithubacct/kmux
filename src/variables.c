@@ -788,7 +788,7 @@ char *km_grid_line_at(const KmGrid *grid, unsigned row) {
     }
     return list_done(&out);
 }
-static char *link_at(const KmScreen *screen, unsigned x, unsigned row) {
+char *km_link_at(const KmScreen *screen, unsigned x, unsigned row) {
     KmCell cell; const char *address=NULL;
     for(;;--x) { km_grid_get(screen->grid,x,row,&cell); if(!(cell.flags&KM_CELL_PADDING)) break; if(!x) return NULL; }
     if(!cell.link || !screen->links || !km_links_get(screen->links,cell.link,&address,NULL,NULL)) return NULL;
@@ -812,7 +812,7 @@ void km_variables_add_mouse(KmFormat *format, const KmMouse *mouse, const KmClie
             const KmScreen *screen=at.pane->screen; unsigned row=km_grid_history(screen->grid)+y;
             add_text(format,"mouse_word",km_grid_word_at(screen->grid,x,row));
             add_text(format,"mouse_line",km_grid_line_at(screen->grid,row));
-            add_text(format,"mouse_hyperlink",link_at(screen,x,row));
+            add_text(format,"mouse_hyperlink",km_link_at(screen,x,row));
         }
     }
     if(!client || !client->tty || !on_status(mouse,&y)) return;

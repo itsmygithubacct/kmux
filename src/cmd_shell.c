@@ -150,7 +150,7 @@ static void run_print(const Run *run, const char *line) {
     if(!pane && run->item) { km_item_print(run->item,"%s",line); return; }
     if(!pane && run->client && run->client->session) pane=run->client->session->current->window->active;
     if(!pane && km_target_best(NULL,KM_FIND_QUIET,&best)) pane=best.pane;
-    if(pane) km_pane_view(pane,line);
+    if(pane) km_pane_view(pane,line,false);
 }
 static void run_done(void *data, KmBuf *output, int status) {
     Run *run=data; char *text=km_buf_string(output),*end=text+km_buf_length(output); int code=0; char *message=NULL;

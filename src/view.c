@@ -37,11 +37,13 @@ static void view_key(KmPane *p, KmClient *c, KmKey key, const KmMouse *m) {
     draw(p);
 }
 static const KmMode view_mode={.name="view-mode",.open=view_open,.close=view_close,.resize=view_resize,.key=view_key};
-void km_client_view(KmClient *c, const char *line) {
-    if(c->session && c->session->current) km_pane_view(c->session->current->window->active,line);
+void km_client_view(KmClient *c, const char *text) {
+    char *copy=km_strdup(text),*line=copy; if(!c->session || !c->session->current) { km_free(copy); return; }
+    for(char *next;line;line=next) { next=strchr(line,'\n'); if(next) *next++=0; km_pane_view(c->session->current->window->active,line,false); }
+    km_free(copy);
 }
-void km_pane_view(KmPane *p, const char *line) {
-    if(!p) return;
+void km_pane_view(KmPane *p, const char *line, bool plain) {
+    (void)plain; if(!p) return;
     if(p->mode!=&view_mode && !km_mode_open(p,&view_mode,NULL,NULL,NULL) && p->mode!=&view_mode) return;
     View *v=p->mode_data; char *clean=km_utf8_visible(line,strlen(line)); km_strings_take(&v->lines,clean); draw(p);
 }
