@@ -552,6 +552,38 @@ def customize_new(s):
         if len(texts) > 1: s.run("customize-mode", "-F", "#{option_value}", "-f", "#{||:#{m:@*,#{option_name}},#{||:#{==:#{key},User3},#{==:#{environment_name},NEW}}}", show=False)
     s.keys("q"); s.run("show", "-s", "@a"); s.run("show", "@s"); s.run("show", "-p", "@w"); s.run("showenv", "-g", "NEW"); s.run("showenv", "NEW"); s.run("list-keys", "-T", "copy-mode", "User3"); s.close()
 
+def clicked(s, *events):
+    """Mouse events as a terminal sends them: button, column and row from 1, M or m."""
+    for what, x, y, end in events: s.keys("-l", f"\033[<{what};{x};{y}{end}")
+
+@group
+def tree_mouse(s):
+    list_setup(s, ("set", "-g", "mouse", "on")); s.run("choose-tree", "-w"); s.settle()
+    clicked(s, (0, 10, 3, "M"), (0, 10, 3, "m")); s.screen("first button", styles=True); time.sleep(0.6); clicked(s, (65, 10, 3, "M"), (65, 10, 3, "M"), (64, 10, 3, "M")); s.screen("wheel", styles=True)
+    clicked(s, (0, 50, 15, "M"), (0, 50, 15, "m")); s.screen("on the preview", styles=True); time.sleep(0.6); s.run("choose-tree", "-w", show=False); s.keys("Home"); clicked(s, (0, 10, 23, "M"), (0, 10, 23, "m")); s.screen("below", styles=True)
+    s.keys("C-s"); s.text("words here"); time.sleep(0.6); clicked(s, (0, 12, 23, "M"), (0, 12, 23, "m")); s.keys("X"); s.screen("in the prompt"); s.keys("Escape"); time.sleep(0.6)
+    clicked(s, (0, 5, 4, "M"), (0, 5, 4, "m"), (0, 5, 4, "M"), (0, 5, 4, "m")); s.screen("twice"); s.run("display-message", "-p", MODE + " #{window_name}")
+    s.run("switch-mode", "-w"); clicked(s, (0, 5, 2, "M"), (0, 5, 2, "m")); s.screen("switch-mode", styles=True); clicked(s, (65, 5, 2, "M")); s.screen("switch-mode wheel", styles=True); time.sleep(0.6)
+    clicked(s, (0, 5, 1, "M"), (0, 5, 1, "m"), (0, 5, 1, "M"), (0, 5, 1, "m")); s.screen("switch-mode twice"); s.run("display-message", "-p", MODE + " #{window_name}"); s.close()
+
+@group
+def tree_ends(s):
+    """The pane or its window goes while a list is open, by the list itself or from outside."""
+    list_setup(s, ("set-hook", "-ga", "pane-mode-changed", "set -ga @seen ' #{hook_previous_mode}>#{hook_current_mode}'")); s.run("choose-tree", "-k"); pressed(s, "q"); s.run("list-windows", "-a", "-F", "#{window_name} #{window_panes}")
+    s.run("choose-tree", "-w"); s.run("choose-buffer"); s.run("choose-client", "-F", "c"); s.screen("on top"); s.run("display-message", "-p", MODE); s.run("choose-tree"); s.run("display-message", "-p", MODE); pressed(s, "q", "q")
+    s.run("choose-tree", "-y", "-w", "-f", "#{==:#{window_name},second}"); s.keys("End"); pressed(s, "x"); s.run("show", "-gv", "@seen"); s.run("list-panes", "-a", "-F", "#{window_name}.#{pane_index} " + MODE)
+    s.run("choose-tree"); s.out("resize-window", "-x", "50", "-y", "12"); s.screen("smaller"); s.out("resize-window", "-x", "90", "-y", "30"); s.screen("larger"); s.keys("f"); s.run("respawn-pane", "-k", "cat"); s.screen("started again"); s.run("display-message", "-p", MODE); s.close()
+
+@group
+def tree_moves(s):
+    list_setup(s, ("new-window", "-d", "-t", "one:", "-n", "last", "exec cat")); s.run("choose-tree", "-w", "-O", "index"); pressed(s, "S-Down", "S-Down", "S-Up", "J", "K"); s.run("list-windows", "-t", "one", "-F", "#{window_index} #{window_name}"); s.keys("q")
+    s.run("bind", "-n", "F2", "choose-tree -wNF 'n #{window_name}' \"display-message 'chose %%'\""); s.keys("F2"); pressed(s, "End", "M-a", "0"); s.keys("F2"); pressed(s, "NPage", "PPage", "C-n", "C-p", "g", "G", "j", "k", "C-g"); s.close()
+
+@group
+def list_status_top(s):
+    list_setup(s, ("set", "-g", "status-position", "top"), ("set", "-g", "mode-style", "bg=red"), ("set", "-g", "tree-mode-border-style", "fg=blue"), ("set", "-g", "tree-mode-selection-style", "bold,bg=green"))
+    s.run("choose-tree", "-w"); s.screen("choose-tree", styles=True); s.keys("C-s"); s.screen("search at the top", styles=True); s.keys("Escape"); s.keys("F1"); s.screen("help", styles=True); s.keys("q"); s.keys("t"); s.screen("tagged", styles=True); s.close()
+
 def main():
     reference, candidate, *names = sys.argv[1:]
     with open("/sys/class/dmi/id/product_name") as f:
