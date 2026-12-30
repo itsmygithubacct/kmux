@@ -1003,6 +1003,16 @@ def history_counts(s):
     s.run("clear-history", show=False); counts("cleared"); s.run("send-keys", "seq 1 40", "Enter", show=False); counts("again"); s.close()
 
 
+@group
+def lent_terminal(s):
+    """While a client is locked, keys are for the lock command, and the server still answers."""
+    s.run("new-session", "-d", "-x", "80", "-y", "24", "cat"); s.run("set", "-g", "lock-command", "read a; echo \"got $a\" >$HOME/locked"); s.open("attach-session"); s.settle()
+    for how in ("lock-client", "lock-session", "lock-server"):
+        s.run(how); time.sleep(0.3); s.text("some words"); s.run("display-message", "-p", "still here"); s.keys("Enter"); time.sleep(0.3)
+        s.note("the lock command", open(s.folder + "/locked").read() if os.path.exists(s.folder + "/locked") else "nothing"); s.screen("after " + how)
+    s.text("for the pane"); s.screen("typed"); s.close()
+
+
 def main():
     reference, candidate, *names = sys.argv[1:]
     with open("/sys/class/dmi/id/product_name") as f:

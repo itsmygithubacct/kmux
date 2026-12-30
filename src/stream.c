@@ -2,6 +2,8 @@
 #define _GNU_SOURCE
 #include "stream.h"
 #include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
 #include <unistd.h>
 
 /* One pass takes at most this much, so a program that prints without end cannot
@@ -44,8 +46,13 @@ static void cannot_write(KmStream *s, int error) {
     s->broken=true; km_buf_clear(&s->output);
     if(s->out!=s->in) { km_io_remove(s->out_io); s->out_io=NULL; close(s->out); s->out=-1; }
 }
+/* Other programs have the terminal of a client open as well, and each of them can make it block again. That must
+ * not stop the server, so this looks before it reads or writes. */
+static void keep_nonblocking(int fd) { int flags=fcntl(fd,F_GETFL); if(flags>=0 && !(flags&O_NONBLOCK)) fcntl(fd,F_SETFL,flags|O_NONBLOCK); }
+static bool more_to_read(int fd) { struct pollfd in={fd,POLLIN,0}; return poll(&in,1,0)>0; }
 static void do_write(KmStream *s) {
     size_t total=0; bool had=km_buf_length(&s->output)!=0;
+    keep_nonblocking(s->out);
     while(km_buf_length(&s->output) && total<WRITE_LIMIT) {
         ssize_t n=write(s->out,km_buf_data(&s->output),km_buf_length(&s->output));
         if(n>0) { km_buf_consume(&s->output,(size_t)n); s->written+=(uint64_t)n; total+=(size_t)n; }
@@ -59,7 +66,7 @@ static void do_read(KmStream *s) {
     size_t total=0; int error=0; bool ended=false;
     while(total<READ_LIMIT) {
         ssize_t n=read(s->in,km_buf_reserve(&s->input,16384),16384);
-        if(n>0) { s->input.end+=(size_t)n; total+=(size_t)n; continue; }
+        if(n>0) { s->input.end+=(size_t)n; total+=(size_t)n; if(!more_to_read(s->in)) break; continue; }
         if(n<0 && errno==EINTR) continue;
         if(n<0 && (errno==EAGAIN || errno==EWOULDBLOCK)) break;
         /* Linux reports EIO on a PTY once nothing has the other side open. */
@@ -104,6 +111,7 @@ size_t km_stream_pending(const KmStream *s) { return km_buf_length(&s->output); 
 uint64_t km_stream_written(const KmStream *s) { return s->written; }
 bool km_stream_flush(KmStream *s, unsigned most_ms) {
     uint64_t end=km_now_ms()+most_ms;
+    if(s->out>=0) keep_nonblocking(s->out);
     while(!s->closed && !s->freed && km_buf_length(&s->output)) {
         ssize_t n=write(s->out,km_buf_data(&s->output),km_buf_length(&s->output));
         if(n>0) { km_buf_consume(&s->output,(size_t)n); s->written+=(uint64_t)n; continue; }

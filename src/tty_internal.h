@@ -27,6 +27,9 @@ struct KmTty {
 
     /* What the terminal shows. Cells are in the form km_tty_resolve() makes. */
     unsigned cols,rows; KmCell *shown_cells,*wanted_cells,**shown,**wanted; /* the cells, and where the rows are in them */
+    /* From this column on the row has only plain blanks. The place of the cells in the array is the number here. For
+     * shown it may be too large. */
+    unsigned *shown_ends,*wanted_ends;
     bool *stale,*matches;               /* shown may differ from wanted in this row; will do so after the scroll of the frame */
     bool resolve_all;                   /* wanted is not the last frame */
     uint8_t *joined; uint32_t *hashes;  /* row went on in the next one; space for finding scrolled rows */

@@ -239,6 +239,13 @@ static bool check(const KmTty *t, const Terminal *m, const Type *type, const KmF
             want->size,want->text,want->attr,(unsigned)want->fg,(unsigned)want->bg,(unsigned)want->us,want->link);
         return false;
     }
+    /* What the writer thinks to be blank for the rest of a row, and does not look at. */
+    for(unsigned y=0;y<t->rows;++y) for(unsigned x=0;x<t->cols;++x) {
+        const KmCell blank=KM_CELL_DEFAULT,*a=&t->shown[y][x],*b=&t->wanted[y][x];
+        if((x<t->shown_ends[(size_t)(t->shown[y]-t->shown_cells)/t->cols] || !memcmp(a,&blank,sizeof(blank))) &&
+           (x<t->wanted_ends[(size_t)(t->wanted[y]-t->wanted_cells)/t->cols] || !memcmp(b,&blank,sizeof(blank)))) continue;
+        fprintf(stderr,"%s, seed %lu, step %d: row %u does not end before %u\n",type->name,seed,step,y,x); return false;
+    }
     unsigned cx=f->cx<t->cols?f->cx:t->cols-1;
     if(m->x!=cx || m->y!=f->cy || m->pending) { fprintf(stderr,"%s, seed %lu, step %d: cursor %u,%u not %u,%u\n",type->name,seed,step,m->x,m->y,cx,f->cy); return false; }
     const KmCell plain=KM_CELL_DEFAULT;
