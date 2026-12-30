@@ -263,6 +263,7 @@ const char *km_option_next(const KmOption *o, const char *previous) {
     if(previous) { bool found; at=key_find(o,previous,&found); if(found) ++at; }
     return at<o->count?o->items[at].key:NULL;
 }
+bool km_option_has(const KmOption *o, const char *key) { return item_get(o,key)!=NULL; }
 const char *km_option_item(const KmOption *o, const char *key) {
     const Item *item=item_get(o,key);
     return item && holds_text(o->entry)?item->value.text:NULL;

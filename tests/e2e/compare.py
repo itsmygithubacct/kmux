@@ -511,6 +511,47 @@ def find_window(s):
         s.run("find-window", *args); s.screen("find-window " + " ".join(args)); s.run("display-message", "-p", MODE); s.keys("q")
     s.close()
 
+@group
+def customize_list(s):
+    list_setup(s, ("set", "-g", "@user", "text #S"), ("set", "@user", "own"), ("set", "-w", "@w", "x"), ("set", "-p", "window-style", "bg=red"), ("set", "-w", "window-style", "fg=blue"))
+    f = "#{?is_option,O #{option_scope},#{?is_environment,E,K}} #{option_name}#{key}=#{option_value}"
+    s.run("customize-mode"); s.screen("customize-mode", styles=True); s.run("display-message", "-p", MODE); pressed(s, "Down", "Right", "Down", "F1", "q", "Down", "Down", styles=True)
+    pressed(s, "O", "v", "H", "H", "C", "M-+", "t", "Down", "t", "End", "q"); s.run("customize-mode", "-F", f, "-f", "#{m:*style*,#{option_name}}"); pressed(s, "Down", "Right", "Down", "Down"); s.keys("M-+"); s.screen("styles", styles=True); s.close()
+
+@group
+def customize_info(s):
+    """What is said about each kind of thing. A search goes to it."""
+    list_setup(s, ("set", "-g", "@user", "text #S"), ("set", "@user", "own"), ("set", "-p", "window-style", "bg=red"), ("set", "-w", "window-style", "fg=blue"), ("setenv", "-h", "HIDDEN", "secret"),
+               ("setenv", "-r", "GONE"), ("setenv", "-g", "BOTH", "global"), ("setenv", "BOTH", "own"), ("set-hook", "-g", "@event", "display hello"), ("bind", "-r", "-N", "A note", "X", "display-message", "x"), ("bind", "c", "kill-server"))
+    for name in ("escape-time", "default-terminal", "terminal-overrides", "command-alias", "@user", "status-keys", "display-panes-colour", "status-style", "mouse", "prefix", "window-style", "copy-mode-match-style", "status-format", "pane-border-lines", "remain-on-exit-format"):
+        s.run("customize-mode", "-f", "#{m:" + name + "*,#{option_name}}"); s.keys("M-+"); s.keys("C-s"); s.text(name); s.keys("Enter"); s.screen(name, styles=True); pressed(s, "Down"); s.keys("q")
+    for name in ("HIDDEN", "GONE", "BOTH"):
+        s.run("customize-mode", "-f", "#{m:" + name + ",#{environment_name}}"); s.keys("M-+"); s.screen(name); s.keys("End"); s.keys("C-s"); s.text(name); s.keys("Enter"); s.screen(name + " found"); s.keys("n"); s.screen(name + " again"); s.keys("q")
+    for name in ("X", "c", "Space"):
+        s.run("customize-mode", "-f", "#{==:#{key}," + name + "}"); s.keys("M-+"); s.keys("C-s"); s.text("Command"); s.keys("Enter"); s.screen("key " + name, styles=True); s.keys("q")
+    s.close()
+
+@group
+def customize_change(s):
+    list_setup(s, ("set", "-g", "@user", "old"), ("bind", "X", "display-message", "x"), ("setenv", "ONE", "1")); show = lambda *a: s.run(*a)
+    def on(name, kind="option_name"): s.run("customize-mode", "-F", "#{option_scope} #{option_value}#{environment_value}#{key}", "-f", "#{==:#{" + kind + "}," + name + "}", show=False); s.keys("M-+"); s.keys("C-s"); s.text(name if kind != "key" else "Command"); s.keys("Enter")
+    on("mouse"); pressed(s, "Enter", "S", "d", "y"); s.keys("q"); show("show", "-g", "mouse"); show("show", "mouse")
+    on("status-keys"); pressed(s, "s", "s", "S"); s.keys("q"); show("show", "status-keys"); on("escape-time"); s.keys("Enter"); s.screen("number"); s.keys("C-u"); s.text("bad"); s.keys("Enter"); s.screen("wrong", styles=True); s.keys("Escape"); s.keys("Enter"); s.keys("C-u"); s.text("77"); s.keys("Enter"); s.screen("changed"); s.keys("q")
+    on("@user"); s.keys("Enter"); s.screen("user"); s.text("er"); s.keys("Enter"); s.screen("local"); s.keys("S"); s.screen("global"); s.keys("Escape"); pressed(s, "u", "n", "u", "y", "u", "y", "q"); show("show", "-g", "@user")
+    on("window-style"); s.keys("Enter"); s.screen("for the pane"); s.keys("C-u"); s.text("bg=blue"); s.keys("Enter"); s.screen("pane", styles=True); s.keys("w"); s.screen("for the window"); s.keys("Escape"); s.keys("q")
+    on("command-alias"); s.keys("Enter"); s.screen("new in array"); s.keys("C-u"); s.text("zz=list-keys"); s.keys("Enter"); pressed(s, "Down", "a"); s.keys("C-u"); s.text("k"); s.keys("Enter"); s.screen("key changed"); pressed(s, "u", "y", "q"); show("show", "-s", "command-alias")
+    on("ONE", "environment_name"); s.keys("Enter"); s.text("2"); s.keys("Enter"); s.screen("variable"); pressed(s, "S", "Escape", "u", "y", "q"); show("showenv", "ONE")
+    on("X", "key"); s.keys("Enter"); s.screen("command"); s.keys("C-u"); s.text("nosuch"); s.keys("Enter"); s.screen("bad command"); s.keys("Escape"); pressed(s, "Down", "Down", "Enter", "u", "y", "q"); show("list-keys", "-T", "prefix", "X"); s.close()
+
+@group
+def customize_new(s):
+    list_setup(s); s.run("customize-mode", "-F", "#{option_value}", "-f", "#{||:#{m:@*,#{option_name}},#{||:#{==:#{key},User3},#{==:#{environment_name},NEW}}}")
+    answers = [["@a b", "x y", "@only"], ["@s 1"], ["@w 2"], ["@h display-message x"], ["@i display-message y"], ["NEW=1", "NEW", "-", "=x"], ["-NEW"], ["User3 display-message z", "Nokey x", "a", "a nosuch"]]
+    for number, texts in enumerate(answers):
+        for text in texts: s.keys("Home"); s.keys(*["Down"] * number) if number else None; s.keys("Enter"); s.screen("ask " + text); s.keys("C-u"); s.text(text); s.keys("Enter"); s.screen("new " + text, styles=True); s.keys("Escape") if texts.index(text) else None; s.run("display-message", "-p", MODE)
+        if len(texts) > 1: s.run("customize-mode", "-F", "#{option_value}", "-f", "#{||:#{m:@*,#{option_name}},#{||:#{==:#{key},User3},#{==:#{environment_name},NEW}}}", show=False)
+    s.keys("q"); s.run("show", "-s", "@a"); s.run("show", "@s"); s.run("show", "-p", "@w"); s.run("showenv", "-g", "NEW"); s.run("showenv", "NEW"); s.run("list-keys", "-T", "copy-mode", "User3"); s.close()
+
 def main():
     reference, candidate, *names = sys.argv[1:]
     with open("/sys/class/dmi/id/product_name") as f:
