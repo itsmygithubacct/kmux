@@ -98,6 +98,21 @@ static KmResult set_watch(KmItem *item, const char *text, const char *name, KmMo
     km_monitor_add(watch->monitor,name,kind,id,format,km_args_has(args,'T')?KM_MONITOR_TRUE:0);
     return KM_DONE;
 }
+static char *watch_target(const Watch *watch) {
+    if(watch->kind==KM_MONITOR_PANE) return km_printf("%%%u",watch->id);
+    if(watch->kind==KM_MONITOR_WINDOW) return km_printf("@%u",watch->id);
+    return km_strdup(watch->kind==KM_MONITOR_PANES?"%*":watch->kind==KM_MONITOR_WINDOWS?"@*":"");
+}
+char *km_hook_watch_text(const KmOption *option) {
+    const Watch *watch=km_option_data(option); if(!watch) return NULL;
+    char *target=watch_target(watch),*text=km_printf("%s:%s:%s",km_option_name(option),target,watch->format); km_free(target);
+    return text;
+}
+unsigned km_hook_fired(const KmOption *option, int64_t *time) {
+    const Watch *watch=km_option_data(option); unsigned count=0; *time=0;
+    if(watch) { km_monitor_fired(watch->monitor,km_option_name(option),&count,time); return count; }
+    *time=km_option_fire_time(option); return km_option_fire_count(option);
+}
 static KmResult watch_hook(KmItem *item) {
     const KmArgs *args=item->command->args; const char *text=km_args_get(args,'B'); char *name=NULL,*format=NULL; KmMonitorKind kind; uint32_t id;
     if(km_args_count(args)>1) { km_item_error(item,"too many arguments"); return KM_FAILED; }
@@ -205,11 +220,9 @@ static void print_one(KmItem *item, const KmOption *option, const char *key, boo
 }
 /* show-hooks -B */
 static void print_watch(KmItem *item, const KmOption *option) {
-    const Watch *watch=km_option_data(option); unsigned count=0; int64_t time=0; const char *name=km_option_name(option);
+    const Watch *watch=km_option_data(option); int64_t time;
     if(!watch) return;
-    char *target=watch->kind==KM_MONITOR_PANE?km_printf("%%%u",watch->id):watch->kind==KM_MONITOR_WINDOW?km_printf("@%u",watch->id):
-                 km_strdup(watch->kind==KM_MONITOR_PANES?"%*":watch->kind==KM_MONITOR_WINDOWS?"@*":"");
-    char *value=km_printf("%s:%s:%s",name,target,watch->format); km_monitor_fired(watch->monitor,name,&count,&time);
+    char *target=watch_target(watch),*value=km_hook_watch_text(option); unsigned count=km_hook_fired(option,&time);
     KmFormat *format=describe(item,option,NULL,value,false,true);
     add_flag(format,"option_is_hook",true);
     km_format_add(format,"hook_monitor_target","%s",target); km_format_add(format,"hook_monitor_format","%s",watch->format);

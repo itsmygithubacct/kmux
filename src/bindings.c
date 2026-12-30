@@ -50,6 +50,10 @@ KmBinding *km_bindings_find(const char *name, KmKey key) {
     Table *table=table_named(name);
     return table?in_list(&table->now,key):NULL;
 }
+const KmBinding *km_bindings_default(const char *name, KmKey key) {
+    Table *table=table_named(name);
+    return table?in_list(&table->defaults,key):NULL;
+}
 size_t km_bindings_count(const char *name) { Table *table=table_named(name); return table?table->now.count:0; }
 KmBinding *km_bindings_at(const char *name, size_t at) {
     Table *table=table_named(name);
