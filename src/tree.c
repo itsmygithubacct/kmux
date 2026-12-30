@@ -17,6 +17,7 @@
  */
 #define _GNU_SOURCE
 #include "tree.h"
+#include "menu.h"
 #include "config.h"
 #include "cmd.h"
 #include "colour.h"
@@ -441,22 +442,29 @@ static bool filter_entered(void *data, KmClient *c, const char *text, KmPromptKe
 
 /* ---- Keys */
 #define PANE_MOUSE(what,button) KM_KEY_MOUSE_CODE(what,KM_AT_PANE,button)
-/* A menu for one line, or outside the list one to scroll and leave. What is chosen is a key. */
-typedef struct { uint32_t tree; unsigned line; } MenuFor;
-static void menu_chosen(void *data, KmClient *c, int choice, KmKey key) {
-    MenuFor which=*(MenuFor *)data; KmTree *t=km_tree_find(which.tree); km_free(data); (void)choice;
-    if(!t || !c || c->flags&KM_CLIENT_DEAD || key==KM_KEY_NONE || which.line>=t->count) return;
-    t->current=which.line; if(t->pane->mode_data==t) km_tree_key(t->pane,c,key,NULL);
+static const KmTreeMenu outside_menu[]={{"Scroll Left",'<'},{"Scroll Right",'>'},{"",0},{"Cancel",'q'},{NULL,0}};
+typedef struct { KmTree *tree; KmClient *client; unsigned line; } MenuFor;
+/* The choice is a key for the line the menu was opened on. The list can have changed or gone, and so can the
+ * client that opened the menu; another one may have chosen. */
+static void menu_chosen(void *data, KmClient *chooser, int choice, KmKey key) {
+    MenuFor *menu=data; KmTree *t=menu->tree; (void)chooser;
+    if(choice!=-1 && key!=KM_KEY_NONE && !t->closed && !(menu->client->flags&KM_CLIENT_DEAD) && menu->line<t->count) {
+        t->current=menu->line;
+        if(t->pane->mode_data==t) km_tree_key(t->pane,menu->client,key,NULL);
+    }
+    km_client_unref(menu->client); km_free(menu); release(t);
 }
 static void show_menu(KmTree *t, KmClient *c, unsigned x, unsigned y, bool outside) {
-    static const KmTreeMenu around[]={{"Scroll Left",'<'},{"Scroll Right",'>'},{"",KM_KEY_NONE},{"Cancel",'q'},{NULL,KM_KEY_NONE}};
-    const KmTreeMenu *choices=outside?around:t->kind->menu; if(!t->count || !choices || !c->session) return;
-    MenuFor *which=km_alloc(sizeof(*which)); *which=(MenuFor){t->id,t->offset+y<t->count?t->offset+y:t->current};
-    char *title=km_printf("#[align=centre]%s",t->lines[which->line].item->name); KmMenu *menu=km_menu_new(outside?"":title); km_free(title);
-    const KmScope scope=km_scope(c,NULL,NULL,NULL); for(;choices->name;++choices) km_menu_add(menu,NULL,&scope,choices->name,choices->key,NULL);
-    const unsigned half=km_menu_cols(menu)/2; const int left=(int)(x>=half?x-half:0)+t->pane->x,top=(int)y+t->pane->y;
-    const KmMenuStart start={.x=left>0?(unsigned)left:0,.y=top>0?(unsigned)top:0,.lines=KM_BOX_DEFAULT,.chosen=menu_chosen,.data=which};
-    km_menu_open(menu,c,&start);
+    const KmTreeMenu *lines=outside?outside_menu:t->kind->menu; unsigned line=t->offset+y<t->count?t->offset+y:t->current;
+    if(!c || !lines) return;
+    char *title=outside?km_strdup(""):km_printf("#[align=centre]%s",t->lines[line].item->name); KmMenu *menu=km_menu_new(title); km_free(title);
+    KmScope scope=km_scope(c,NULL,NULL,NULL);
+    for(;lines->name;++lines) km_menu_add(menu,NULL,&scope,lines->name,*lines->name?lines->key:KM_KEY_NONE,NULL);
+    if(!km_menu_count(menu)) { km_menu_free(menu); return; }
+    unsigned half=km_menu_cols(menu)/2; MenuFor *about=km_alloc(sizeof(*about));
+    *about=(MenuFor){t,km_client_ref(c),line}; ++t->references;
+    x=(x>half?x-half:0)+(unsigned)(t->pane->x>0?t->pane->x:0); y+=(unsigned)(t->pane->y>0?t->pane->y:0);
+    km_menu_open(menu,c,&(KmMenuStart){.choice=-1,.x=x,.y=y,.lines=KM_BOX_DEFAULT,.scope=&scope,.key=KM_KEY_NONE,.chosen=menu_chosen,.data=about});
 }
 static void mouse_key(KmTree *t, KmClient *c, KmKey *key, const KmMouse *m, unsigned *at) {
     unsigned x,y; KmKey event=*key;

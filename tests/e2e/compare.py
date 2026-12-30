@@ -5,7 +5,7 @@
 Does the same things with tmux and with kmux and shows where the results differ. An attached client runs
 in a pane of a third server, always the reference, so that its real screen can be read. Only for a VM:
 the programs under test start shells. Exit status: 0 the same, 1 differences."""
-import difflib, os, re, subprocess, sys, tempfile, time
+import difflib, os, re, signal, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 def visible(line, state):
@@ -700,6 +700,34 @@ def copy_buffers(s):
         s.run("copy-mode"); s.run("send-keys", "-X", "history-top"); s.run("send-keys", "-X", "begin-selection"); s.run("send-keys", "-N", "3", "-X", "cursor-right"); x(s, *c, shot=False); shown(" ".join(c).replace(s.folder, ""))
     s.close()
 
+@group
+def signals(s):
+    """What clients say and return when they are told to stop."""
+    s.run("new-session", "-d", "-s", "one", "cat")
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        for words in (["wait-for", "never"], ["-C", "attach-session"]):
+            p = subprocess.Popen([*s.command, *words], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=s.env, cwd=s.folder)
+            time.sleep(0.6); p.send_signal(sig); text = p.communicate(timeout=5)[0].decode(errors="replace")
+            s.note(f"{sig.name} for {words[0]}: {p.returncode}", text.split("\n")[-2] if "\n" in text else text)
+        s.open("attach-session", "-t", "one"); s.settle()
+        for line in s.run("list-clients", "-F", "#{client_pid}", show=False).split(): os.kill(int(line), sig)
+        time.sleep(0.5); s.screen(f"{sig.name} for a client on a terminal")
+    s.run("list-clients"); s.close()
+
+@group
+def tree_menu(s):
+    """The menus of the lists: the third button in the list and below it."""
+    def menu(title, x, y, *keys, styles=False):
+        clicked(s, (2, x, y, "M"), (2, x, y, "m")); s.screen("menu " + title, styles=styles)
+        for key in keys: s.keys(key); s.screen(f"{title}, {key}")
+    list_setup(s, ("set", "-g", "mouse", "on"), ("set-buffer", "-b", "x", "text of x"), ("set-buffer", "-b", "y", "text of y")); s.run("choose-tree", "-w"); s.settle()
+    menu("on a window", 20, 3, "t", styles=True); menu("tag all", 2, 2, "Down", "Down", "C-t"); menu("past the last", 40, 9, "T"); menu("expand", 78, 3, "Right")
+    menu("below", 40, 20, "q", styles=True); s.run("display-message", "-p", MODE)
+    s.run("choose-tree", "-w"); menu("the list changes", 20, 5); s.run("kill-session", "-t", "two"); s.run("refresh-client", "-S", show=False); s.screen("without the line"); s.keys("t"); s.screen("a key for no line")
+    menu("the mode ends", 20, 2); s.run("send-keys", "-X", "-t", "one:0", "cancel"); s.run("respawn-pane", "-k", "-t", "one:0", "echo new; exec cat"); s.screen("no list"); s.keys("Enter"); s.screen("chosen for no list"); s.keys("Escape")
+    s.run("choose-buffer", "-F", "#{buffer_sample}"); menu("of a buffer", 20, 2, "t"); menu("deletes", 20, 1, "d"); menu("closes", 20, 1, "Escape"); s.keys("q")
+    s.run("choose-client", "-F", "client"); menu("of a client", 20, 1, "t"); s.keys("q")
+    s.run("customize-mode"); menu("of an option", 20, 2, "Right"); menu("on a heading", 10, 1, "Escape"); s.close()
 
 def started(s, *args):
     """A command that waits, such as display-popup. Its status comes from ended()."""
@@ -785,12 +813,6 @@ def menu_with_others(s):
     s.run("display-menu", *ITEMS); s.run("display-menu", "Other", "o", "set -g @r other"); s.screen("second menu"); s.keys("o"); picked(s); s.run("display-menu", *ITEMS); s.run("display-message", "a message"); s.screen("message", styles=True); s.keys("j"); s.screen("key"); s.keys("q")
     s.run("display-menu", *ITEMS); s.run("command-prompt"); s.screen("prompt"); s.keys("a"); s.screen("typed"); s.keys("q"); s.keys("Escape"); s.run("display-menu", *ITEMS); s.run("kill-pane", "-t", ":.0"); s.screen("pane gone"); s.keys("f"); picked(s)
     s.run("display-menu", *ITEMS); s.run("copy-mode"); s.screen("copy mode"); s.keys("q"); s.keys("q"); s.screen("left"); s.run("display-menu", *ITEMS); s.run("kill-window"); s.screen("window gone"); s.close()
-
-@group
-def menu_tree(s):
-    list_setup(s, ("set", "-g", "mouse", "on")); s.run("choose-tree", "-w"); s.settle(); clicked(s, (2, 20, 3, "M")); s.screen("on a line", styles=True); clicked(s, (2, 20, 3, "m")); s.keys("q"); time.sleep(0.4)
-    clicked(s, (2, 20, 2, "M"), (2, 20, 2, "m")); s.keys("t"); s.screen("tagged", styles=True); time.sleep(0.4); clicked(s, (2, 40, 18, "M")); s.screen("on the preview", styles=True); clicked(s, (2, 40, 18, "m")); s.keys("q"); s.screen("closed"); s.keys("q")
-    s.run("choose-buffer"); s.settle(); time.sleep(0.4); clicked(s, (2, 20, 1, "M")); s.screen("buffers", styles=True); s.keys("Escape"); s.keys("q"); s.close()
 
 @group
 def popup_basic(s):

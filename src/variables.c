@@ -614,7 +614,8 @@ static char *neighbour(const char *name) {
     const KmOption *option=*name=='@'?km_options_get_only(place->window->options,name):NULL;
     return option?km_option_text(option,NULL,true):NULL;
 }
-/* A mode adds its variables to a format, so ask one that has nothing else. */
+/* A mode adds its variables to a format, so ask one that has nothing else. The name must be exactly one of them: it
+   can also be a whole expression, as a condition is looked up as a name first. */
 static char *mode_variable(KmPane *pane, const char *name) {
     static bool busy;
     if(busy || !pane || !pane->mode || !pane->mode->formats) return NULL;

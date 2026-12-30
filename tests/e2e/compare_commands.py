@@ -793,6 +793,16 @@ list-panes -F '#{pane_width} #{pane_format} #{window_format} #{session_format}'
 list-panes -F '#{line}'
 set -g @loop '#{E:@loop}' ; display-message -p '#{E:@loop}'
 """,
+"modes": START + """
+copy-mode
+display-message -p '#{?#{==:#{session_name},one},yes,no} #{?pane_in_mode,#{?#{==:#{session_name},two},yes,no},out} #{?#{pane_in_mode},in,out}'
+display-message -p '#{copy_cursor_x} #{copy_cursor_y} #{scroll_position} #{selection_present} #{selection_active} #{search_present} #{rectangle_toggle}'
+display-message -p '#{?selection_start_x,set,unset} [#{copy_cursor_word}] [#{copy_cursor_line}] [#{nothing}] #{?nothing,yes,no}'
+list-panes -F '#{pane_mode} #{pane_in_mode} #{scroll_position}' -f '#{==:#{pane_mode},copy-mode}'
+send-keys -X begin-selection ; display-message -p '#{selection_present} #{selection_start_x},#{selection_start_y}'
+send-keys -X cancel
+display-message -p '#{pane_in_mode} [#{scroll_position}]'
+""",
 "access": START + """
 set-option -g lock-command true
 set-option -g default-command 'exec cat'
