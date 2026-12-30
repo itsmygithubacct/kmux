@@ -20,6 +20,7 @@
 #include "config.h"
 #include "cmd.h"
 #include "colour.h"
+#include "menu.h"
 #include "variables.h"
 #include <ctype.h>
 #include <string.h>
@@ -440,8 +441,23 @@ static bool filter_entered(void *data, KmClient *c, const char *text, KmPromptKe
 
 /* ---- Keys */
 #define PANE_MOUSE(what,button) KM_KEY_MOUSE_CODE(what,KM_AT_PANE,button)
-/* TODO: a menu of kind->menu, or outside the list one to scroll and leave, once menu.h exists. */
-static void show_menu(KmTree *t, KmClient *c, unsigned x, unsigned y, bool outside) { (void)t; (void)c; (void)x; (void)y; (void)outside; }
+/* A menu for one line, or outside the list one to scroll and leave. What is chosen is a key. */
+typedef struct { uint32_t tree; unsigned line; } MenuFor;
+static void menu_chosen(void *data, KmClient *c, int choice, KmKey key) {
+    MenuFor which=*(MenuFor *)data; KmTree *t=km_tree_find(which.tree); km_free(data); (void)choice;
+    if(!t || !c || c->flags&KM_CLIENT_DEAD || key==KM_KEY_NONE || which.line>=t->count) return;
+    t->current=which.line; if(t->pane->mode_data==t) km_tree_key(t->pane,c,key,NULL);
+}
+static void show_menu(KmTree *t, KmClient *c, unsigned x, unsigned y, bool outside) {
+    static const KmTreeMenu around[]={{"Scroll Left",'<'},{"Scroll Right",'>'},{"",KM_KEY_NONE},{"Cancel",'q'},{NULL,KM_KEY_NONE}};
+    const KmTreeMenu *choices=outside?around:t->kind->menu; if(!t->count || !choices || !c->session) return;
+    MenuFor *which=km_alloc(sizeof(*which)); *which=(MenuFor){t->id,t->offset+y<t->count?t->offset+y:t->current};
+    char *title=km_printf("#[align=centre]%s",t->lines[which->line].item->name); KmMenu *menu=km_menu_new(outside?"":title); km_free(title);
+    const KmScope scope=km_scope(c,NULL,NULL,NULL); for(;choices->name;++choices) km_menu_add(menu,NULL,&scope,choices->name,choices->key,NULL);
+    const unsigned half=km_menu_cols(menu)/2; const int left=(int)(x>=half?x-half:0)+t->pane->x,top=(int)y+t->pane->y;
+    const KmMenuStart start={.x=left>0?(unsigned)left:0,.y=top>0?(unsigned)top:0,.lines=KM_BOX_DEFAULT,.chosen=menu_chosen,.data=which};
+    km_menu_open(menu,c,&start);
+}
 static void mouse_key(KmTree *t, KmClient *c, KmKey *key, const KmMouse *m, unsigned *at) {
     unsigned x,y; KmKey event=*key;
     bool first=event==PANE_MOUSE(KM_MOUSE_DOWN,1),third=event==PANE_MOUSE(KM_MOUSE_DOWN,3),twice=event==PANE_MOUSE(KM_MOUSE_DOUBLE_CLICK,1);
