@@ -67,8 +67,12 @@ static void add_line_flags(KmBuf *out, unsigned flags) {
     for(size_t i=0;i<KM_COUNT(letters);++i) if(flags&letters[i].flag) { km_buf_add_byte(out,(uint8_t)letters[i].letter); any=true; }
     km_buf_add_string(out,any?" ":"- ");
 }
-static bool capture_lines(KmItem *item, const KmPane *pane, KmBuf *out) {
-    const KmArgs *args=item->command->args; const KmScreen *screen=km_args_has(args,'M')?km_pane_shown(pane):pane->screen; const KmGrid *grid=screen->grid;
+/* -M: what a mode shows, if it is one with text of its own. */
+static const KmScreen *shown(const KmArgs *args, KmPane *pane) {
+    return km_args_has(args,'M') && pane->mode && pane->mode->screen?pane->mode->screen(pane):pane->screen;
+}
+static bool capture_lines(KmItem *item, KmPane *pane, KmBuf *out) {
+    const KmArgs *args=item->command->args; const KmScreen *screen=shown(args,pane); const KmGrid *grid=screen->grid;
     if(km_args_has(args,'a')) {
         screen=pane->screen; grid=screen->saved_grid;
         if(!grid) { if(!km_args_has(args,'q')) km_item_error(item,"no alternate screen"); return km_args_has(args,'q'); }

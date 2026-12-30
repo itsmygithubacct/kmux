@@ -77,6 +77,26 @@ char *km_grid_text(const KmGrid *g, const KmLinks *links, unsigned x, unsigned r
     return km_buf_take(&out);
 }
 
+bool km_grid_add_text(const KmGrid *g, unsigned x, unsigned row, unsigned end, KmBuf *out) {
+    if(row>=grid_total(g) || x>=end) return true;
+    const Line *l=grid_line(g,row); unsigned n=l->stored<l->size?l->stored:l->size; bool plain=true;
+    if(n>end) n=end;
+    uint8_t *to=km_buf_reserve(out,end-x),*start=to;
+    if(l->flags&LINE_PACKED) for(;x<n;++x) { uint8_t c=l->u.packed[x]; *to++=c?c:' '; }
+    else for(;x<n;++x) {
+        const Cell *c=&l->u.cells[x];
+        if(!(c->flags&(CELL_EXTENDED|KM_CELL_PADDING)) && c->ch>=' ' && c->ch<0x7f) { *to++=c->ch; continue; }
+        plain=false; if(c->flags&KM_CELL_PADDING && !(c->flags&CELL_EXTENDED)) continue;
+        KmCell cell; line_get(l,x,&cell); if(cell.flags&KM_CELL_PADDING) continue;
+        out->end+=(size_t)(to-start);
+        if(cell.flags&KM_CELL_TAB) km_buf_add_byte(out,'\t'); else km_buf_add(out,cell.text,cell.size);
+        to=start=km_buf_reserve(out,end-x);
+    }
+    if(x<end) { memset(to,' ',end-x); to+=end-x; }
+    out->end+=(size_t)(to-start);
+    return plain;
+}
+
 /* ---- every cell, for tests and reports ---- */
 
 typedef struct { unsigned ours,theirs; const char *name; } Flag;
