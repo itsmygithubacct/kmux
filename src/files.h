@@ -8,6 +8,10 @@
 typedef void (*KmFileDone)(void *data, int error /* errno, 0 if fine */, KmBuf *contents /* of a read */);
 void km_file_read(KmClient * /* may be NULL */, const char *path, KmFileDone, void *data);
 void km_file_write(KmClient *, const char *path, bool append, const void *, size_t, KmFileDone /* may be NULL */, void *data);
+/* The same, but part gets what has come each time something comes. If it returns false no more is read, and the error is
+ * ECANCELED. The contents of KmFileDone are empty. */
+typedef bool (*KmFilePart)(void *data, KmBuf *contents);
+void km_file_read_parts(KmClient *, const char *path, KmFilePart, KmFileDone, void *data);
 char *km_file_path(KmClient *, const char *path); /* from the client's folder; caller frees */
 void km_files_received(KmClient *, const KmMessage *); /* FILE_DATA and FILE_END */
 void km_files_lost(KmClient *);                   /* ends what is open with EINTR */

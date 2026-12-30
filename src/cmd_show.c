@@ -19,10 +19,14 @@ static void print_value(void *data, const char *name, const char *value) { km_it
 
 /* display-message -I: what the client reads goes to an empty pane. */
 typedef struct { KmItem *item; uint32_t pane; } Input;
-static void input_read(void *data, int error, KmBuf *contents) {
-    Input *input=data; KmPane *pane=km_pane_by_id(input->pane); (void)error;
-    if(pane) { km_vt_feed(pane->vt,km_buf_data(contents),km_buf_length(contents)); km_pane_redraw(pane); }
-    else if(input->item->client) input->item->client->exit_status=1;
+static bool input_part(void *data, KmBuf *contents) {
+    const Input *input=data; KmPane *pane=km_pane_by_id(input->pane); if(!pane) return false;
+    km_vt_feed(pane->vt,km_buf_data(contents),km_buf_length(contents)); km_pane_redraw(pane);
+    return true;
+}
+static void input_done(void *data, int error, KmBuf *contents) {
+    Input *input=data; (void)error; (void)contents;
+    if(!km_pane_by_id(input->pane) && input->item->client) input->item->client->exit_status=1;
     km_item_continue(input->item); km_free(input);
 }
 KmResult km_input_start(KmItem *item, KmPane *pane) {
@@ -30,7 +34,7 @@ KmResult km_input_start(KmItem *item, KmPane *pane) {
     if(!pane->empty) { km_item_error(item,"pane is not empty"); return KM_FAILED; }
     if(!client || client->session || client->flags&(KM_CLIENT_DEAD|KM_CLIENT_EXITING)) return KM_DONE;
     Input *input=km_alloc(sizeof(*input)); *input=(Input){item,pane->id};
-    km_file_read(client,"-",input_read,input);
+    km_file_read_parts(client,"-",input_part,input_done,input);
     return KM_WAIT;
 }
 

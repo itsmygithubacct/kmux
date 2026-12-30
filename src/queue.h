@@ -57,6 +57,7 @@ void km_hook_text(KmItem *after, const char *name, const char *text, const KmOri
 void km_item_print(KmItem *, const char *, ...) KM_PRINTF(2,3);
 void km_item_error(KmItem *, const char *, ...) KM_PRINTF(2,3);
 KmFormat *km_item_format(KmItem *, const KmScope *);  /* with the variables of a hook or mouse event */
+KmOrigin km_item_origin(const KmItem *, const KmScope *); /* the same key, mouse event and flags with this target, without formats */
 KmScope km_item_current(KmItem *);    /* the default target, as the state has it; may be empty or gone */
 void km_item_set_current(KmItem *, const KmScope *); /* for later commands with the same state */
 bool km_item_repeat(const KmItem *);  /* from KmOrigin */

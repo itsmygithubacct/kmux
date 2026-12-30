@@ -75,6 +75,11 @@ void km_queue_append_key(KmClient *c, KmResult (*run)(KmItem *, void *), bool (*
     KmQueue *q=queue_of(c); KmState *s=state_new(NULL); KmItem *i=callback_item("key",run,data,s);
     i->offer=offer; add(q,end_of(q),i); state_unref(s);
 }
+KmOrigin km_item_origin(const KmItem *i, const KmScope *current) {
+    const KmState *s=i->state; KmOrigin o={.key=s->key,.mouse=s->mouse,.from_control=s->from_control,.no_hooks=s->no_hooks,.repeat=s->repeat};
+    o.scope=current?*current:s->current;
+    return o;
+}
 /* Several inserts after the same item must run in the order they were made. */
 static KmItem **after(KmItem *item) { KmItem *at=item->inserted?item->inserted:item; return &at->next; }
 void km_queue_insert(KmItem *item, KmCommandList *list, const KmOrigin *origin) {

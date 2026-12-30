@@ -44,9 +44,10 @@ bool km_config_text(const char *text, size_t n, const char *name, const KmConfig
     KmConfigLoad copy=*how; KmParseInput input=km_config_parse_input(&copy,name);
     KmCommandList *list=km_parse_text(text,n,&input,error); if(!list) return false;
     if(!how->parse_only) {
-        KmOrigin origin={0};
-        if(how->current) origin.scope=*how->current;
-        if(how->after) km_queue_insert(how->after,list,how->current?&origin:NULL); else km_queue_append(NULL,list,&origin);
+        KmOrigin origin={0}; if(how->after) origin=km_item_origin(how->after,how->current); else if(how->current) origin.scope=*how->current;
+        origin.formats=km_format_new(NULL); km_format_add(origin.formats,"current_file","%s",name);
+        if(how->after) km_queue_insert(how->after,list,&origin); else km_queue_append(NULL,list,&origin);
+        km_format_free(origin.formats);
     }
     km_commands_free(list); return true;
 }

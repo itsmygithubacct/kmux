@@ -8,7 +8,7 @@
 #include <unistd.h>
 
 /* One file that a client has open for us. */
-typedef struct { int stream; bool reading; KmFileDone done; void *data; KmBuf contents; } File;
+typedef struct { int stream; bool reading; KmFilePart part; KmFileDone done; void *data; KmBuf contents; } File;
 enum { FIRST_STREAM=3, SIZE_LIMIT=1<<30 };
 
 static void finish(KmClient *c, File *f, int error) {
@@ -61,6 +61,13 @@ void km_file_read(KmClient *c, const char *path, KmFileDone done, void *data) {
     int error=standard?EBADF:read_here(path,&contents);
     done(data,error,&contents); km_buf_free(&contents);
 }
+void km_file_read_parts(KmClient *c, const char *path, KmFilePart part, KmFileDone done, void *data) {
+    bool standard=!strcmp(path,"-"); KmBuf contents={0};
+    if(standard?has_streams(c):by_client(c)) { open_file(c,path,KM_MSG_FILE_READ,0,done,data)->part=part; return; }
+    int error=standard?EBADF:read_here(path,&contents);
+    if(km_buf_length(&contents) && !part(data,&contents)) error=ECANCELED;
+    km_buf_clear(&contents); done(data,error,&contents); km_buf_free(&contents);
+}
 void km_file_write(KmClient *c, const char *path, bool append, const void *bytes, size_t size, KmFileDone done, void *data) {
     bool standard=!strcmp(path,"-");
     if(standard?has_streams(c):by_client(c)) {
@@ -87,9 +94,11 @@ void km_files_received(KmClient *c, const KmMessage *m) {
     if(m->type==KM_MSG_FILE_END) { finish(c,f,(int)m->flags); return; }
     if(!f->reading) return;
     km_buf_add(&f->contents,m->data,m->length);
-    if(km_buf_length(&f->contents)<=SIZE_LIMIT) return;
+    bool more=km_buf_length(&f->contents)<=SIZE_LIMIT;
+    if(f->part) { more=f->part(f->data,&f->contents); km_buf_clear(&f->contents); }
+    if(more) return;
     km_peer_send(c->peer,KM_MSG_FILE_CANCEL,f->stream,0,"",0);
-    finish(c,f,EFBIG);
+    finish(c,f,f->part?ECANCELED:EFBIG);
 }
 void km_files_lost(KmClient *c) { while(c->files.count) finish(c,c->files.items[0],EINTR); }
 bool km_files_idle(const KmClient *c) { return !c->files.count; }

@@ -940,6 +940,35 @@ def cursors(s):
     p = started(s, "display-popup", "cat"); look("popup"); s.run("display-popup", "-C"); ended(s, p); s.run("respawn-pane", "-k", "printf '\\033[1 q\\033]12;blue\\007'; cat"); look("the program's"); s.run("command-prompt"); look("prompt"); s.close()
 
 @group
+def from_a_file(s):
+    """What commands of a file know: its name, and the key or the mouse that made source-file run."""
+    def file(name, text):
+        with open(os.path.join(s.folder, name), "w") as f: f.write(text)
+        return os.path.join(s.folder, name)
+    s.run("new-session", "-d", "-s", "one", "-x", "80", "-y", "24", "cat -v"); s.run("set-option", "-g", "mouse", "on"); s.open("attach-session", "-t", "one"); s.settle()
+    inner = file("inner 100%d", "set-option -agF @names ' inner:#{current_file}'\n")
+    outer = file("outer", f"set-option -gF @names 'outer:#{{current_file}}'\nsource-file '{inner}'\nset-option -agF @names ' again:#{{current_file}}'\nsend-keys\nset-option -gF @mouse 'x#{{mouse_x}} y#{{mouse_y}} #{{mouse_word}}'\n")
+    def seen(title): s.settle(); s.note(title, s.run("display-message", "-p", "#{@names} | #{@mouse} | here:#{current_file}", show=False)); s.screen(title); s.run("set-option", "-g", "@names", "none", show=False); s.run("set-option", "-g", "@mouse", "none", show=False)
+    s.run("source-file", outer); seen("from a command")
+    s.run("bind-key", "-n", "F5", "source-file", outer); s.keys("F5"); seen("from a key")
+    s.run("bind-key", "-n", "MouseDown1Pane", "source-file", outer); s.text("one two three"); s.text("\033[<0;6;2M"); s.text("\033[<0;6;2m"); seen("from the mouse")
+    s.run("bind-key", "-n", "F6", "if-shell", "-F", "1", f"source-file '{outer}'"); s.keys("F6"); seen("from a key, in if-shell")
+    s.run("set-hook", "-g", "after-rename-window", f"source-file '{outer}'"); s.run("rename-window", "new"); seen("from a hook"); s.close()
+
+@group
+def display_input(s):
+    """Text for an empty pane is there as soon as it is written, and what happens if the pane goes."""
+    s.run("new-session", "-d", "-s", "one", "-x", "40", "-y", "10", "cat"); shown = lambda title: (time.sleep(0.5), s.note(title, s.run("capture-pane", "-p", "-t", "one:.1", show=False)))
+    s.run("split-window", "-d", "-E"); s.run("display-message", "-I", "-t", "one:.0", stdin="no"); s.run("display-message", "-I", "-t", "one:.1", stdin="at once\n"); shown("at once")
+    def start(*words): return subprocess.Popen([*s.command, *words], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=s.env, cwd=s.folder)
+    def write(p, text):
+        try: p.stdin.write(text); p.stdin.flush()
+        except BrokenPipeError: s.note("write", "nobody reads")
+    p = start("display-message", "-I", "-t", "one:.1"); write(p, b"first \033[1;"); shown("first part"); write(p, b"31msecond\r\n"); shown("second part"); p.stdin.close(); s.note("end", f"{p.wait(5)} {p.stdout.read()}")
+    p = start("display-message", "-I", "-t", "one:.1"); write(p, b"third"); shown("third part"); s.run("kill-pane", "-t", "one:.1"); time.sleep(0.3)
+    s.note("while nothing is written", str(p.poll())); write(p, b"more"); time.sleep(0.5); s.note("after more", f"{p.poll()}"); p.kill(); p.wait(); s.run("list-panes", "-F", "#{pane_index} #{pane_dead}"); s.close()
+
+@group
 def terminals(s):
     """What becomes of the capabilities of terminals of several kinds."""
     s.run("start-server", ";", "set-option", "-g", "exit-empty", "off", ";", "new-session", "-d", "-s", "one", "-x", "80", "-y", "24", "cat")
