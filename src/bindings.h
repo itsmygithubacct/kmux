@@ -19,6 +19,8 @@ const char *km_bindings_table_name(size_t); /* in order of name */
 KmBinding *km_bindings_find(const char *table, KmKey); /* NULL if there is none */
 size_t km_bindings_count(const char *table);
 KmBinding *km_bindings_at(const char *table, size_t); /* in order of key */
+/* What bind-key does. False with tmux's error, such as "unknown key: x". */
+bool km_bindings_bind(const KmArgs *, const KmParseInput *, char **error);
 /* Takes the list. commands NULL only changes the note and repeat of a key that is bound. */
 void km_bindings_add(const char *table, KmKey, const char *note, bool repeat, KmCommandList *commands);
 void km_bindings_remove(const char *table, KmKey);
