@@ -100,7 +100,7 @@ static size_t term_text(Terminal *t, const char *p, size_t n) {
     }
     if(used>KM_CELL_BYTES) used=KM_CELL_BYTES;
     memcpy(c.text,p,used); c.size=(uint8_t)used;
-    if((uint8_t)*p>=0xf0) c.width=t->narrow_emoji?1:2;
+    if((uint8_t)*p>=0xf0 && memcmp(p,"\364\216\273\256",4)) c.width=t->narrow_emoji?1:2;
     if(used==3 && !memcmp(p,"\342\234\224",3) && t->wide_emoji) c.width=2;
     term_print(t,c); return used;
 }
