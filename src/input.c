@@ -170,7 +170,7 @@ void km_client_key_after(KmClient *c, KmItem *item, KmKey key) {
     Event *e=km_alloc(sizeof(*e)); *e=now; e->to=km_client_ref(c); km_queue_insert_callback(item,"key",sent_key,e);
 }
 /* Pasted text goes into a popup, a menu or a prompt until something in it ends that. Returns what was used. */
-static size_t paste_on_top(KmClient *c, const char *text, size_t n) {
+static size_t paste_on_top(KmClient *c, const char *text, size_t n, bool prompts) {
     size_t used=0;
     while(used<n && can_type(c)) {
         if(c->overlay) { used+=km_overlay_paste(c,text+used,n-used); continue; }
@@ -178,19 +178,29 @@ static size_t paste_on_top(KmClient *c, const char *text, size_t n) {
         Event e={.key=code};
         if(code==0x7f || code==8) e.key=KM_KEY_BACKSPACE;
         else if(code<0x20 && code!='\t' && code!='\r' && code!=27) e.key=(KmKey)(code?code>26?code+'@':code+'a'-1:' ')|KM_KEY_CTRL;
-        if(!km_menu_key(c,e.key,NULL) && !to_prompt(c,&e)) break;
+        if(!km_menu_key(c,e.key,NULL) && !(prompts && to_prompt(c,&e))) break;
         used+=(size_t)size;
     }
     return used;
 }
+/* What is left waits for its turn behind the keys that came before it, such as the one for the mark at its start. The
+ * marks are keys, so only the text itself is here. */
+typedef struct { size_t n; char text[]; } Pasted;
+static bool take_from(Pasted *p, KmClient *c, bool prompts) {
+    size_t used=paste_on_top(c,p->text,p->n,prompts); p->n-=used; memmove(p->text,p->text+used,p->n); return !p->n;
+}
+static bool may_paste(const KmClient *c) { return c->session && c->session->current && can_type(c) && !(c->flags&KM_CLIENT_READONLY); }
+static bool offer_paste(KmItem *i, void *data) {
+    if(may_paste(i->client) && !take_from(data,i->client,true)) return false;
+    km_free(data); return true;
+}
+static KmResult queued_paste(KmItem *i, void *data) {
+    Pasted *p=data; KmClient *c=i->client;
+    if(may_paste(c) && !take_from(p,c,i->offer!=NULL) && may_paste(c) && c->session->current->window->active) km_pane_write(c->session->current->window->active,p->text,p->n);
+    km_free(p); return KM_DONE;
+}
 void km_client_paste(KmClient *c, const void *bytes, size_t n) {
-    if(!c->session || !c->session->current || c->flags&KM_CLIENT_READONLY) return;
-    size_t used=paste_on_top(c,bytes,n); if(used==n || !can_type(c)) return;
-    bytes=(const char *)bytes+used; n-=used;
-    KmPane *p=c->session->current->window->active; if(!p) return;
-    bool marks=(p->screen->mode&KM_MODE_BRACKETPASTE)!=0; KmBuf out={0};
-    if(marks) km_buf_add_string(&out,"\033[200~");
-    km_buf_add(&out,bytes,n);
-    if(marks) km_buf_add_string(&out,"\033[201~");
-    km_pane_write(p,km_buf_data(&out),km_buf_length(&out)); km_buf_free(&out);
+    if(!may_paste(c) || !n) return;
+    Pasted *p=km_alloc(sizeof(*p)+n); p->n=n; memcpy(p->text,bytes,n);
+    if(take_from(p,c,true)) km_free(p); else km_queue_append_key(c,queued_paste,offer_paste,p);
 }
