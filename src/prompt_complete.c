@@ -42,7 +42,7 @@ static KmStrings find(const char *start, bool first) {
         if(end) add(&list,alias,(size_t)(end-alias),start);
     }
     if(!first) {
-        for(size_t i=0;i<km_option_count;++i) add(&list,km_option_table[i].name,strlen(km_option_table[i].name),start);
+        for(size_t i=0;i<km_option_count;++i) if(!(km_option_table[i].flags&KM_OPTION_OWN)) add(&list,km_option_table[i].name,strlen(km_option_table[i].name),start);
         for(size_t i=0;i<KM_COUNT(layouts);++i) add(&list,layouts[i],strlen(layouts[i]),start);
     }
     if(list.count) qsort(list.items,list.count,sizeof(*list.items),compare);

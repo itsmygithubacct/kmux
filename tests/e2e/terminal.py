@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """A small terminal for tests: a program on a PTY, the text it draws, and its images. It knows what tmux and kmux send for
 TERM=xterm-256color, Sixel (kept as they came), and enough of the Kitty graphics protocol to say what would be seen."""
-import base64, fcntl, os, pty, re, select, struct, termios, time, zlib
+import base64, fcntl, os, pty, re, select, struct, termios, time, unicodedata, zlib
 
 class Image:
     def __init__(self, width, height, data, form): self.width, self.height, self.data, self.form, self.frames = width, height, data, form, []
@@ -59,7 +59,7 @@ class Terminal:
         self.rest = data[at:]
 
     def put(self, c):
-        if ord(c) in range(0x300, 0x370) or (self.x and self.text[self.y][self.x - 1][0] == "\U0010eeee" and ord(c) > 0x300 and c != "\U0010eeee" and ord(c) < 0x20000 and not c.isprintable() is False and __import__("unicodedata").combining(c)):
+        if unicodedata.combining(c):
             if self.x: self.text[self.y][self.x - 1] += c
             return
         if ord(c) in (0x2069, 0x2066): return

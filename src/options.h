@@ -10,7 +10,8 @@ typedef enum { KM_OPTION_STRING, KM_OPTION_NUMBER, KM_OPTION_KEY, KM_OPTION_COLO
                KM_OPTION_CHOICE, KM_OPTION_COMMAND } KmOptionType;
 enum { KM_SCOPE_SERVER=1, KM_SCOPE_SESSION=2, KM_SCOPE_WINDOW=4, KM_SCOPE_PANE=8 };
 enum { KM_OPTION_ARRAY=1, KM_OPTION_HOOK=2, KM_OPTION_STYLE=4,
-       KM_OPTION_COLOUR_TEXT=8 /* a string that is one colour, maybe after expanding it */ };
+       KM_OPTION_COLOUR_TEXT=8 /* a string that is one colour, maybe after expanding it */,
+       KM_OPTION_OWN=16 /* tmux does not have it: only its whole name counts, so that short names mean what they do there */ };
 typedef struct {
     const char *name,*alternative; KmOptionType type; unsigned scope,flags;
     int64_t low,high; const char *const *choices;
@@ -57,7 +58,9 @@ bool km_option_has(const KmOption *, const char *key);               /* of any t
 const char *km_option_item(const KmOption *, const char *key);      /* NULL if not there, or not text */
 int64_t km_option_item_number(const KmOption *, const char *key, int64_t missing);
 KmCommandList *km_option_item_command(const KmOption *, const char *key);
-void km_options_each(const KmOptions *, void (*visit)(void *, KmOption *), void *data); /* by name */
+/* Lists leave out options that only kmux has until somebody changes them, so that they are the lists of tmux. */
+bool km_option_listed(const KmOption *);
+void km_options_each(const KmOptions *, void (*visit)(void *, KmOption *), void *data); /* by name, those that are listed */
 /* False if no set can have an option of this name, so that formats need not look in all of them for each variable. */
 bool km_options_may_have(const char *name);
 /* The value of "name" or "name[key]" as formats show it, NULL if there is no such option. */

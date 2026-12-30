@@ -17,6 +17,7 @@ void km_images_touch_lines(KmScreen *, unsigned y, unsigned rows);
 void km_images_touch_all(KmScreen *);
 /* Erase display and reset (ESC [ 2 J): what is visible or not placed goes. With history (ESC [ 3 J) all goes. */
 void km_images_clear(KmScreen *, bool history);
+void km_images_end_upload(KmImages *); /* an image of which only a part has come: after a reset it does not go on */
 /* Before rows [top,bottom] of the visible area move up by lines, or down if it is negative. Only for images of the
  * Kitty protocol: with Sixel tmux does something else in each case. */
 void km_images_scroll(KmScreen *, unsigned top, unsigned bottom, int lines);

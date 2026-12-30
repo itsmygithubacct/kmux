@@ -130,10 +130,39 @@ static void mark_holders(const Map *m, unsigned pane, const KmImages *images, Km
     }
 }
 
+/* An image can hang on another that placeholders show: then it is where the first of their rows and columns would be. */
+static bool find_holders(const KmScreen *s, const KmPlacement *p, int64_t *x, int64_t *y) {
+    unsigned history=km_grid_history(s->grid); bool found=false;
+    for(unsigned row=0;row<s->rows;++row) {
+        Holder before={0};
+        for(unsigned col=0;col<s->cols;++col) {
+            KmCell c; km_grid_get(s->grid,col,history+row,&c); Holder h=read_holder(&c,&before); before=h; if(!h.on) continue;
+            uint32_t place=colour_number(h.us); if((colour_number(h.fg)|(h.high&0xff)<<24)!=p->image->id || (place && place!=p->id)) continue;
+            int64_t left=(int64_t)col-h.col,top=(int64_t)row-h.row;
+            if(!found || left<*x) *x=left;
+            if(!found || top<*y) *y=top;
+            found=true;
+        }
+    }
+    return found;
+}
+/* Where such a parent was found. Each search looks at the whole screen, so there are only so many in a frame. */
+enum { SEARCHES_MAX=16 };
+typedef struct { size_t count; struct { const KmPlacement *of; bool found; int64_t x,y; } known[SEARCHES_MAX]; } Searches;
+static bool find_position(const KmImages *images, const KmScreen *s, const KmPlacement *p, Searches *searches, int64_t *x, int64_t *y) {
+    int64_t dx,dy; const KmPlacement *root=p->parent?km_placement_root(images,p,&dx,&dy):NULL;
+    if(!root || !root->holders) return km_placement_position(images,p,x,y);
+    size_t i=0; while(i<searches->count && searches->known[i].of!=root) ++i;
+    if(i==SEARCHES_MAX) return false;
+    if(i==searches->count) { searches->known[i].of=root; searches->known[i].found=find_holders(s,root,&searches->known[i].x,&searches->known[i].y); ++searches->count; }
+    *x=searches->known[i].x+dx; *y=searches->known[i].y+dy; return searches->known[i].found;
+}
+/* At the same height the later image is on top. The specification says the one with the higher id, but Kitty does it this
+ * way; and in the terminal, too, what is sent later is on top. */
 static int by_height(const void *a, const void *b) {
     const KmFrameImage *x=a,*y=b;
     if(x->how.z!=y->how.z) return x->how.z<y->how.z?-1:1;
-    if(x->image->id!=y->image->id) return x->image->id<y->image->id?-1:1;
+    if(x->image!=y->image) return x->image->order<y->image->order?-1:1;
     if(x->place!=y->place) return x->place<y->place?-1:1;
     return x->y!=y->y?(x->y<y->y?-1:1):x->x<y->x?-1:x->x>y->x;
 }
@@ -147,14 +176,14 @@ void compose_images(const Map *m, KmFrame *f, bool *overlaid) {
         if(!boxes) boxes=km_realloc(NULL,BOXES_MAX,sizeof(*boxes));
         int64_t left=left_of(m,p),top=top_of(m,p); size_t count=find_boxes(m,i,boxes),first=f->image_count;
         if(s->shows&KM_SHOWS_KITTY) {
+            mark_holders(m,i,images,f,overlaid,boxes,count,left,top); first=f->image_count; /* cells have their numbers */ Searches searches={0};
             for(size_t n=0;n<images->placement_count;++n) {
                 const KmPlacement *place=&images->placements[n]; int64_t x,y;
-                if(place->image->gone || !km_placement_position(images,place,&x,&y)) continue;
+                if(place->image->gone || !place->how.width || !place->how.height || !find_position(images,p->screen,place,&searches,&x,&y)) continue;
                 const KmFrameImage part={.image=place->image,.place=place->place,.how=place->how,.pane=i};
                 add_parts(f,boxes,count,part,left+x+p->images_x,top+y+p->images_y,place->cut_top,place->cut_bottom);
             }
             if(f->image_count>first+1) qsort(f->images+first,f->image_count-first,sizeof(*f->images),by_height);
-            mark_holders(m,i,images,f,overlaid,boxes,count,left,top);
         }
         add_sixels(m,i,images,f,overlaid,boxes,count,left+p->images_x,top+p->images_y);
     }

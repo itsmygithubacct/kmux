@@ -12,7 +12,7 @@ void km_blob_unref(KmBlob *b) { if(b && !--b->references) km_free(b); }
 
 uint64_t km_image_next_serial(void) { static uint64_t last; return ++last; }
 KmImage *km_image_new(unsigned width, unsigned height) {
-    KmImage *i=km_alloc(sizeof(*i)); i->references=1; i->serial=km_image_next_serial(); i->width=width; i->height=height;
+    KmImage *i=km_alloc(sizeof(*i)); i->references=1; i->serial=i->order=km_image_next_serial(); i->width=width; i->height=height;
     i->frames=1; i->gaps=km_alloc(sizeof(*i->gaps)); return i;
 }
 KmImage *km_image_ref(KmImage *i) { ++i->references; return i; }

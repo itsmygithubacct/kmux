@@ -21,13 +21,16 @@ typedef struct {
     unsigned cut_top,cut_bottom;    /* rows that scrolled out of a region, for good */
     bool holders;                   /* U=1: a pattern for placeholders, without a position */
     uint64_t parent; int32_t dx,dy; /* relative to another placement, in cells; 0 for none */
-    bool dead;                      /* while some are removed */
+    bool dead,orphan;               /* while some are removed; because its parent was */
 } KmPlacement;
 
-typedef struct {                    /* an image that arrives in parts */
-    bool on; char action; uint32_t image_id,number,place_id; unsigned quiet; KmImageStep step; KmPlacement put; bool still /* C=1 */;
-    uint32_t parent_image,parent_place; size_t expected; bool failed; KmBuf data; unsigned held; uint8_t rest[4]; /* base64 */
-} KmUpload;
+/* The keys of a command by their letters in the protocol. 0 is not given. */
+typedef struct {
+    char a,t,o,d; unsigned q,f; bool m;
+    uint32_t i,I,p,s,v,S,O,x,y,w,h,X,Y,c,r,C,U,P,Q; int32_t z,H,V;
+} KmGraphicsKeys;
+/* An image that arrives in parts. */
+typedef struct { bool on; KmGraphicsKeys keys; size_t most; KmBuf data; } KmUpload;
 
 struct KmImages {
     KmScreen *screen;               /* whose they are; NULL for a copy, where placements have the row in the grid */
@@ -35,13 +38,15 @@ struct KmImages {
     KmList images;                  /* KmImage of the Kitty protocol, oldest first */
     KmPlacement *placements; size_t placement_count,placement_capacity; /* oldest first */
     size_t bytes,frame_bytes;       /* of the images: first data, and animation */
-    KmUpload upload; uint32_t next_id;
+    KmUpload upload;
+    uint64_t read_since; size_t read_bytes; /* from files, in the second that began then */
 };
 KmImages *km_images_of(KmScreen *); /* makes them if there are none */
 
 /* Limits in bytes, from the options. Images without a place go first, then the oldest. */
 extern size_t km_graphics_limit,km_graphics_total_limit;
 size_t km_graphics_total(void);
+extern bool km_graphics_evicted;                /* a screen lost an image to make room for another screen's */
 
 /* A command: what is after ESC _ G. Moves the cursor of the screen, which must have images from km_images_of() or none.
  * The answer is added to out, without anything if the program does not want one. */
@@ -51,8 +56,11 @@ void km_graphics_command(KmScreen *, const KmGraphicsPane *, const char *, size_
 /* Where the first cell of a placement is, in the visible area. False if it has no position. */
 bool km_placement_position(const KmImages *, const KmPlacement *, int64_t *x, int64_t *y);
 
+/* The one at the end of its parents, or itself, and how far it is from that. */
+const KmPlacement *km_placement_root(const KmImages *, const KmPlacement *, int64_t *dx, int64_t *dy);
+
 /* graphics_store.c */
-enum { KM_IMAGES_MAX=4096, KM_PLACEMENTS_MAX=4096, KM_PARENTS_MAX=8 };
+enum { KM_IMAGES_MAX=4096, KM_PLACEMENTS_MAX=2048, KM_PARENTS_MAX=8 };
 void km_images_drop_sixels(KmImages *);        /* image_sixel.c */
 KmImage *km_images_find(const KmImages *, uint32_t id, uint32_t number); /* the newest with the number */
 KmPlacement *km_images_find_place(const KmImages *, const KmImage *, uint32_t id); /* any if id is 0 */
@@ -64,22 +72,25 @@ void km_images_add(KmImages *, KmImage *);     /* takes it */
 void km_images_drop(KmImages *, KmImage *);    /* with its placements */
 KmPlacement *km_images_add_place(KmImages *, const KmPlacement *); /* takes no reference: it makes its own */
 /* Removes placements and those relative to them. Images that lose the last one go too if they have no name, or
- * all with free_images. */
+ * all with free_images, except those of relative ones. */
 void km_images_drop_places(KmImages *, bool (*chosen)(const KmImages *, const KmPlacement *, const void *), const void *, bool free_images);
 void km_images_forget_history(KmImages *);     /* placements above the oldest line */
 KmImageStep *km_image_add_step(KmImage *);
 
 /* graphics_data.c */
 enum { KM_IMAGE_SIDE=10000 };                  /* most pixels in one direction, as Kitty */
-size_t km_base64_add(KmBuf *, KmUpload *, const char *, size_t); /* bytes read; stops at what is not base64 */
-bool km_png_size(const uint8_t *, size_t, unsigned *width, unsigned *height);
-/* t=f, t or s. Every failure is the same for the program. */
+bool km_base64_add(KmBuf *, const char *, size_t); /* false, and nothing added, if it is not base64 */
+bool km_zlib_starts(const uint8_t *, size_t);  /* it can be compressed data */
+bool km_png_size(const uint8_t *, size_t, bool compressed, unsigned *width, unsigned *height);
+/* t=f, t or s. size 0: all there is, but no more than most. Every failure is the same for the program. */
 bool km_graphics_read_file(char medium, const char *name, size_t offset, size_t size, size_t most, KmBuf *out);
 
-/* graphics_frames.c */
-typedef struct KmGraphicsKeys KmGraphicsKeys;
-/* Merges changes of frames into the data they change, where that is possible, so that a video cannot grow. */
-void km_image_compact(KmImages *, KmImage *);
+/* graphics_frames.c: animations. An error is what the answer says, NULL is success. */
+enum { KM_STEPS_MAX=4096 };
+char *km_frames_add(KmImages *, KmImage *, const KmGraphicsKeys *, const KmImageStep *data);
+char *km_frames_compose(KmImages *, KmImage *, const KmGraphicsKeys *);
+char *km_frames_control(KmImages *, KmImage *, const KmGraphicsKeys *);
+bool km_frames_remove(KmImages *, KmImage *, unsigned frame); /* false if it is the only one */
 
 /* graphics_pane.c: what the parser of a pane gets, as KmVtHost.graphics. */
 struct KmPane;
