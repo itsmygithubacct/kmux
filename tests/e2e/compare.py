@@ -319,9 +319,13 @@ def list_setup(s, *more, cols=80, rows=24):
     for line in more: s.run(*line, show=False)
     s.open("attach-session", "-t", "one", cols=cols, rows=rows); s.settle()
 
+def handled(s):
+    """The server has done what the keys asked for. With memory checks and a long list it can take longer than settle() waits."""
+    s.run("display-message", "-p", "", show=False)
+
 def pressed(s, *keys, styles=False):
     """Each key alone, with the screen after it."""
-    for key in keys: s.keys(key); s.screen("after " + key, styles=styles)
+    for key in keys: s.keys(key); handled(s); s.screen("after " + key, styles=styles)
 
 MODE = "#{pane_mode} #{pane_in_mode} #{window_zoomed_flag}"
 
@@ -343,7 +347,7 @@ def tree_choose(s):
 def tree_prompts(s):
     list_setup(s); s.run("choose-tree", "-w"); s.keys("C-s"); s.screen("search", styles=True); s.text("third"); s.keys("Enter"); s.screen("found"); pressed(s, "n", "N")
     s.keys("f"); s.text("#{==:#{window_name},second}"); s.keys("Enter"); s.screen("filtered", styles=True); s.keys("f"); s.screen("filter again"); s.keys("Escape"); pressed(s, "c")
-    pressed(s, "Home", "Down", "x"); s.keys("n"); s.screen("not killed"); s.keys("x", "y"); s.screen("killed"); pressed(s, "End", "t", "Up", "t", "X"); s.keys("n"); s.screen("tagged not killed")
+    pressed(s, "Home", "Down", "Down", "Down", "x"); s.keys("n"); s.screen("not killed"); s.keys("x", "y"); s.screen("killed"); pressed(s, "End", "t", "Up", "t", "X"); s.keys("n"); s.screen("tagged not killed")
     s.keys(":"); s.screen("command"); s.text("rename-window -t '%%' new"); s.keys("Enter"); s.screen("command ran"); 
     # kmux shows the mark in the status line at once, tmux when it is drawn next.
     tty = s.run("list-clients", "-F", "#{client_name}", show=False).strip()
@@ -366,7 +370,7 @@ def tree_small(s):
 def buffer_list(s):
     buffers = [("set-buffer", "-b", "b" + str(i), "text " + str(i) + "\nmore\ttab\033x") for i in range(4)]
     s.run("start-server", show=False); list_setup(s, *buffers); s.run("choose-buffer", "-F", "#{buffer_name} #{buffer_size} #{buffer_sample}"); s.screen("choose-buffer", styles=True); s.run("display-message", "-p", MODE)
-    pressed(s, "Down", "O", "O", "r", "t", "d", "End", "d", "h", "F1", "q"); s.keys("C-s"); s.text("more"); s.keys("Enter"); s.screen("found in the data"); s.run("respawn-pane", "-k", "-t", "one:0.0", "stty -echo; exec cat", show=False); s.settle(); s.keys("Enter"); s.screen("pasted"); s.run("list-buffers", "-F", "#{buffer_name}")
+    pressed(s, "Down", "O", "O", "r", "t", "d", "End", "d", "h", "F1", "q"); s.keys("C-s"); s.text("more"); s.keys("Enter"); s.screen("found in the data"); s.run("respawn-pane", "-k", "-t", "one:0.0", "stty -echo; " + " ".join(s.command) + " wait-for -S ready; exec cat", show=False); s.run("wait-for", "ready", show=False); s.settle(); s.keys("Enter"); s.screen("pasted"); s.run("list-buffers", "-F", "#{buffer_name}")
     s.run("choose-buffer", "-F", "x", "delete-buffer -b '%%'"); s.keys("Enter"); s.screen("own command"); s.run("list-buffers", "-F", "#{buffer_name}"); s.run("choose-buffer", "-F", "x"); pressed(s, "C-t", "D"); s.run("choose-buffer"); s.screen("no buffers"); s.close()
 
 @group
@@ -540,20 +544,19 @@ def customize_change(s):
     list_setup(s, ("set", "-g", "@user", "old"), ("bind", "X", "display-message", "x"), ("setenv", "ONE", "1")); show = lambda *a: s.run(*a)
     def on(name, kind="option_name"): s.run("customize-mode", "-F", "#{option_scope} #{option_value}#{environment_value}#{key}", "-f", "#{==:#{" + kind + "}," + name + "}", show=False); s.keys("M-+"); s.keys("C-s"); s.text(name if kind != "key" else "Command"); s.keys("Enter")
     on("mouse"); pressed(s, "Enter", "S", "d", "y"); s.keys("q"); show("show", "-g", "mouse"); show("show", "mouse")
-    on("status-keys"); pressed(s, "s", "s", "S"); s.keys("q"); show("show", "status-keys"); on("escape-time"); s.keys("Enter"); s.screen("number"); s.keys("C-u"); s.text("bad"); s.keys("Enter"); s.screen("wrong", styles=True); s.keys("Escape"); s.keys("Enter"); s.keys("C-u"); s.text("77"); s.keys("Enter"); s.screen("changed"); s.keys("q")
+    on("status-keys"); pressed(s, "s", "s", "S"); s.keys("q"); show("show", "status-keys"); on("escape-time"); s.keys("Enter"); s.screen("number"); s.keys("C-u"); s.text("bad"); s.keys("Enter"); handled(s); s.screen("wrong", styles=True); s.keys("Enter"); s.keys("C-u"); s.text("77"); s.keys("Enter"); handled(s); s.screen("changed"); s.keys("q"); show("show", "-s", "escape-time")
     on("@user"); s.keys("Enter"); s.screen("user"); s.text("er"); s.keys("Enter"); s.screen("local"); s.keys("S"); s.screen("global"); s.keys("Escape"); pressed(s, "u", "n", "u", "y", "u", "y", "q"); show("show", "-g", "@user")
     on("window-style"); s.keys("Enter"); s.screen("for the pane"); s.keys("C-u"); s.text("bg=blue"); s.keys("Enter"); s.screen("pane", styles=True); s.keys("w"); s.screen("for the window"); s.keys("Escape"); s.keys("q")
     on("command-alias"); s.keys("Enter"); s.screen("new in array"); s.keys("C-u"); s.text("zz=list-keys"); s.keys("Enter"); pressed(s, "Down", "a"); s.keys("C-u"); s.text("k"); s.keys("Enter"); s.screen("key changed"); pressed(s, "u", "y", "q"); show("show", "-s", "command-alias")
     on("ONE", "environment_name"); s.keys("Enter"); s.text("2"); s.keys("Enter"); s.screen("variable"); pressed(s, "S", "Escape", "u", "y", "q"); show("showenv", "ONE")
-    on("X", "key"); s.keys("Enter"); s.screen("command"); s.keys("C-u"); s.text("nosuch"); s.keys("Enter"); s.screen("bad command"); s.keys("Escape"); pressed(s, "Down", "Down", "Enter", "u", "y", "q"); show("list-keys", "-T", "prefix", "X"); s.close()
+    on("X", "key"); s.keys("Enter"); s.screen("command"); s.keys("C-u"); s.text("nosuch"); s.keys("Enter"); s.screen("bad command"); pressed(s, "Down", "Down", "Enter", "u", "y", "q"); show("list-keys", "-T", "prefix", "X"); s.close()
 
 @group
 def customize_new(s):
     list_setup(s); s.run("customize-mode", "-F", "#{option_value}", "-f", "#{||:#{m:@*,#{option_name}},#{||:#{==:#{key},User3},#{==:#{environment_name},NEW}}}")
     answers = [["@a b", "x y", "@only"], ["@s 1"], ["@w 2"], ["@h display-message x"], ["@i display-message y"], ["NEW=1", "NEW", "-", "=x"], ["-NEW"], ["User3 display-message z", "Nokey x", "a", "a nosuch"]]
     for number, texts in enumerate(answers):
-        for text in texts: s.keys("Home"); s.keys(*["Down"] * number) if number else None; s.keys("Enter"); s.screen("ask " + text); s.keys("C-u"); s.text(text); s.keys("Enter"); s.screen("new " + text, styles=True); s.keys("Escape") if texts.index(text) else None; s.run("display-message", "-p", MODE)
-        if len(texts) > 1: s.run("customize-mode", "-F", "#{option_value}", "-f", "#{||:#{m:@*,#{option_name}},#{||:#{==:#{key},User3},#{==:#{environment_name},NEW}}}", show=False)
+        for text in texts: s.keys("Home"); s.keys(*["Down"] * number) if number else None; s.keys("Enter"); handled(s); s.screen("ask " + text); s.keys("C-u"); s.text(text); s.keys("Enter"); handled(s); s.screen("new " + text, styles=True); s.run("display-message", "-p", MODE)
     s.keys("q"); s.run("show", "-s", "@a"); s.run("show", "@s"); s.run("show", "-p", "@w"); s.run("showenv", "-g", "NEW"); s.run("showenv", "NEW"); s.run("list-keys", "-T", "copy-mode", "User3"); s.close()
 
 def clicked(s, *events):
@@ -644,7 +647,9 @@ def copy_styles(s):
 def copy_keys(s):
     for keys, lists in (("emacs", ["Up", "C-a", "M-f", "C-Space", "M-f", "C-n", "C-e", "M-w", "M-<", "C-s", "l", "i", "Enter", "n", "N", "C-g", "f", "b", ";", ",", "g", "7", "Enter", "R", "M->", "C-r", "foo", "Enter", "PPage", "M-m", "C-Up", "C-l", "C-l", "3", "Up", "Escape"]),
                         ("vi", ["k", "0", "w", "e", "b", "v", "j", "$", "Escape", "V", "j", "o", "Enter", "g", "G", "g", "/", "foo", "Enter", "n", "N", "*", "#", "?", "red", "Enter", "f", "b", ";", ",", "t", "z", "%", "{", "}", "H", "M", "L", "5", "j", "C-u", "C-d", "C-v", "l", "l", "y", ":", "9", "Enter", "X", "M-x", "z", "P", "q"])):
-        copy_setup(s, "mode-keys " + keys)
+        # Not 60 columns: tmux loses the colour of a blank that is the last cell it has allocated for a line. It allocates quarters of the
+        # width, and "(jump forward) " is as long as a quarter of 60.
+        copy_setup(s, "mode-keys " + keys, cols=68)
         for key in lists:
             s.keys("-l", key) if len(key) == 3 and key.islower() else s.keys(key)
             if s.run("display-message", "-p", "#{pane_in_mode}", show=False).strip() == "0": s.run("copy-mode")
@@ -707,6 +712,9 @@ def signals(s):
     for sig in (signal.SIGTERM, signal.SIGHUP):
         for words in (["wait-for", "never"], ["-C", "attach-session"]):
             p = subprocess.Popen([*s.command, *words], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=s.env, cwd=s.folder)
+            # Not before the client can take it, which is late on a busy machine.
+            end = time.time() + 5; bit = 1 << (sig - 1)
+            while time.time() < end and not int(re.search(r"SigCgt:\s*(\w+)", open(f"/proc/{p.pid}/status").read())[1], 16) & bit: time.sleep(0.05)
             time.sleep(0.6); p.send_signal(sig); text = p.communicate(timeout=5)[0].decode(errors="replace")
             s.note(f"{sig.name} for {words[0]}: {p.returncode}", text.split("\n")[-2] if "\n" in text else text)
         s.open("attach-session", "-t", "one"); s.settle()
@@ -738,6 +746,7 @@ def ended(s, p):
     except subprocess.TimeoutExpired: p.kill(); text, status = p.communicate()[0], "STILL WAITS"
     s.note("ended", f"{text}status {status}")
 def overlay_setup(s, *options, cols=80, rows=24):
+    options = ("display-time 0", *options)
     s.open("new-session", "-s", "one", "-n", "first", "printf 'left\\nsecond line\\n'; exec cat", cols=cols, rows=rows)
     for o in options: s.run("set", "-g", *o.split(" ", 1), show=False)
     s.run("split-window", "-dh", "-t", "one:first", "printf 'right\\n'; exec cat", show=False); s.run("new-window", "-d", "-n", "second", "exec cat", show=False); s.settle()
@@ -777,7 +786,7 @@ def menu_looks(s):
     for lines in ("single", "double", "heavy", "simple", "rounded", "padded", "none"): s.run("display-menu", "-b", lines, "-T", "#[align=centre]Title", *ITEMS, show=False); s.screen(lines, styles=True); s.keys("q")
     s.run("set", "-g", "menu-border-lines", "double"); s.run("display-menu", "-s", "fg=cyan", "-H", "bg=magenta", "-S", "bg=white", "-T", "#[align=right,fg=red]right", *ITEMS); s.screen("own styles", styles=True); s.keys("q")
     s.run("display-menu", "-T", "a title much longer than the names", "#[fg=red]red#[default] plain", "r", "", "a\u6f22\u5b57", "w", "", "#[align=right]right", "M-C-x", ""); s.screen("styled names", styles=True); s.keys("q")
-    s.run("display-menu", "x" * 100, "F12", "", "y" * 73, "F12", "", "-" + "z" * 90, "", ""); s.screen("too long", styles=True); s.keys("q"); s.close()
+    s.run("display-menu", "".join(chr(33 + i) for i in range(1, 90) if chr(33 + i) not in "#;"), "F12", "", ("abcdefghij" * 8)[:73], "F12", "", "-" + "0123456789" * 9, "", ""); s.screen("too long", styles=True); s.keys("q"); s.close()
 
 @group
 def menu_small(s):
@@ -826,7 +835,7 @@ def popup_basic(s):
 def popup_program(s):
     """What the program finds."""
     overlay_setup(s); s.run("set-environment", "FROM", "session")
-    for args in (["echo $0 $FROM $X $PWD $SHELL; stty size; stty -a | grep erase; tty | sed s/[0-9]*//g; echo pane $TMUX_PANE"], ["-e", "X=1", "-e", "FROM=me", "-d", "/", "echo $FROM $X $PWD"], ["-d", "/no/such", "pwd"], ["echo", "two  words", "$HOME"], ["-d", "#{pane_index}", "pwd"], ["/no/such/program"], ["no-such", "program"]):
+    for args in (["echo $0 $FROM $X $SHELL; case $PWD in *popup_program-*) echo in its folder;; esac; stty size; stty -a | grep erase; tty | sed s/[0-9]*//g; echo pane $TMUX_PANE"], ["-e", "X=1", "-e", "FROM=me", "-d", "/", "echo $FROM $X $PWD"], ["-d", "/no/such", "pwd"], ["echo", "two  words", "$HOME"], ["-d", "#{pane_index}", "pwd"], ["/no/such/program"], ["no-such", "program"]):
         p = started(s, "display-popup", *args); s.screen(" ".join(args)); s.keys("Escape"); ended(s, p)
     p = started(s, "display-popup"); s.text("echo $0 $-"); s.keys("Enter"); s.screen("a shell"); s.text("exit 4"); s.keys("Enter"); s.screen("left"); s.keys("Escape"); ended(s, p)
     s.run("set", "-g", "default-command", "echo the default; cat"); p = started(s, "display-popup"); s.screen("default-command"); s.keys("C-c"); s.keys("q"); s.screen("q"); s.keys("C-c"); ended(s, p)
@@ -876,7 +885,7 @@ def popup_resize(s):
 @group
 def popup_with_others(s):
     overlay_setup(s); p = started(s, "display-popup", "cat"); s.run("display-message", "a message"); s.screen("message"); s.keys("a"); s.screen("key"); s.run("display-menu", *ITEMS); s.screen("menu below"); s.keys("f"); s.screen("not for the menu")
-    s.run("select-window", "-t", ":second"); s.screen("other window"); s.run("select-window", "-t", ":first"); s.keys("C-b", "c"); s.screen("prefix goes in"); s.run("command-prompt"); s.screen("a prompt closes it"); ended(s, p); s.keys("Escape"); s.keys("q")
+    s.run("select-window", "-t", ":second"); s.screen("other window"); s.run("select-window", "-t", ":first"); s.keys("C-b", "c"); s.screen("prefix goes in"); s.run("command-prompt"); s.screen("a prompt closes it"); ended(s, p); s.keys("q"); s.keys("Escape")
     p = started(s, "display-popup", "printf '\\033[?2004h'; cat -v"); s.run("set-buffer", "x"); s.out("set-buffer", "pasted\ntext"); s.out("paste-buffer", "-p"); s.settle(); s.screen("paste"); s.run("display-popup", "-C"); ended(s, p)
     p = started(s, "display-popup", "printf '\\033]52;c;aGVsbG8=\\007\\033[6n\\033[c\\033]11;?\\007'; cat -v"); s.screen("asks"); s.run("show-buffer"); s.run("display-popup", "-C"); s.run("set", "-g", "set-clipboard", "on"); ended(s, p)
     p = started(s, "display-popup", "printf '\\033]52;c;aGVsbG8=\\007'; cat -v"); s.run("show-buffer"); s.run("display-popup", "-C"); ended(s, p)

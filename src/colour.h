@@ -22,7 +22,8 @@ const char *km_colour_theme_option(unsigned n, bool light); /* NULL if there is 
 int32_t km_colour_theme_terminal(unsigned n);  /* the plain colour without a client */
 
 /* A pane's own colours, changed with OSC 4, 10 and 11. */
-typedef struct { int32_t fg,bg; int32_t *entries,*defaults; /* 256 each, or NULL */ } KmPalette;
+typedef struct { int32_t fg,bg; int32_t *entries,*defaults; /* 256 each, or NULL */
+                 uint64_t revision; /* of the entries: no two different palettes share one, but 0 for none */ } KmPalette;
 #define KM_PALETTE_DEFAULT ((KmPalette){.fg=KM_COLOUR_DEFAULT,.bg=KM_COLOUR_DEFAULT})
 int32_t km_palette_get(const KmPalette *, int32_t colour);
 bool km_palette_set(KmPalette *, unsigned index, int32_t colour);

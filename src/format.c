@@ -123,7 +123,7 @@ bool km_format_true(const char *text) { return text && *text && strcmp(text,"0")
 
 /* One expansion, and what is inside it. */
 enum { EXPAND_TIME=1, EXPAND_NO_JOBS=2, EXPAND_NO_CYCLE=4 };
-typedef struct { KmFormat *format; unsigned flags,depth; uint64_t start; bool have_time; struct tm time; } State;
+typedef struct { KmFormat *format; unsigned flags,depth; uint64_t start,work; bool have_time; struct tm time; } State;
 static char *expand(State *, const char *);
 
 static bool logging(const State *s) { return s->format->print || km_log_level()>0; }
@@ -143,7 +143,10 @@ static void KM_PRINTF(2,3) say(const State *s, const char *format, ...) {
 /* False if it takes too long. With a counter it looks at the clock only now and then. */
 static bool in_time(const State *s, unsigned *counter) {
     if(counter && ++*counter%TIME_CHECK) return true;
-    uint64_t used=km_now_ms()-s->start;
+    if(km_now_ms()-s->start<MAX_TIME) return true;
+    /* tmux stops here. But on a busy machine the server may only have had to wait, and that would leave an empty
+     * status line. So only what it did itself counts. */
+    uint64_t used=km_work_ms()-s->work;
     if(used<MAX_TIME) return true;
     say(s,"reached time limit (%llu)",(unsigned long long)used);
     return false;
@@ -849,7 +852,7 @@ static char *expand(State *s, const char *text) {
 }
 
 static char *start(KmFormat *f, const char *text, unsigned flags) {
-    State s={.format=f,.flags=flags,.start=km_now_ms()};
+    State s={.format=f,.flags=flags,.start=km_now_ms(),.work=km_work_ms()};
     return text?expand(&s,text):km_strdup("");
 }
 char *km_format_expand(KmFormat *f, const char *text) { return start(f,text,0); }

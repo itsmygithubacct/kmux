@@ -136,10 +136,11 @@ static void mark_screen(Map *m, const KmSceneScreen *over, bool window) {
         if(c) *c=(MapCell){.kind=MAP_SCREEN,.owner=(uint16_t)number,.at={(int32_t)(x-over->x),(int32_t)(y-over->y)}};
     }
 }
+static int64_t prompt_row(const Map *m, const KmScenePane *p) { return m->scene->status_top?p->y:p->y+(int64_t)p->rows-1; }
+static bool has_prompt(const Map *m, const KmScenePane *p) { return p->prompt && p->cols && p->rows && prompt_row(m,p)<=INT32_MAX; }
 static void mark_prompt(Map *m, const KmScenePane *p) {
-    if(!p->prompt || !p->cols || !p->rows) return;
-    int64_t y=m->scene->status_top?p->y:p->y+(int64_t)p->rows-1;
-    if(y>INT32_MAX) return;
+    if(!has_prompt(m,p)) return;
+    int64_t y=prompt_row(m,p);
     KmSceneScreen over={p->prompt,p->x,(int)y};
     mark_screen(m,&over,true);
 }
@@ -187,6 +188,14 @@ void map_build(Map *m, const KmScene *s) {
     }
     for(size_t i=0;i<s->line_count && m->screen_count<MAP_NOBODY;++i) mark_screen(m,&s->lines[i],false);
     for(size_t i=0;i<s->over_count && m->screen_count<MAP_NOBODY;++i) mark_screen(m,&s->over[i],false);
+}
+/* The same scene can come with new screens. */
+void map_renew(Map *m, const KmScene *s) {
+    size_t n=0; m->scene=s;
+    for(size_t i=0;i<s->pane_count && n<m->screen_count;++i) if(has_prompt(m,&s->panes[i])) m->screens[n++].screen=s->panes[i].prompt;
+    for(size_t i=0;i<s->menu_count && n<m->screen_count;++i) m->screens[n++].screen=s->menus[i].screen;
+    for(size_t i=0;i<s->line_count && n<m->screen_count;++i) m->screens[n++].screen=s->lines[i].screen;
+    for(size_t i=0;i<s->over_count && n<m->screen_count;++i) m->screens[n++].screen=s->over[i].screen;
 }
 void map_free(Map *m) { km_free(m->cells); km_free(m->screens); km_free(m->status_widths); }
 

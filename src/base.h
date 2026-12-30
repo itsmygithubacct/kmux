@@ -52,6 +52,7 @@ void km_list_free(KmList *);
 static inline void *km_list_last(const KmList *l) { return l->count?l->items[l->count-1]:NULL; }
 
 uint64_t km_now_ms(void);                          /* monotonic */
+uint64_t km_work_ms(void);                         /* processor time this process has used */
 int64_t km_time(void);                             /* wall clock seconds */
 
 /* Decimal number in [low,high]. Returns false and sets *error to "invalid",

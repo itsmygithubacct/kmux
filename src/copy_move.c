@@ -29,6 +29,10 @@ void copy_set_cursor(Copy *c, unsigned x, unsigned y) {
     if(!c->rectangle && y<rows(c)) { unsigned most=copy_limit(c,copy_top(c)+y,false); if(x>most) x=most; }
     c->cx=x; c->cy=y;
 }
+void copy_stay_inside(Copy *c) {
+    unsigned end=copy_history(c)+rows(c);
+    if(copy_line(c)>=end) c->cy=end-1-copy_top(c);
+}
 static void set_top(Copy *c, unsigned line) { c->oy=copy_history(c)-line; } /* line is not below the history */
 /* The first line of the view, or if that is below the history the end with the cursor there. */
 static void go_to_top(Copy *c, unsigned line) {
@@ -78,7 +82,7 @@ static bool belongs_at_end(const Copy *c, unsigned *end) {
 void copy_scroll_up(Copy *c, unsigned n) {
     if(n>c->oy) n=c->oy;
     if(!n) return;
-    c->oy-=n; km_pane_show_bar(c->pane); copy_marks_scrolled(c); copy_select_update_view(c);
+    c->oy-=n; copy_stay_inside(c); km_pane_show_bar(c->pane); copy_marks_scrolled(c); copy_select_update_view(c);
 }
 void copy_scroll_down(Copy *c, unsigned n) {
     unsigned history=copy_history(c); if(n>history) return;
@@ -109,7 +113,7 @@ void copy_down(Copy *c, bool scroll) {
     if(c->lines==LINES_UP && line==c->end.line) copy_other_end(c);
     if(scroll && copy_vi_keys(c) && c->cy) copy_set_cursor(c,c->cx,c->cy-1);
     if(scroll || c->cy==rows(c)-1) { if(free_column) c->cx=c->last_cx; copy_scroll_up(c,1); }
-    else { copy_set_cursor(c,free_column?c->last_cx:c->cx,c->cy+1); copy_select_update(c,false); }
+    else { copy_set_cursor(c,free_column?c->last_cx:c->cx,c->cy+1); copy_stay_inside(c); copy_select_update(c,false); }
     arrive(c,free_column);
 }
 /* The view moves over the text. The cursor stays where it is on the screen, unless the text ends there. */
@@ -119,7 +123,7 @@ static void slide_up(Copy *c, unsigned n) {
     c->oy=history; c->cy=c->cy<n?0:c->cy-n;
 }
 static void slide_down(Copy *c, unsigned n) {
-    if(c->oy>=n) { c->oy-=n; return; }
+    if(c->oy>=n) { c->oy-=n; copy_stay_inside(c); return; }
     unsigned last=km_grid_rows(copy_grid(c))-1;
     c->oy=0; c->cy=n>last || c->cy+n>last?last:c->cy+n;
 }

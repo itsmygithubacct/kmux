@@ -44,7 +44,6 @@ static Area inside(const Popup *p) {
 }
 
 /* ---- The program */
-static void redraw(Popup *p) { if(!km_client_frozen(p->client)) km_client_redraw(p->client); }
 static void on_reply(void *data, const void *bytes, size_t n) { Popup *p=data; if(p->io) km_stream_write(p->io,bytes,n); }
 static void on_clipboard(void *data, const char *targets, const void *bytes, size_t n) {
     Popup *p=data; if(strcmp(km_options_choice(km_server.options,"set-clipboard"),"on")) return;
@@ -68,7 +67,8 @@ static void apply_options(Popup *p) {
     km_palette_from_options(&p->palette,options);
 }
 static void feed(void *data, KmBuf *input) {
-    Popup *p=data; km_vt_feed(p->vt,km_buf_data(input),km_buf_length(input)); km_buf_clear(input); redraw(p);
+    Popup *p=data; km_vt_feed(p->vt,km_buf_data(input),km_buf_length(input)); km_buf_clear(input);
+    km_client_redraw(p->client); /* also under a prompt that keeps the panes still */
 }
 /* It has ended when its terminal is closed and its status is known. */
 static void finish_if_ended(Popup *p) {
@@ -180,12 +180,23 @@ static void colour(const Look *look, KmCell *c) {
     if(c->bg==KM_COLOUR_DEFAULT) c->bg=look->bg;
     c->fg=shown(look,c->fg,look->bold_is_bright && c->attr&KM_ATTR_BRIGHT); c->bg=shown(look,c->bg,false); c->us=shown(look,c->us,false);
 }
-/* The screen of the program, with its own colours, in the picture. */
-static void copy_inside(Popup *p, KmScreen *to, const Look *look) {
+/* Where the blank end of a row starts. */
+static unsigned blank_from(const KmScreen *s, unsigned row, unsigned cols) {
+    KmCell cell;
+    for(;cols;--cols) {
+        km_grid_get(s->grid,cols-1,row,&cell);
+        if(cell.bg!=KM_COLOUR_DEFAULT || cell.attr || cell.link || cell.flags&KM_CELL_PADDING || cell.size!=1 || *cell.text!=' ') break;
+    }
+    return cols;
+}
+/* The screen of the program, with its own colours, in the picture. ends_plain: the blank end of each row has no colour,
+ * because tmux clears it together with a border that looks the same. */
+static void copy_inside(Popup *p, KmScreen *to, const Look *look, bool ends_plain) {
     Area a=inside(p); unsigned x=a.x-p->now.x,y=a.y-p->now.y,first=km_grid_history(p->screen->grid),top=km_grid_history(to->grid); KmCell cell;
-    for(unsigned j=0;j<a.rows;++j) for(unsigned i=0;i<a.cols;++i) {
+    for(unsigned j=0;j<a.rows;++j) for(unsigned i=0,plain=ends_plain?blank_from(p->screen,first+j,a.cols):a.cols;i<a.cols;++i) {
         km_grid_get(p->screen->grid,i,first+j,&cell); if(j>=p->screen->rows || i>=p->screen->cols) cell=KM_CELL_DEFAULT;
         colour(look,&cell);
+        if(i>=plain) cell=KM_CELL_DEFAULT;
         if(cell.flags&KM_CELL_PADDING) km_grid_set_padding(to->grid,x+i,top+y+j,cell.bg); else km_grid_set(to->grid,x+i,top+y+j,&cell);
     }
     ++to->revision;
@@ -201,7 +212,7 @@ static void draw(KmClient *c, void *data, KmOverlayPicture *out) {
     km_links_free(s->links); s->links=km_links_ref(p->screen->links); /* so that the numbers in the cells stay right */
     Area a=inside(p);
     if(bordered(p) && a.cols && a.rows) km_box_draw(s,0,0,p->now.cols,p->now.rows,p->lines,&border,p->title);
-    if(a.cols && a.rows) copy_inside(p,s,&look);
+    if(a.cols && a.rows) copy_inside(p,s,&look,p->lines==KM_BOX_PADDED && border.bg==KM_COLOUR_DEFAULT);
     *out=(KmOverlayPicture){.screen=s,.x=(int)p->now.x,.y=(int)p->now.y,.inside=p->screen,.inside_x=(int)a.x,.inside_y=(int)a.y};
 }
 
