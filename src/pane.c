@@ -22,6 +22,7 @@
 #include "events.h"
 #include "mode.h"
 #include "model.h"
+#include "program.h"
 #include "prompt.h"
 #include "queue.h"
 #include <errno.h>
@@ -282,6 +283,14 @@ void km_pane_free(KmPane *p) {
 }
 
 /* Making one. */
+void km_palette_from_options(KmPalette *palette, const KmOptions *options) {
+    const KmOption *colours=km_options_get(options,"pane-colours"); int32_t table[256]; bool any=false;
+    for(size_t i=0;i<KM_COUNT(table);++i) table[i]=KM_COLOUR_NONE;
+    for(const char *key=colours?km_option_next(colours,NULL):NULL;key;key=km_option_next(colours,key)) {
+        int64_t i; if(km_number(key,0,255,&i,NULL)) { table[i]=(int32_t)km_option_item_number(colours,key,KM_COLOUR_NONE); any=true; }
+    }
+    km_palette_set_defaults(palette,any?table:NULL);
+}
 void km_pane_options(KmPane *p) {
     KmVtOptions *o=km_vt_options(p->vt);
     o->allow_rename=km_options_number(p->options,"allow-rename")!=0;
@@ -294,12 +303,7 @@ void km_pane_options(KmPane *p) {
     o->cursor_style=(uint8_t)km_options_number(p->options,"cursor-style");
     o->buffer_limit=(unsigned)km_options_number(km_server.options,"input-buffer-size");
     o->cell_width=p->window->cell_width; o->cell_height=p->window->cell_height;
-    const KmOption *colours=km_options_get(p->options,"pane-colours"); int32_t table[256]; bool any=false;
-    for(size_t i=0;i<KM_COUNT(table);++i) table[i]=KM_COLOUR_NONE;
-    for(const char *key=colours?km_option_next(colours,NULL):NULL;key;key=km_option_next(colours,key)) {
-        int64_t i; if(km_number(key,0,255,&i,NULL)) { table[i]=(int32_t)km_option_item_number(colours,key,KM_COLOUR_NONE); any=true; }
-    }
-    km_palette_set_defaults(&p->palette,any?table:NULL);
+    km_palette_from_options(&p->palette,p->options);
     p->style_changed=true;
 }
 static KmPane *pane_new(KmWindow *w, unsigned cols, unsigned rows, unsigned history) {
@@ -313,10 +317,7 @@ static KmPane *pane_new(KmWindow *w, unsigned cols, unsigned rows, unsigned hist
 }
 static void tell_size(KmPane *p) {
     if(!p->io) return;
-    KmWindow *w=p->window;
-    struct winsize size={.ws_row=(unsigned short)p->rows,.ws_col=(unsigned short)p->cols,
-                         .ws_xpixel=(unsigned short)(p->cols*w->cell_width),.ws_ypixel=(unsigned short)(p->rows*w->cell_height)};
-    int fd=km_stream_fd(p->io); if(fd>=0) ioctl(fd,TIOCSWINSZ,&size);
+    const KmWindow *w=p->window; km_program_size(km_stream_fd(p->io),p->cols,p->rows,p->cols*w->cell_width,p->rows*w->cell_height);
 }
 void km_pane_place(KmPane *p, int x, int y, unsigned cols, unsigned rows, bool floating) {
     p->x=x; p->y=y; p->floating=floating;
@@ -342,31 +343,10 @@ KmEnviron *km_environ_for_programs(const KmSession *s) {
     km_environ_set(e,"TMUX",here,false); km_free(here);
     return e;
 }
-static const char *home_folder(void) {
-    const char *home=getenv("HOME"); if(home && *home) return home;
-    struct passwd *pw=getpwuid(getuid()); return pw?pw->pw_dir:NULL;
-}
 static bool usable_shell(const char *path) {
     const char *base=strrchr(path,'/');
     /* kmux as its own shell would start itself for ever. */
     return *path=='/' && access(path,X_OK)==0 && strcmp(base+1,"kmux");
-}
-static _Noreturn void run_program(KmPane *p, const KmSession *s, KmEnviron *environ, const char *folder) {
-    struct termios now;
-    if(folder) km_environ_set(environ,"PWD",folder,false);
-    if(tcgetattr(0,&now)<0) _exit(1);
-    if(s->termios) memcpy(now.c_cc,s->termios->c_cc,sizeof(now.c_cc));
-    KmKey erase=(KmKey)km_options_number(km_server.options,"backspace");
-    now.c_cc[VERASE]=erase>=0x7f?0177:(cc_t)erase; now.c_iflag|=IUTF8;
-    if(tcsetattr(0,TCSANOW,&now)<0) _exit(1);
-    km_signals_reset(); closefrom(3);
-    char **vector=km_environ_vector(environ);
-    clearenv(); for(char **v=vector;*v;++v) putenv(*v);
-    if(p->command.count>1) { execvp(p->command.items[0],p->command.items); _exit(1); }
-    const char *base=strrchr(p->shell,'/'); base=base && base[1]?base+1:p->shell;
-    if(p->command.count) execl(p->shell,base,"-c",p->command.items[0],(char *)NULL);
-    else { char *login=km_printf("-%s",base); execl(p->shell,login,(char *)NULL); }
-    _exit(1);
 }
 /* Starts the program in a pane that has a place and a size. */
 static bool start(KmPane *p, const KmSpawn *how, bool again, char **error) {
@@ -398,18 +378,11 @@ static bool start(KmPane *p, const KmSpawn *how, bool again, char **error) {
     p->empty=how->empty; p->dead=p->closed=p->reaped=false; p->exit_status=0;
     if(how->empty) { *p->tty=0; p->screen->mode&=~(uint32_t)KM_MODE_CURSOR; p->screen->mode|=KM_MODE_CRLF; km_environ_free(e); return true; }
 
-    int back=open(".",O_PATH|O_DIRECTORY|O_CLOEXEC); const char *folder=NULL,*home=home_folder();
-    const char *places[]={p->start_path,home,"/"};
-    for(size_t i=0;i<KM_COUNT(places) && !folder;++i) if(places[i] && !chdir(places[i])) folder=places[i];
-    struct winsize size={.ws_row=(unsigned short)p->rows,.ws_col=(unsigned short)p->cols,
-        .ws_xpixel=(unsigned short)(p->cols*p->window->cell_width),.ws_ypixel=(unsigned short)(p->rows*p->window->cell_height)};
-    sigset_t all,old; sigfillset(&all); sigprocmask(SIG_BLOCK,&all,&old);
-    int fd=-1; pid_t pid=forkpty(&fd,p->tty,NULL,&size);
-    if(!pid) run_program(p,s,e,folder);
-    int saved=errno; sigprocmask(SIG_SETMASK,&old,NULL);
-    if(back>=0) { if(fchdir(back)<0 && chdir("/")<0) km_log("cannot go back to the first folder"); close(back); }
-    km_environ_free(e);
-    if(pid<0) { *error=km_printf("fork failed: %s",strerror(saved)); return false; }
+    const KmWindow *w=p->window;
+    const KmProgram program={.words=p->command.items,.count=p->command.count,.shell=p->shell,.folder=p->start_path,.environ=e,.keys=s->termios,.prepare=true,
+                             .cols=p->cols,.rows=p->rows,.width=p->cols*w->cell_width,.height=p->rows*w->cell_height};
+    pid_t pid; int fd=km_program_start(&program,&pid,p->tty),saved=errno; km_environ_free(e);
+    if(fd<0) { *error=km_printf("fork failed: %s",strerror(saved)); return false; }
     p->pid=pid; p->io=km_stream_new(fd,fd,&stream_callbacks,p);
     km_server_reaped(pid,reaped,p);
     return true;
@@ -537,7 +510,7 @@ void km_pane_focus(KmPane *p) {
     bool focused=false;
     if(p==p->window->active) for(size_t i=0;i<km_server.clients.count && !focused;++i) {
         const KmClient *c=km_server.clients.items[i];
-        focused=c->session && c->flags&KM_CLIENT_FOCUSED && !c->overlay && c->session->current && c->session->current->window==p->window;
+        focused=c->session && c->flags&KM_CLIENT_FOCUSED && !c->overlay && !p->window->menu && c->session->current && c->session->current->window==p->window;
     }
     if(focused==p->focused) return;
     p->focused=focused;

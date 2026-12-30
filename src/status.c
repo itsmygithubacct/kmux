@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #define _GNU_SOURCE
 #include "model.h"
+#include "overlay.h"
 #include "prompt.h"
 #include "queue.h"
 #include <stdio.h>
@@ -123,7 +124,7 @@ void km_client_clear_prompt(KmClient *c) {
 static KmResult say_yes(KmItem *item, void *data) { (void)data; km_client_prompt_key(item->client,'y',NULL); return KM_DONE; }
 void km_client_prompt(KmClient *c, const KmPromptStart *start) {
     KmPromptStart with=*start; if(!with.options) with.options=c->session?c->session->options:km_server.session_options;
-    km_client_clear_message(c); km_client_clear_prompt(c);
+    km_client_clear_message(c); km_overlay_close(c); km_client_clear_prompt(c);
     KmPrompt *p=c->prompt=km_prompt_new(&with); km_client_redraw_status(c);
     if(!km_prompt_begin(p,c)) return;
     if(with.flags&KM_PROMPT_SINGLE && with.flags&KM_PROMPT_ACCEPT) km_queue_append_callback(c,"accept",say_yes,NULL);
