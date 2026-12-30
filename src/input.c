@@ -64,7 +64,7 @@ static void handle(KmClient *c, KmItem *item, Event *e) {
     KmScope target=km_scope(c,NULL,NULL,NULL); bool mouse=km_key_is_mouse(key);
     if(mouse) {
         if(c->flags&KM_CLIENT_READONLY || !km_client_mouse(c,&e->key,&e->mouse)) return;
-        key=e->key; km_target_from_mouse(&e->mouse,false,&target); target.client=c;
+        key=e->key; KmScope under; if(km_target_from_mouse(&e->mouse,true,&under)) { target=under; target.client=c; }
     }
     KmPane *p=target.pane;
     if(key==KM_KEY_FOCUS_IN || key==KM_KEY_FOCUS_OUT) {
