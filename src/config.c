@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include "config.h"
 #include "control.h"
+#include "prompt.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -70,7 +71,7 @@ static KmResult wait_for_config(KmItem *i, void *data) {
 }
 static KmResult finished(KmItem *i, void *data) {
     (void)i; (void)data; if(km_server.config_done) return KM_DONE;
-    km_server.config_done=true; km_config_show_errors(NULL);
+    km_server.config_done=true; km_prompt_history_load(); km_config_show_errors(NULL);
     if(waiting) { km_item_continue(waiting); waiting=NULL; }
     return KM_DONE;
 }

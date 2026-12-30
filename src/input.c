@@ -4,7 +4,9 @@
 #include "bindings.h"
 #include "mode.h"
 #include "model.h"
+#include "prompt.h"
 #include "queue.h"
+#include "utf8.h"
 #include <string.h>
 
 typedef struct { KmKey key; KmMouse mouse; } Event;
@@ -104,23 +106,66 @@ static void handle(KmClient *c, KmItem *item, Event *e) {
     km_free(table);
     if(c->session && c->session->current) use_now(c);
 }
+static bool can_type(const KmClient *c) {
+    return c->session && c->session->current && !(c->flags&(KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED|KM_CLIENT_EXITING));
+}
+/* The prompt of the client, then that of the active pane or of any other one that can be seen. */
+static bool to_prompt(KmClient *c, const Event *e) {
+    if(c->prompt) { KmPromptKey how=km_client_prompt_key(c,e->key,&e->mouse); if(how==KM_PROMPT_USED || how==KM_PROMPT_CLOSED) return true; }
+    if(!can_type(c)) return true;
+    KmWindow *w=c->session->current->window; KmPane *p=w->active;
+    if(!p || !p->prompt) {
+        p=NULL;
+        for(size_t i=0;i<w->panes.count && !p;++i) { KmPane *other=w->panes.items[i]; if(other->prompt && other->visible) p=other; }
+    }
+    if(!p || !p->visible) return false;
+    return km_pane_prompt_key(p,c,e->key,&e->mouse)!=KM_PROMPT_IGNORED || km_key_is_mouse(e->key);
+}
+/* What gets a key before the key tables, even while a command waits. */
+static bool taken(KmClient *c, const Event *e) {
+    if(c->flags&KM_CLIENT_READONLY) return false;
+    bool focus=e->key==KM_KEY_FOCUS_IN || e->key==KM_KEY_FOCUS_OUT;
+    if(!focus) {
+        if(c->message) { if(c->message_ignore_keys) return true; km_client_clear_message(c); }
+        KmPane *p=c->session->current->window->active; if(ends_dead_pane(p,e->key)) return true;
+        if(p && p->capture_keys && !p->closed && !p->mode && !km_key_is_mouse(e->key)) { to_pane(c,p,e); return true; }
+    }
+    return to_prompt(c,e) && !focus; /* the terminal's focus is news for others too */
+}
+static bool offer_key(KmItem *i, void *data) {
+    Event *e=data; if(can_type(i->client) && !taken(i->client,e)) return false;
+    km_free(e); return true;
+}
 static KmResult queued_key(KmItem *i, void *data) {
     Event *e=data; KmClient *c=i->client;
-    if(c->session && c->session->current && !(c->flags&(KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED|KM_CLIENT_EXITING))) handle(c,i,e);
+    /* A command before it may have opened a prompt. */
+    if(can_type(c) && !(i->offer && taken(c,e)) && can_type(c)) handle(c,i,e);
     km_free(e); return KM_DONE;
 }
 void km_client_key(KmClient *c, KmKey key, const KmMouse *m) {
-    if(!c->session || !c->session->current || c->flags&(KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED|KM_CLIENT_EXITING)) return;
-    if(!(c->flags&KM_CLIENT_READONLY) && key!=KM_KEY_FOCUS_IN && key!=KM_KEY_FOCUS_OUT) {
-        if(c->message) { if(c->message_ignore_keys) return; km_client_clear_message(c); }
-        if(ends_dead_pane(c->session->current->window->active,key)) return;
-    }
+    if(!can_type(c)) return;
+    Event now={.key=key}; if(m) now.mouse=*m;
+    if(taken(c,&now)) return;
     /* After earlier commands, which may change what this key means. */
-    Event *e=km_alloc(sizeof(*e)); e->key=key; if(m) e->mouse=*m;
-    km_queue_append_callback(c,"key",queued_key,e);
+    Event *e=km_alloc(sizeof(*e)); *e=now; km_queue_append_key(c,queued_key,offer_key,e);
+}
+/* Pasted text is typed into a prompt until something in it ends the prompt. Returns what was used. */
+static size_t paste_into_prompt(KmClient *c, const char *text, size_t n) {
+    size_t used=0;
+    while(used<n && can_type(c)) {
+        uint32_t code; int size=km_utf8_decode(text+used,n-used,&code); if(size<1) { size=1; code=(uint32_t)KM_KEY_BYTE(text[used]); }
+        Event e={.key=code};
+        if(code==0x7f || code==8) e.key=KM_KEY_BACKSPACE;
+        else if(code<0x20 && code!='\t' && code!='\r' && code!=27) e.key=(KmKey)(code?code>26?code+'@':code+'a'-1:' ')|KM_KEY_CTRL;
+        if(!to_prompt(c,&e)) break;
+        used+=(size_t)size;
+    }
+    return used;
 }
 void km_client_paste(KmClient *c, const void *bytes, size_t n) {
     if(!c->session || !c->session->current || c->flags&KM_CLIENT_READONLY) return;
+    size_t used=paste_into_prompt(c,bytes,n); if(used==n || !can_type(c)) return;
+    bytes=(const char *)bytes+used; n-=used;
     KmPane *p=c->session->current->window->active; if(!p) return;
     bool marks=(p->screen->mode&KM_MODE_BRACKETPASTE)!=0; KmBuf out={0};
     if(marks) km_buf_add_string(&out,"\033[200~");
