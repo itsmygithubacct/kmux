@@ -41,7 +41,7 @@ def faults(text):
 
 class Round:
     def __init__(self, binary, seed, leaks=True, hang=HANG):
-        self.binary, self.hang, self.count = binary, hang, 0; self.place = ""; self.folder = tempfile.mkdtemp(prefix="stress."); self.token = os.path.basename(self.folder)
+        self.binary, self.hang, self.count = binary, hang, 0; self.place, self.slowest = "", 0; self.folder = tempfile.mkdtemp(prefix="stress."); self.token = os.path.basename(self.folder)
         for i, content in enumerate(data.files(Random(f"data {seed}"))): open(f"{self.folder}/{i}", "wb").write(content)
         self.env = {"PATH": "/usr/bin:/bin", "LC_CTYPE": "C.UTF-8", "HOME": self.folder, "TMUX_TMPDIR": self.folder, "TERM": "xterm-256color", "PS1": "$ ", "SHELL": "/bin/sh", "D": self.folder, "K": self.folder + "/k", "STRESS": self.token,
                     **{k: v for k, v in os.environ.items() if k.startswith("GCOV_")}}  # a build that counts which lines ran
@@ -68,11 +68,13 @@ class Round:
 
     def ask(self, *args):
         """The status and output of a command that must come to an end."""
-        p = self.spawn(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); os.set_blocking(p.stdout.fileno(), False); waits, out = self.patience(), b""
+        p = self.spawn(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); os.set_blocking(p.stdout.fileno(), False); waits, out, cpu = self.patience(), b"", self.cpu()
         while waits():
             self.pump(0.01, p.stdout); new = p.stdout.read()
             if new: out += new
-            elif new == b"": p.wait(); p.stdout.close(); return p.returncode, out.decode(errors="replace")
+            elif new == b"":
+                p.wait(); p.stdout.close(); self.slowest = max(self.slowest, self.cpu() - cpu)
+                return p.returncode, out.decode(errors="replace")
         p.kill(); p.wait(); p.stdout.close()
         return "TIMEOUT", out.decode(errors="replace")
 
@@ -249,6 +251,7 @@ def play(binary, seed, steps, leaks=True, hang=HANG):
             if r.wrote(): time.sleep(0.5); break
             if not r.alive(): raise Fault("the server has gone")
         else: r.check(); r.finish()
+        if r.slowest > 5: print(f"seed {seed}: an answer took {r.slowest:.1f} s of processor time", flush=True)
     except Fault as e: found[str(e)] = ""
     finally:
         reports = r.reports()
