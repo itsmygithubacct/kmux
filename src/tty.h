@@ -48,7 +48,7 @@ KmTtyOptions *km_tty_options(KmTty *);
 void km_tty_start(KmTty *);         /* alternate screen, modes, and questions to the terminal */
 void km_tty_stop(KmTty *);          /* put everything back, for detach, suspend and exit */
 void km_tty_resize(KmTty *, unsigned cols, unsigned rows);
-void km_tty_draw(KmTty *, const KmFrame *);
+void km_tty_draw(KmTty *, KmFrame *);              /* clears the marks of changed rows */
 void km_tty_invalidate(KmTty *);    /* the next draw repaints everything */
 void km_tty_input(KmTty *, const void *, size_t);
 void km_tty_bell(KmTty *);

@@ -70,10 +70,13 @@ typedef struct {
 #define KM_SCENE_EMPTY ((KmScene){.erases=15,.active=-1,.marked=-1,.border=KM_CELL_DEFAULT,\
                                   .default_fg=KM_COLOUR_DEFAULT,.default_bg=KM_COLOUR_DEFAULT})
 
-/* What is kept between the frames of one client, to see what scrolled. Zero is the start. */
-typedef struct { uint64_t *rows; unsigned count,cols; } KmComposer;
+/* What is kept between the frames of one client: where everything was, and which lines it showed. If only lines
+ * changed, only they are drawn again. NULL is the start. */
+typedef struct KmComposed KmComposed;
+typedef struct { KmComposed *last; } KmComposer;
 void km_composer_free(KmComposer *);
-/* The frame must have the size of the client. All of it is written except title and path. */
+/* The frame must have the size of the client. All of it is up to date afterwards except title and path, and the rows
+ * that changed are marked. */
 void km_compose(KmComposer *, const KmScene *, KmFrame *);
 
 /* The part of a scroll bar that stands for the visible lines, from the top of the pane. */
