@@ -23,7 +23,10 @@ static void remove_channel(Channel *c) {
     km_list_remove(&channels,c); km_list_free(&c->waiters); km_list_free(&c->lockers); km_free(c->name); km_free(c);
 }
 /* A channel that was woken before anybody waited is kept for the first who does. */
-static void remove_unused(Channel *c) { if(!c->locked && !c->woken && !c->waiters.count && !c->lockers.count) remove_channel(c); }
+static void remove_unused(Channel *c) {
+    if(c->locked || c->woken || c->waiters.count || c->lockers.count) return;
+    km_log("remove empty wait channel %s",c->name); remove_channel(c);
+}
 static void remove_woken(Channel *c) { if(!c->locked && c->woken && !c->waiters.count) remove_channel(c); }
 static void let_go(KmList *list, size_t at) { KmItem *item=list->items[at]; km_list_remove(list,item); km_item_continue(item); }
 

@@ -1,32 +1,37 @@
 /* SPDX-License-Identifier: MIT */
 #include "mode.h"
-#include "control.h"
+#include "args.h"
 #include "events.h"
-#include "queue.h"
 #include <string.h>
 
 /* Modes below the top one, for example copy mode under choose-tree. */
 typedef struct KmModeSaved { struct KmModeSaved *below; const KmMode *mode; void *data; KmScreen *screen; bool kills; } Saved;
 
-/* before and now: names of modes, or NULL for none */
-static void tell(const char *event, KmPane *p, const char *before, const char *now, bool entered) {
-    KmScope scope; if(!km_target_from_pane(p,&scope)) scope=(KmScope){0};
-    km_control_event(event,NULL,p->window,p,NULL);
-    KmFormat *values=km_format_new(&scope);
-    km_event_describe(values,NULL,p->window,-1,p,NULL);
-    if(now) km_format_add(values,"hook_current_mode","%s",now);
-    if(before) km_format_add(values,"hook_previous_mode","%s",before);
-    km_format_add(values,"hook_mode_entered","%d",entered);
-    km_event_fire(event,&scope,values); km_format_free(values);
-}
 static void changed(KmPane *p, const char *before, bool entered) {
-    const char *now=p->mode?p->mode->name:NULL;
-    tell(entered?"pane-mode-entered":"pane-mode-exited",p,before,now,entered);
-    tell("pane-mode-changed",p,before,now,entered);
+    p->style_changed=true;
+    if(p->window->layout) km_window_apply_layout(p->window); /* scroll bars can come and go with a mode */
+    km_pane_redraw(p); km_window_redraw_status(p->window);
+    for(int i=0;i<2;++i) {
+        KmFormat *f=km_event_details();
+        if(p->mode) km_format_add(f,"hook_current_mode","%s",p->mode->name);
+        if(before) km_format_add(f,"hook_previous_mode","%s",before);
+        km_format_add(f,"hook_mode_entered","%d",entered);
+        km_notify_with(i?"pane-mode-changed":entered?"pane-mode-entered":"pane-mode-exited",NULL,p->window,p,NULL,f);
+    }
 }
 
+/* Back to the mode below, without telling anybody. */
+static void leave(KmPane *p) {
+    if(p->mode->close) p->mode->close(p);
+    km_screen_free(p->mode_screen);
+    p->mode=NULL; p->mode_data=NULL; p->mode_screen=NULL; p->mode_kills=false;
+    Saved *s=p->mode_below; if(!s) { p->unseen=false; return; }
+    p->mode_below=s->below; p->mode=s->mode; p->mode_data=s->data; p->mode_screen=s->screen; p->mode_kills=s->kills; km_free(s);
+    if(p->mode->resize) p->mode->resize(p,p->cols,p->rows);
+}
 bool km_mode_open(KmPane *p, const KmMode *mode, KmItem *item, const KmScope *target, KmArgs *args) {
     if(p->mode==mode) return false;
+    if(p->mode && p->mode->no_stack) km_mode_close(p);
     const char *before=p->mode?p->mode->name:NULL;
     Saved *below=NULL,*previous=NULL;
     for(Saved *s=p->mode_below;s;previous=s,s=s->below) if(s->mode==mode) { below=s; break; }
@@ -40,34 +45,21 @@ bool km_mode_open(KmPane *p, const KmMode *mode, KmItem *item, const KmScope *ta
         if(mode->resize) mode->resize(p,p->cols,p->rows);
     } else {
         p->mode=mode; p->mode_data=NULL; p->mode_screen=NULL;
-        p->mode_kills=false;
-        if(!mode->open(p,item,target,args)) { km_mode_close(p); return false; }
+        if(!mode->open(p,item,target,args)) { leave(p); return false; }
     }
-    p->mode_kills=args && km_args_has(args,'k');
-    p->style_changed=true; km_pane_redraw(p); km_window_redraw_status(p->window);
-    changed(p,before,true);
+    p->mode_kills=args && km_args_has(args,'k'); changed(p,before,true);
     return true;
-}
-static void leave(KmPane *p) {
-    const char *before=p->mode->name;
-    if(p->mode->close) p->mode->close(p);
-    km_screen_free(p->mode_screen);
-    p->mode=NULL; p->mode_data=NULL; p->mode_screen=NULL; p->mode_kills=false;
-    Saved *s=p->mode_below;
-    if(s) {
-        p->mode_below=s->below; p->mode=s->mode; p->mode_data=s->data; p->mode_screen=s->screen; p->mode_kills=s->kills; km_free(s);
-        if(p->mode->resize) p->mode->resize(p,p->cols,p->rows);
-    }
-    km_pane_redraw(p); km_window_redraw_status(p->window);
-    changed(p,before,false);
 }
 void km_mode_close(KmPane *p) {
     if(!p->mode) return;
-    bool kills=p->mode_kills;
-    leave(p);
-    if(kills) { km_window_remove_pane(p->window,p); km_windows_fit(); }
+    const char *before=p->mode->name; bool kills=p->mode_kills; uint32_t id=p->id;
+    leave(p); changed(p,before,false);
+    if(kills && km_pane_by_id(id)==p) km_window_remove_pane(p->window,p); /* opened with -k */
 }
-void km_mode_close_all(KmPane *p) { while(p->mode) leave(p); } /* the pane is on its way out already */
+/* The pane is going or starts again, so -k no longer matters. */
+void km_mode_close_all(KmPane *p) {
+    while(p->mode) { p->mode_kills=false; for(Saved *s=p->mode_below;s;s=s->below) s->kills=false; km_mode_close(p); }
+}
 void km_modes_update(const KmClient *c) {
     if(!c->session || !c->session->current || c->flags&(KM_CLIENT_CONTROL|KM_CLIENT_SUSPENDED)) return;
     const KmList *panes=&c->session->current->window->panes;

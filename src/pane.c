@@ -17,6 +17,7 @@
  */
 #define _GNU_SOURCE
 #include "control.h"
+#include "events.h"
 #include "mode.h"
 #include "model.h"
 #include "queue.h"
@@ -52,21 +53,39 @@ void km_pane_redraw(KmPane *p) { if(p->window) km_window_redraw(p->window); }
 
 /* What the program's terminal reports. */
 static void on_reply(void *data, const void *bytes, size_t n) { KmPane *p=data; if(p->io) km_stream_write(p->io,bytes,n); }
-static void sync_ended(void *data) { KmPane *p=data; p->synchronising=false; km_pane_redraw(p); }
+static void command_event(KmPane *p, const char *event) {
+    KmFormat *f=km_event_details(); int64_t end=p->command_running?km_time():p->command_end; KmScope at;
+    if(p->command_status!=-1) km_format_add(f,"hook_command_status","%d",p->command_status);
+    if(p->command_start) {
+        km_format_add_time(f,"hook_command_start_time",p->command_start);
+        km_format_add(f,"hook_command_duration","%lld",(long long)(end>p->command_start?end-p->command_start:0));
+    }
+    if(p->command_end) km_format_add_time(f,"hook_command_end_time",p->command_end);
+    km_notify_with(event,km_target_from_pane(p,&at)?at.session:NULL,p->window,p,NULL,f);
+}
 static void on_event(void *data, KmVtEvent event, int value) {
     KmPane *p=data; KmWindow *w=p->window;
     switch(event) {
-    case KM_VT_BELL: km_window_alert(w,KM_ALERT_BELL); break;
-    case KM_VT_TITLE: km_notify("pane-title-changed",NULL,w,p,NULL); km_window_redraw_status(w); break;
+    case KM_VT_BELL: km_notify("pane-bell",NULL,w,p,NULL); km_window_alert(w,KM_ALERT_BELL); break;
+    case KM_VT_TITLE: {
+        KmFormat *f=km_event_details(); km_format_add(f,"hook_new_title","%s",p->screen->title?p->screen->title:"");
+        km_notify_with("pane-title-changed",NULL,w,p,NULL,f); km_window_redraw_status(w); break; }
     case KM_VT_PATH: km_window_redraw_status(w); break;
     case KM_VT_SYNC_START:
-        /* A program that never ends its update must not freeze the picture. */
-        p->synchronising=true; km_timer_start(&p->sync_timer,1000,sync_ended,p); break;
-    case KM_VT_SYNC_END: km_timer_stop(&p->sync_timer); p->synchronising=false; break;
-    case KM_VT_ALTERNATE: case KM_VT_COLOURS: case KM_VT_MODES: case KM_VT_PROMPT:
-    case KM_VT_COMMAND_START: case KM_VT_COMMAND_END: case KM_VT_PROGRESS: break;
+        p->synchronising=true; break; /* the parser ends it after a second if the program does not */
+    case KM_VT_SYNC_END: p->synchronising=false; km_pane_redraw(p); break;
+    case KM_VT_ALTERNATE: /* a pane on the alternate screen has no scroll bar, so its size changes */
+        if(!strcmp(km_options_choice(w->options,"pane-scrollbars"),"on")) km_window_apply_layout(w);
+        break;
+    /* Shells with OSC 133 say where a prompt is and when a command starts and ends. */
+    case KM_VT_PROMPT: p->prompt_time=km_time(); km_notify("pane-shell-prompt",NULL,w,p,NULL); break;
+    case KM_VT_COMMAND_START:
+        p->command_start=km_time(); p->command_end=0; p->command_running=true; p->command_status=-1;
+        command_event(p,"pane-command-started"); break;
+    case KM_VT_COMMAND_END:
+        p->command_end=km_time(); p->command_running=false; p->command_status=value; command_event(p,"pane-command-finished"); break;
+    case KM_VT_COLOURS: case KM_VT_MODES: case KM_VT_PROGRESS: break;
     }
-    (void)value;
 }
 static void on_rename(void *data, const char *name) {
     KmPane *p=data;
@@ -87,9 +106,10 @@ static void on_passthrough(void *data, const void *bytes, size_t n) {
         if(seen || (all && km_window_place_in(p->window,c->session))) km_tty_raw(c->tty,bytes,n);
     }
 }
+static void on_clipboard_query(void *data, const char *targets, bool bel) { km_pane_clipboard_query(data,targets,bel); }
 static bool on_query(void *data, const char *what, unsigned index, bool bel) { return km_pane_answer(data,what,index,bel); }
 static const KmVtHost host={.reply=on_reply,.event=on_event,.rename=on_rename,.clipboard=on_clipboard,
-                            .passthrough=on_passthrough,.query=on_query};
+                            .passthrough=on_passthrough,.query=on_query,.clipboard_query=on_clipboard_query};
 
 static void feed(void *data, KmBuf *input) {
     KmPane *p=data; size_t n=km_buf_length(input); const uint8_t *bytes=km_buf_data(input);
@@ -98,7 +118,8 @@ static void feed(void *data, KmBuf *input) {
     for(size_t i=0;i<km_server.clients.count;++i) {
         KmClient *c=km_server.clients.items[i]; if(c->control && c->session) km_control_output(c,p,bytes,n);
     }
-    p->output_bytes+=n; p->activity_time=km_time();
+    p->output_bytes+=n; p->activity_time=km_time(); if(p->mode) p->unseen=true;
+    km_notify("pane-activity",NULL,p->window,p,NULL);
     km_vt_feed(p->vt,bytes,n); km_buf_consume(input,n);
     if(p->mode && p->mode->output) p->mode->output(p);
     km_window_alert(p->window,KM_ALERT_ACTIVITY); km_window_check_name(p->window);
@@ -155,6 +176,13 @@ static void draw_ended(KmPane *p) {
     km_screen_scroll(p->screen,1,KM_COLOUR_DEFAULT); km_screen_move(p->screen,0,(int)p->screen->rows-1);
     km_styled_draw(p->screen,&cell,p->screen->cols,text,NULL,false); km_free(text);
 }
+static void ended(KmPane *p, const char *event) {
+    KmFormat *f=km_event_details(); int status=p->exit_status;
+    if(WIFEXITED(status)) km_format_add(f,"hook_exit_status","%d",WEXITSTATUS(status));
+    else if(WIFSIGNALED(status)) km_format_add(f,"hook_exit_signal","%d",WTERMSIG(status));
+    km_format_add(f,"hook_exit_success","%d",status==0);
+    km_notify_with(event,NULL,p->window,p,NULL,f);
+}
 void km_pane_close(KmPane *p) {
     km_stream_free(p->io); p->io=NULL;
     km_stream_free(p->pipe); p->pipe=NULL;
@@ -164,17 +192,21 @@ void km_pane_close(KmPane *p) {
         if(!p->reaped) { p->closed=true; return; } /* the exit status comes soon */
         if(p->dead) return;
         p->dead=true; p->dead_time=km_time();
-        km_notify("pane-died",NULL,p->window,p,NULL); draw_ended(p); km_pane_redraw(p);
+        ended(p,"pane-died"); draw_ended(p); km_pane_redraw(p);
         return;
     }
-    km_notify("pane-exited",NULL,p->window,p,NULL);
+    ended(p,"pane-exited");
     km_window_remove_pane(p->window,p);
 }
 void km_pane_free(KmPane *p) {
     if(!p) return;
     if(km_server.marked==p) { km_server.marked=NULL; km_server.marked_place=NULL; }
-    if(p->waiter) { KmItem *item=p->waiter; p->waiter=NULL; km_item_continue(item); }
-    km_mode_close_all(p); km_server_reaped_cancel(p); km_timer_stop(&p->sync_timer); km_timer_stop(&p->bar.timer);
+    if(p->waiter) {
+        KmItem *item=p->waiter; p->waiter=NULL;
+        if(item->client && !item->client->session) item->client->exit_status=128+SIGHUP;
+        km_item_continue(item);
+    }
+    km_mode_close_all(p); km_server_reaped_cancel(p); km_timer_stop(&p->bar.timer);
     km_style_ranges_free(&p->border_ranges);
     /* Closing the PTY sends SIGHUP to its foreground programs. */
     km_stream_free(p->io); km_stream_free(p->pipe); km_vt_free(p->vt); km_screen_free(p->screen);
@@ -190,7 +222,10 @@ void km_pane_options(KmPane *p) {
     o->allow_title=km_options_number(p->options,"allow-set-title")!=0;
     o->allow_alternate=km_options_number(p->options,"alternate-screen")!=0;
     o->allow_passthrough=strcmp(km_options_choice(p->options,"allow-passthrough"),"off")!=0;
-    o->extended_keys=strcmp(km_options_choice(km_server.options,"extended-keys"),"off")!=0;
+    const char *extended=km_options_choice(km_server.options,"extended-keys");
+    o->extended_keys=!strcmp(extended,"off")?0:!strcmp(extended,"always")?2:1;
+    o->scroll_on_clear=km_options_number(p->options,"scroll-on-clear")!=0;
+    o->cursor_style=(uint8_t)km_options_number(p->options,"cursor-style");
     o->buffer_limit=(unsigned)km_options_number(km_server.options,"input-buffer-size");
     o->cell_width=p->window->cell_width; o->cell_height=p->window->cell_height;
     const KmOption *colours=km_options_get(p->options,"pane-colours"); int32_t table[256]; bool any=false;
@@ -222,11 +257,12 @@ void km_pane_place(KmPane *p, int x, int y, unsigned cols, unsigned rows, bool f
     if(!cols) cols=1;
     if(!rows) rows=1;
     if(cols==p->cols && rows==p->rows) return;
-    p->cols=cols; p->rows=rows;
+    unsigned old_cols=p->cols,old_rows=p->rows; p->cols=cols; p->rows=rows;
     /* Only the main screen wraps its lines again; a full-screen program redraws itself. */
     km_screen_resize(p->screen,cols,rows,p->screen->saved_grid==NULL);
     if(p->mode && p->mode->resize) p->mode->resize(p,cols,rows);
     tell_size(p);
+    km_notify_with("pane-resized",NULL,p->window,p,NULL,km_event_sizes(cols,rows,old_cols,old_rows));
 }
 KmEnviron *km_environ_for_programs(const KmSession *s) {
     KmEnviron *e=km_environ_new(); km_environ_copy(km_server.environ,e);
@@ -312,6 +348,14 @@ static bool start(KmPane *p, const KmSpawn *how, bool again, char **error) {
     km_server_reaped(pid,reaped,p);
     return true;
 }
+static void created(KmPane *p, const KmSpawn *how, KmSession *s, bool again) {
+    KmFormat *f=km_event_details(); KmBuf line={0};
+    for(size_t i=0;i<p->command.count;++i) { if(i) km_buf_add_string(&line," "); km_buf_add_string(&line,p->command.items[i]); }
+    km_format_add(f,"hook_pane_command","%s",km_buf_length(&line)?km_buf_string(&line):p->shell?p->shell:""); km_buf_free(&line);
+    if(p->start_path) km_format_add(f,"hook_pane_current_path","%s",p->start_path);
+    km_format_add(f,"hook_created_empty","%d",how->empty); km_format_add(f,"hook_created_respawn","%d",again);
+    km_notify_with("pane-created",s,p->window,p,NULL,f);
+}
 KmWinlink *km_spawn_window(const KmSpawn *how, char **error) {
     KmSession *s=how->session; int index=how->index; bool detached=how->detached; KmWinlink *replaced=NULL;
     if(index>=0 && (replaced=km_session_place(s,index)) && !how->kill) { *error=km_printf("index %d in use",index); return NULL; }
@@ -340,7 +384,7 @@ KmWinlink *km_spawn_window(const KmSpawn *how, char **error) {
     if(!place) return NULL;
     if(!s->current) { s->current=place; detached=false; }
     if(!detached) km_session_select(s,place);
-    km_notify("window-created",NULL,w,NULL,NULL); km_notify("window-linked",s,w,NULL,NULL);
+    created(p,how,s,false); km_notify("window-created",NULL,w,NULL,NULL); km_notify("window-linked",s,w,NULL,NULL);
     km_group_synchronise(s); km_session_redraw(s);
     return place;
 }
@@ -361,13 +405,13 @@ KmPane *km_spawn_pane(const KmSpawn *how, char **error) {
         if(zoomed) km_window_zoom(w,w->active);
         return NULL;
     }
-    KmPane *p=pane_new(w,1,1,(unsigned)km_options_number(how->session->options,"history-limit"));
+    KmPane *p=pane_new(w,w->cols,w->rows,(unsigned)km_options_number(how->session->options,"history-limit"));
     km_list_add(&w->panes,p); p->over_zoom=how->over_zoom; km_window_apply_layout(w); /* which puts it in order */
     if(!start(p,how,false,error)) { km_window_remove_pane(w,p); return NULL; }
     if(how->modal) { w->modal=NULL; km_window_select_pane(w,p); w->modal=p; }
     else if(!how->detached && !w->modal) km_window_select_pane(w,p);
     if(how->zoom || (zoomed && how->floating && how->over_zoom)) km_window_zoom(w,how->floating && w->last.count?w->last.items[0]:p);
-    km_window_redraw(w); km_notify("window-layout-changed",NULL,w,NULL,NULL);
+    created(p,how,how->session,false); km_window_redraw(w); km_notify("window-layout-changed",NULL,w,NULL,NULL);
     return p;
 }
 bool km_pane_respawn(KmPane *p, const KmSpawn *how, bool kill, char **error) {
@@ -379,7 +423,7 @@ bool km_pane_respawn(KmPane *p, const KmSpawn *how, bool kill, char **error) {
     km_mode_close_all(p); km_screen_reset(p->screen); km_grid_clear_history(p->screen->grid); km_vt_reset(p->vt,true);
     p->output_bytes=0; km_control_forget_output(p);
     if(!start(p,how,true,error)) return false;
-    km_pane_redraw(p); return true;
+    created(p,how,how->session,true); km_pane_redraw(p); return true;
 }
 
 /* Input. */

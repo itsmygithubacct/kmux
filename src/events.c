@@ -2,6 +2,7 @@
 #include "events.h"
 #include "options.h"
 #include "queue.h"
+#include <stdio.h>
 #include <string.h>
 
 struct KmWatcher { char *name; void (*tell)(void *, const KmScope *, const KmFormat *); void *data; bool dead; uint64_t number; };
@@ -41,6 +42,22 @@ void km_event_describe(KmFormat *values, const KmSession *session, const KmWindo
     if(window) { km_format_add(values,"hook_window","@%u",window->id); km_format_add(values,"hook_window_name","%s",window->name); }
     if(index>=0) km_format_add(values,"hook_window_index","%d",index);
     if(pane) km_format_add(values,"hook_pane","%%%u",pane->id);
+}
+KmFormat *km_event_details(void) { return km_format_new(NULL); }
+static void detail(KmFormat *f, const char *name, const char *end, const char *value) {
+    char *full=km_printf("hook_%s%s",name,end); km_format_add(f,full,"%s",value); km_free(full);
+}
+static void numbered(KmFormat *f, const char *name, char kind, uint32_t id) {
+    char value[16]; snprintf(value,sizeof(value),"%c%u",kind,id); detail(f,name,"",value);
+}
+void km_event_session(KmFormat *f, const char *name, const KmSession *s) { if(s) { numbered(f,name,'$',s->id); detail(f,name,"_name",s->name); } }
+void km_event_window(KmFormat *f, const char *name, const KmWindow *w) { if(w) { numbered(f,name,'@',w->id); detail(f,name,"_name",w->name); } }
+void km_event_pane(KmFormat *f, const char *name, const KmPane *p) { if(p) numbered(f,name,'%',p->id); }
+KmFormat *km_event_sizes(unsigned cols, unsigned rows, unsigned old_cols, unsigned old_rows) {
+    KmFormat *f=km_event_details();
+    km_format_add(f,"hook_width","%u",cols); km_format_add(f,"hook_height","%u",rows);
+    km_format_add(f,"hook_old_width","%u",old_cols); km_format_add(f,"hook_old_height","%u",old_rows);
+    return f;
 }
 bool km_event_valid(const char *name) {
     const KmOptionEntry *entry=*name=='@'?NULL:km_option_find(name);

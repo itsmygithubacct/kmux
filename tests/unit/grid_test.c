@@ -57,7 +57,7 @@ static void test_cells(void) {
     km_grid_free(g);
 }
 static void test_scrolling(void) {
-    KmGrid *g=km_grid_new(10,4,20); char text[8];
+    KmGrid *g=km_grid_new(10,4,20); char text[12];
     for(int i=0;i<4;++i) { snprintf(text,sizeof(text),"%d",i); put(g,0,(unsigned)i,text); }
     km_grid_scroll_region(g,1,2,8,true); CHECK_TEXT(all(g),"1/|0/2//3/");
     km_grid_scroll_region(g,0,3,8,true); CHECK_TEXT(all(g),"1/0/|2//3//");

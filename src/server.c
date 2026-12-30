@@ -7,6 +7,7 @@
 #include "model.h"
 #include "queue.h"
 #include "utf8.h"
+#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <paths.h>
@@ -88,7 +89,7 @@ KmScope km_scope(KmClient *c, KmSession *s, KmWinlink *l, KmPane *p) {
     if(!l && p && s) l=km_window_place_in(p->window,s);
     if(!l && s) l=s->current;
     if(!p && l) p=l->window->active;
-    return (KmScope){c,s,l,p};
+    return (KmScope){.client=c,.session=s,.winlink=l,.pane=p};
 }
 void km_server_add_message(const char *format, ...) {
     va_list ap; va_start(ap,format); char *text=km_vprintf(format,ap); va_end(ap);
@@ -100,15 +101,40 @@ void km_server_add_message(const char *format, ...) {
     memmove(m->items,m->items+extra,(limit+1)*sizeof(*m->items)); m->count=limit;
 }
 
+/* The codepoint-widths option: "U+1F600=2", "U+3B1-U+3B3=2" or "x=1". What makes no sense is skipped, as in tmux. */
+static bool read_codepoint(const char **text, uint32_t *out) {
+    if(strncmp(*text,"U+",2) || !isxdigit((unsigned char)(*text)[2])) return false;
+    char *end; errno=0; unsigned long long n=strtoull(*text+2,&end,16); if(errno || !n || n>INT32_MAX) return false;
+    *text=end; *out=(uint32_t)n; return true;
+}
+static void read_widths(void) {
+    const KmOption *o=km_options_get(km_server.options,"codepoint-widths"); km_utf8_set_width(0,0,-1);
+    for(const char *key=o?km_option_next(o,NULL):NULL;key;key=km_option_next(o,key)) {
+        const char *text=km_option_item(o,key),*equals=strchr(text,'='); uint32_t first,last; int64_t width;
+        if(!equals || !km_number(equals+1,0,2,&width,NULL)) continue;
+        if(!strncmp(text,"U+",2)) {
+            if(!read_codepoint(&text,&first)) continue;
+            last=first; if(*text=='-') { ++text; if(!read_codepoint(&text,&last)) continue; }
+            if(text!=equals || last<first) continue;
+        } else {
+            size_t n=(size_t)(equals-text); int used=km_utf8_decode(text,n,&first); if(used<=0 || (size_t)used!=n) continue;
+            last=first;
+        }
+        km_utf8_set_width(first,last,(int)width);
+    }
+}
+
 /* Options that change more than what a format or a command reads. */
 void km_server_option_changed(KmOptions *options, const char *name) {
     static const struct { const char *start; unsigned what; } effects[]={
         {"status",1},{"window-size",1},{"aggressive-resize",1},{"default-size",1},{"pane-border",2},{"pane-scrollbars",2},
-        {"pane-colours",4},{"allow-",4},{"alternate-screen",4},{"extended-keys",4},{"input-buffer-size",4},
-        {"terminal-",8},{"user-keys",8},{"monitor-silence",16},{"automatic-rename",32}};
+        {"pane-colours",4},{"allow-",4},{"alternate-screen",4},{"extended-keys",4},{"scroll-on-clear",4},{"cursor-style",4},{"input-buffer-size",4},
+        {"terminal-",8},{"default-terminal",8},{"escape-time",8},{"assume-paste-time",8},{"clear-on-attach",8},{"user-keys",8},{"monitor-silence",16},{"automatic-rename",32}};
     unsigned what=0; (void)options;
     for(size_t i=0;i<KM_COUNT(effects);++i) if(!strncmp(name,effects[i].start,strlen(effects[i].start))) what|=effects[i].what;
     if(!strcmp(name,"buffer-limit")) km_buffers_set_limit((unsigned)km_options_number(km_server.options,name));
+    if(!strcmp(name,"codepoint-widths")) read_widths();
+    if(!strcmp(name,"variation-selector-always-wide")) km_utf8_set_selector_wide(km_options_number(km_server.options,name)!=0);
     if(!strcmp(name,"key-table")) for(size_t i=0;i<km_server.clients.count;++i) km_client_set_table(km_server.clients.items[i],NULL);
     for(size_t i=0;i<km_server.windows.count;++i) {
         KmWindow *w=km_server.windows.items[i];

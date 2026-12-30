@@ -207,6 +207,90 @@ bool km_flag_number(KmItem *item, const KmArgs *args, char flag, const char *nam
     return false;
 }
 
+bool km_flag_size(KmItem *item, char flag, int64_t low, int64_t high, int64_t full, int64_t *out, char **error) {
+    char *text=km_expand_target(item,km_args_get(item->command->args,flag)); bool good=km_size_parse(text,low,high,full,out,error);
+    km_free(text);
+    return good;
+}
+
+/* ---- Programs and places */
+void km_spawn_arguments(KmItem *item, KmSpawn *how) {
+    const KmArgs *args=item->command->args; unsigned count=km_args_count(args);
+    const char **words=km_alloc((count+1)*sizeof(*words));
+    for(unsigned i=0;i<count;++i) words[i]=km_args_string(args,i);
+    how->command=words; how->command_count=count; how->environ=km_environ_argument(args); how->cwd=km_folder_argument(item);
+    how->asked=item->client; how->client=item->target_client;
+}
+void km_spawn_arguments_free(KmSpawn *how) {
+    km_free((void *)(uintptr_t)how->command); km_free((void *)(uintptr_t)how->cwd); km_environ_free((KmEnviron *)(uintptr_t)how->environ);
+}
+bool km_empty_argument(KmItem *item, bool *empty) {
+    const KmArgs *args=item->command->args; unsigned count=km_args_count(args); bool blank=count==1 && !*km_args_string(args,0);
+    *empty=*empty || blank;
+    if(!*empty || !count || blank) return true;
+    km_item_error(item,"command cannot be given for empty pane");
+    return false;
+}
+void km_print_place(KmItem *item, const char *fallback, const KmScope *scope) {
+    const KmArgs *args=item->command->args; const char *format=km_args_get(args,'F');
+    if(!km_args_has(args,'P')) return;
+    char *text=km_expand(item,format?format:fallback,scope); km_item_print(item,"%s",text); km_free(text);
+}
+int km_make_room(KmWinlink *beside, bool before) {
+    if(!beside || beside->index==INT_MAX) return -1;
+    KmSession *session=beside->session; int index=beside->index+(before?0:1),last=index;
+    while(last<INT_MAX && km_session_place(session,last)) ++last;
+    if(last==INT_MAX) return -1;
+    for(;last>index;--last) ++km_session_place(session,last-1)->index;
+    return index;
+}
+KmWinlink *km_link_window(KmItem *item, KmWinlink *from, KmSession *to, int index, bool kill, bool select) {
+    if(from->session!=to && from->session->group && from->session->group==to->group) { km_item_error(item,"sessions are grouped"); return NULL; }
+    KmWinlink *old=index<0?NULL:km_session_place(to,index); char *error=NULL;
+    if(old && old->window==from->window) { km_item_error(item,"same index: %d",index); return NULL; }
+    /* The session must not become empty for a moment, so the old window goes after the new one is there. */
+    if(old && kill) old->index=-1;
+    KmWinlink *place=km_session_link(to,from->window,index,&error);
+    if(!place) { km_item_error(item,"%s",error); km_free(error); return NULL; }
+    if(old) {
+        if(to->current==old) { to->current=NULL; select=true; }
+        km_list_remove(&to->last,old); km_session_unlink(to,old);
+    }
+    km_notify("window-linked",to,place->window,NULL,NULL); km_group_synchronise(to);
+    if(km_server.marked_place==from) km_server.marked_place=place;
+    if(select) km_session_select(to,place);
+    km_session_redraw(to);
+    return place;
+}
+void km_unlink_window(KmSession *session, KmWinlink *place) {
+    KmGroup *group=session->group;
+    if(!group || session->places.count>1) { km_session_unlink(session,place); return; }
+    KmList sessions={0};
+    for(size_t i=0;i<group->sessions.count;++i) km_list_add(&sessions,km_session_ref(group->sessions.items[i]));
+    for(size_t i=0;i<sessions.count;++i) { km_session_end(sessions.items[i]); km_session_unref(sessions.items[i]); }
+    km_list_free(&sessions);
+}
+bool km_borderless(const KmOptions *options) { return !strcmp(km_options_choice(options,"pane-border-lines"),"none"); }
+bool km_split_size(KmItem *item, const KmPane *beside, KmSplit split, bool full, int *size, char **error) {
+    const KmArgs *args=item->command->args; const KmWindow *w=beside->window; int64_t out=-1; char *reason=NULL; bool good=true; *size=-1;
+    if(beside->floating) { *error=km_strdup("can't split a floating pane"); return false; }
+    unsigned now=split==KM_SPLIT_TOPBOTTOM?(full?w->rows:beside->rows):(full?w->cols:beside->cols);
+    if(km_args_has(args,'l')) good=km_flag_size(item,'l',0,INT_MAX,now,&out,&reason);
+    else if(km_args_has(args,'p')) {
+        char *text=km_expand_target(item,km_args_get(args,'p')); const char *why=NULL;
+        good=km_number(text,0,100,&out,&why); km_free(text);
+        if(good) out=now*out/100; else reason=km_strdup(why);
+    }
+    if(!good) { *error=km_printf("invalid tiled geometry %s",reason); km_free(reason); return false; }
+    *size=(int)out;
+    return true;
+}
+void km_mouse_in_window(const KmMouse *mouse, bool last, int *x, int *y) {
+    *x=(int)(last?mouse->last_x:mouse->x)+(int)mouse->offset_x; *y=(int)(last?mouse->last_y:mouse->y)+(int)mouse->offset_y;
+    if(mouse->status_at==0 && *y>=(int)mouse->status_lines) *y-=(int)mouse->status_lines;
+    else if(mouse->status_at>0 && *y>=mouse->status_at) *y=mouse->status_at-1;
+}
+
 /* ---- Start */
 static void buffer_changed(const char *event, const char *name) {
     KmScope scope={0}; KmFormat *values=km_format_new(&scope);
