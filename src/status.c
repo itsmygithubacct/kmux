@@ -2,18 +2,19 @@
 #define _GNU_SOURCE
 #include "model.h"
 #include "queue.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 unsigned km_client_status_lines(const KmClient *c) {
     if(c->flags&KM_CLIENT_CONTROL) return 0;
-    const char *lines=km_option_choice(c->session?c->session->options:km_server.session_options,"status");
+    const char *lines=km_options_choice(c->session?c->session->options:km_server.session_options,"status");
     unsigned n=!strcmp(lines,"off")?0:!strcmp(lines,"on")?1:(unsigned)atoi(lines);
     return c->rows>n?n:0; /* the window comes first */
 }
 int km_status_row(const KmClient *c) {
     unsigned n=km_client_status_lines(c); if(!n) return -1;
-    return !strcmp(km_option_choice(c->session->options,"status-position"),"top")?0:(int)(c->rows-n);
+    return !strcmp(km_options_choice(c->session->options,"status-position"),"top")?0:(int)(c->rows-n);
 }
 static void tick(void *data) {
     KmClient *c=data; if(!c->session) return;
@@ -35,7 +36,8 @@ void km_status_update(KmClient *c) {
     if(!km_colour_is_default(bg)) base.bg=bg;
     const KmOption *o=km_options_get(options,"status-format");
     for(unsigned i=0;i<lines;++i) {
-        const char *format=o?km_option_item(o,(int)i):NULL;
+        char key[12]; snprintf(key,sizeof(key),"%u",i);
+        const char *format=o?km_option_item(o,key):NULL;
         char *text=format?km_format_expand_time(f,format):km_strdup("");
         KmScreen *s=c->status[i]; bool same=s && s->cols==c->cols && c->status_text[i] && !strcmp(c->status_text[i],text) &&
             !memcmp(&c->status_base,&base,sizeof(base));
@@ -80,7 +82,7 @@ KmScreen *km_status_message(KmClient *c, unsigned *row) {
     km_styled_draw(s,&base,c->cols,text,NULL,false); km_free(text);
     unsigned lines=km_client_status_lines(c),line=(unsigned)km_options_number(c->session->options,"message-line");
     int first=km_status_row(c);
-    if(first<0) *row=!strcmp(km_option_choice(c->session->options,"status-position"),"top")?0:c->rows-1;
+    if(first<0) *row=!strcmp(km_options_choice(c->session->options,"status-position"),"top")?0:c->rows-1;
     else *row=(unsigned)first+(line<lines?line:lines-1);
     return s;
 }

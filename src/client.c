@@ -66,8 +66,8 @@ static void on_colours(void *data, int32_t fg, int32_t bg) {
     km_client_redraw(c);
 }
 static void on_theme(void *data, bool dark) {
-    KmClient *c=data; if(c->dark==(int)dark) return;
-    c->dark=dark; km_client_redraw(c);
+    KmClient *c=data; int theme=dark?KM_THEME_DARK:KM_THEME_LIGHT; if((int)c->theme==theme) return;
+    c->theme=dark?KM_THEME_DARK:KM_THEME_LIGHT; km_client_redraw(c);
     km_notify(dark?"client-dark-theme":"client-light-theme",c->session,NULL,NULL,c);
 }
 static void on_clipboard(void *data, char target, const void *bytes, size_t n) { km_client_clipboard(data,target,bytes,n); }
@@ -90,7 +90,7 @@ void km_client_flush(KmClient *c) {
 /* "xterm*:RGB:setab=...": what the user says about terminals whose name matches. */
 static void each_terminal_option(KmClient *c, const char *option, bool features) {
     const KmOption *o=km_options_get(km_server.options,option);
-    for(int i=o?km_option_next(o,-1):-1;i>=0;i=km_option_next(o,i)) {
+    for(const char *i=o?km_option_next(o,NULL):NULL;i;i=km_option_next(o,i)) {
         KmBuf word={0}; bool first=true,matches=true;
         for(const char *p=km_option_item(o,i);matches;++p) {
             if(*p && !(*p==':' && p[1]!=':')) { if(*p==':') ++p; km_buf_add_byte(&word,(uint8_t)*p); continue; }
@@ -109,8 +109,9 @@ void km_client_terminal_options(KmClient *c) {
     each_terminal_option(c,"terminal-features",true); each_terminal_option(c,"terminal-overrides",false);
     const KmOption *keys=km_options_get(km_server.options,"user-keys");
     for(unsigned i=0;i<KM_USER_KEYS;++i) if(c->user_keys&(1ull<<(i%64)) || !i) km_tty_user_key(c->tty,i,NULL);
-    for(int i=keys?km_option_next(keys,-1):-1;i>=0;i=km_option_next(keys,i)) {
-        c->user_keys|=1ull<<(i%64); km_tty_user_key(c->tty,(unsigned)i,km_option_item(keys,i));
+    for(const char *key=keys?km_option_next(keys,NULL):NULL;key;key=km_option_next(keys,key)) {
+        int64_t i; if(!km_number(key,0,KM_USER_KEYS,&i,NULL)) continue;
+        c->user_keys|=1ull<<(i%64); km_tty_user_key(c->tty,(unsigned)i,km_option_item(keys,key));
     }
 }
 static void terminal_start(KmClient *c) {
@@ -345,7 +346,7 @@ KmClient *km_client_new(int fd) {
     KmClient *c=km_alloc(sizeof(*c));
     c->id=next_client++; c->references=1; c->in_fd=c->out_fd=-1; c->user=km_socket_user(fd);
     c->created=c->activity_time=km_time(); c->activity_point=km_activity_next(); c->environ=km_environ_new();
-    c->queue=km_queue_new(c); c->fg=c->bg=KM_COLOUR_NONE; c->dark=-1; c->last_key=KM_KEY_NONE; c->cols=80; c->rows=24;
+    c->queue=km_queue_new(c); c->fg=c->bg=KM_COLOUR_NONE; c->last_key=KM_KEY_NONE; c->cols=80; c->rows=24;
     c->peer=km_peer_new(fd,received,c); km_list_add(&km_server.clients,c);
     return c;
 }

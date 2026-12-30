@@ -7,7 +7,6 @@
 #include <string.h>
 #include <termios.h>
 
-static uint32_t next_session;
 static int by_name(const KmSession *a, const char *name) { return strcmp(a->name,name); }
 static void insert_by_name(KmSession *s) {
     size_t at=0;
@@ -46,9 +45,9 @@ KmSession *km_session_new(const char *name, const char *cwd, KmEnviron *environ,
     KmSession *s=km_alloc(sizeof(*s));
     s->references=1; s->cwd=km_strdup(cwd); s->environ=environ;
     s->options=km_options_new(km_server.session_options);
-    if(name) { s->name=km_strdup(name); s->id=next_session++; }
+    if(name) { s->name=km_strdup(name); s->id=km_server.next_session++; }
     else do {
-        s->id=next_session++; km_free(s->name);
+        s->id=km_server.next_session++; km_free(s->name);
         s->name=group?km_printf("%s-%u",group->name,s->id):km_printf("%u",s->id);
     } while(km_session_find(s->name));
     s->created=km_time(); insert_by_name(s); km_session_touch(s);
@@ -142,7 +141,7 @@ bool km_session_unlink(KmSession *s, KmWinlink *l) {
 /* The last window is gone: where its clients go is up to detach-on-destroy. */
 void km_session_end(KmSession *s) {
     if(s->destroyed) return;
-    const char *choice=km_option_choice(s->options,"detach-on-destroy");
+    const char *choice=km_options_choice(s->options,"detach-on-destroy");
     KmSession *next=NULL; bool off=!strcmp(choice,"off"),loose=!strcmp(choice,"no-detached");
     size_t at=km_list_index(&km_server.sessions,s),n=km_server.sessions.count;
     if(off || loose) {

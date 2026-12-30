@@ -34,7 +34,7 @@ KmWindow *km_window_new(unsigned cols, unsigned rows) {
     w->id=next_window++; w->references=1; w->name=km_strdup("");
     w->options=km_options_new(km_server.window_options);
     w->cols=cols; w->rows=rows; w->manual_cols=cols; w->manual_rows=rows; w->layout_index=-1;
-    w->created=w->activity_time=km_time(); km_list_add(&km_server.windows,w);
+    w->created=w->activity_time=km_time(); w->activity_point=km_activity_next(); km_list_add(&km_server.windows,w);
     return w;
 }
 KmWindow *km_window_ref(KmWindow *w) { ++w->references; return w; }
@@ -92,7 +92,7 @@ void km_window_check_name(KmWindow *w) {
 
 /* Panes and places. */
 KmBorderStatus km_window_border_status(const KmWindow *w) {
-    const char *at=km_option_choice(w->options,"pane-border-status");
+    const char *at=km_options_choice(w->options,"pane-border-status");
     return !strcmp(at,"top")?KM_BORDER_STATUS_TOP:!strcmp(at,"bottom")?KM_BORDER_STATUS_BOTTOM:KM_BORDER_STATUS_OFF;
 }
 static KmPane *pane_in(const KmWindow *w, uint32_t id) {
@@ -240,7 +240,7 @@ static const struct { unsigned alert; const char *monitor,*action,*visual,*hook,
     {KM_ALERT_SILENCE,"monitor-silence","silence-action","visual-silence","alert-silence","Silence"},
 };
 static void tell_clients(KmWinlink *l, const char *text, const char *option) {
-    const char *visual=km_option_choice(l->session->options,option);
+    const char *visual=km_options_choice(l->session->options,option);
     for(size_t i=0;i<km_server.clients.count;++i) {
         KmClient *c=km_server.clients.items[i];
         if(c->session!=l->session || c->flags&KM_CLIENT_CONTROL) continue;
@@ -262,7 +262,7 @@ static void pass_on_alerts(void *unused) {
                 KmWinlink *l=w->places.items[j]; KmSession *s=l->session;
                 if(alert_kinds[k].alert!=KM_ALERT_BELL && l->alerts&alert_kinds[k].alert) continue;
                 if(s->current!=l || !s->attached) { l->alerts|=alert_kinds[k].alert; km_window_redraw_status(w); }
-                const char *when=km_option_choice(s->options,alert_kinds[k].action);
+                const char *when=km_options_choice(s->options,alert_kinds[k].action);
                 if(!strcmp(when,"none") || (!strcmp(when,"current") && l!=s->current) || (!strcmp(when,"other") && l==s->current)) continue;
                 km_notify(alert_kinds[k].hook,s,w,NULL,NULL);
                 if(km_list_index(&told,s)==told.count) { km_list_add(&told,s); tell_clients(l,alert_kinds[k].text,alert_kinds[k].visual); }
@@ -279,7 +279,7 @@ void km_window_watch_silence(KmWindow *w) {
     if(seconds) km_timer_start(&w->silence_timer,(uint64_t)seconds*1000,silent,w);
 }
 void km_window_alert(KmWindow *w, unsigned alert) {
-    if(alert==KM_ALERT_ACTIVITY) w->activity_time=km_time();
+    if(alert==KM_ALERT_ACTIVITY) { w->activity_time=km_time(); w->activity_point=km_activity_next(); }
     km_window_watch_silence(w);
     bool wanted=false;
     for(size_t k=0;k<KM_COUNT(alert_kinds);++k)
@@ -332,7 +332,7 @@ static bool wanted_size(const char *type, bool only_current, const KmClient *add
     return any && *cols && *rows;
 }
 void km_window_default_size(KmClient *c, KmSession *s, unsigned *cols, unsigned *rows, unsigned *cell_w, unsigned *cell_h) {
-    const char *type=km_option_choice(km_server.window_options,"window-size");
+    const char *type=km_options_choice(km_server.window_options,"window-size");
     *cell_w=*cell_h=0;
     if(!strcmp(type,"latest") && c && !ignored(c)) {
         *cols=c->cols; *rows=km_client_view_rows(c); *cell_w=c->cell_width; *cell_h=c->cell_height;
@@ -354,7 +354,7 @@ void km_windows_fit(void) {
     for(size_t i=0;i<km_server.windows.count;++i) {
         KmWindow *w=km_server.windows.items[i]; unsigned cols=0,rows=0,cell_w=0,cell_h=0;
         if(!w->active || !w->places.count) continue;
-        if(!wanted_size(km_option_choice(w->options,"window-size"),km_options_number(w->options,"aggressive-resize")!=0,
+        if(!wanted_size(km_options_choice(w->options,"window-size"),km_options_number(w->options,"aggressive-resize")!=0,
                         NULL,NULL,w,&cols,&rows,&cell_w,&cell_h)) continue;
         if(cell_w) { w->cell_width=cell_w; w->cell_height=cell_h; }
         if(cols!=w->cols || rows!=w->rows) km_window_resize(w,cols,rows);

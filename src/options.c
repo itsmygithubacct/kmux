@@ -501,3 +501,8 @@ void km_option_set_data(KmOption *o, void *data, void (*release)(void *)) {
 void km_option_fired(KmOption *o) { ++o->fired; o->fired_time=km_time(); }
 unsigned km_option_fire_count(const KmOption *o) { return o->fired; }
 int64_t km_option_fire_time(const KmOption *o) { return o->fired_time; }
+const char *km_options_choice(const KmOptions *o, const char *name) {
+    const KmOption *option=km_options_get(o,name); const KmOptionEntry *entry=option?km_option_entry(option):NULL;
+    if(!entry || entry->type!=KM_OPTION_CHOICE) km_fatal("option %s is not a choice",name);
+    return entry->choices[km_options_number(o,name)];
+}

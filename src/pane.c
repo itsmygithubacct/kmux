@@ -78,7 +78,7 @@ static void on_clipboard(void *data, const char *targets, const void *bytes, siz
     km_pane_clipboard(data,targets,bytes,n);
 }
 static void on_passthrough(void *data, const void *bytes, size_t n) {
-    KmPane *p=data; bool all=!strcmp(km_option_choice(p->options,"allow-passthrough"),"all");
+    KmPane *p=data; bool all=!strcmp(km_options_choice(p->options,"allow-passthrough"),"all");
     for(size_t i=0;i<km_server.clients.count;++i) {
         KmClient *c=km_server.clients.items[i];
         if(!c->tty || !c->session) continue;
@@ -139,7 +139,7 @@ static void draw_ended(KmPane *p) {
 void km_pane_close(KmPane *p) {
     km_stream_free(p->io); p->io=NULL;
     km_stream_free(p->pipe); p->pipe=NULL;
-    const char *keep=km_option_choice(p->options,"remain-on-exit");
+    const char *keep=km_options_choice(p->options,"remain-on-exit");
     bool failed=!WIFEXITED(p->exit_status) || WEXITSTATUS(p->exit_status);
     if(strcmp(keep,"off") && (failed || !strstr(keep,"failed"))) {
         if(!p->reaped) { p->closed=true; return; } /* the exit status comes soon */
@@ -169,14 +169,15 @@ void km_pane_options(KmPane *p) {
     o->allow_rename=km_options_number(p->options,"allow-rename")!=0;
     o->allow_title=km_options_number(p->options,"allow-set-title")!=0;
     o->allow_alternate=km_options_number(p->options,"alternate-screen")!=0;
-    o->allow_passthrough=strcmp(km_option_choice(p->options,"allow-passthrough"),"off")!=0;
-    o->extended_keys=strcmp(km_option_choice(km_server.options,"extended-keys"),"off")!=0;
+    o->allow_passthrough=strcmp(km_options_choice(p->options,"allow-passthrough"),"off")!=0;
+    o->extended_keys=strcmp(km_options_choice(km_server.options,"extended-keys"),"off")!=0;
     o->buffer_limit=(unsigned)km_options_number(km_server.options,"input-buffer-size");
     o->cell_width=p->window->cell_width; o->cell_height=p->window->cell_height;
     const KmOption *colours=km_options_get(p->options,"pane-colours"); int32_t table[256]; bool any=false;
     for(size_t i=0;i<KM_COUNT(table);++i) table[i]=KM_COLOUR_NONE;
-    for(int i=colours?km_option_next(colours,-1):-1;i>=0;i=km_option_next(colours,i))
-        if(i<256) { table[i]=km_colour_parse(km_option_item(colours,i)); any=true; }
+    for(const char *key=colours?km_option_next(colours,NULL):NULL;key;key=km_option_next(colours,key)) {
+        int64_t i; if(km_number(key,0,255,&i,NULL)) { table[i]=(int32_t)km_option_item_number(colours,key,KM_COLOUR_NONE); any=true; }
+    }
     km_palette_set_defaults(&p->palette,any?table:NULL);
     p->style_changed=true;
 }
@@ -356,8 +357,8 @@ bool km_pane_respawn(KmPane *p, const KmSpawn *how, bool kill, char **error) {
 }
 
 /* Input. */
-static void send_key(KmPane *p, KmKey key, const KmMouse *m) {
-    KmBuf out={0}; const KmScreen *s=p->screen;
+static bool send_key(KmPane *p, KmKey key, const KmMouse *m) {
+    KmBuf out={0}; bool known=true; const KmScreen *s=p->screen;
     if(km_key_is_mouse(key)) {
         if(m && m->valid) {
             int x=(int)m->x+(int)m->offset_x-p->x,y=(int)m->y+(int)m->offset_y-p->y;
@@ -365,28 +366,29 @@ static void send_key(KmPane *p, KmKey key, const KmMouse *m) {
             if(x>=0 && y>=0 && x<(int)p->cols && y<(int)p->rows) km_mouse_encode(&out,m,(unsigned)x,(unsigned)y,s->mode);
         }
     } else {
-        KmKeyTarget to={.mode=s->mode,.extended_format=strcmp(km_option_choice(km_server.options,"extended-keys-format"),"csi-u")?1:2,
+        KmKeyTarget to={.mode=s->mode,.extended_format=strcmp(km_options_choice(km_server.options,"extended-keys-format"),"csi-u")?1:2,
                         .backspace=(KmKey)km_options_number(km_server.options,"backspace")};
-        km_key_encode(&out,key,&to);
+        known=km_key_encode(&out,key,&to);
     }
     if(km_buf_length(&out)) km_stream_write(p->io,km_buf_data(&out),km_buf_length(&out));
-    km_buf_free(&out);
+    km_buf_free(&out); return known;
 }
 static bool takes_input(const KmPane *p) { return p->io && !p->input_off; }
 static bool copies_input(const KmPane *from, const KmPane *to) {
     return to!=from && !to->mode && takes_input(to) && km_options_number(to->options,"synchronize-panes") &&
            (!to->window->unzoomed || km_window_zoomed_pane(to->window)==to);
 }
-void km_pane_key(KmPane *p, KmClient *c, KmKey key, const KmMouse *m) {
+bool km_pane_key(KmPane *p, KmClient *c, KmKey key, const KmMouse *m) {
     if(p->mode) {
-        if(km_key_is_mouse(key) && (key&KM_KEY_CODE)>=KM_KEY_MOUSE_BASE && ((key&KM_KEY_CODE)-KM_KEY_MOUSE_BASE)>>12==KM_MOUSE_MOVE) return;
+        if(km_key_is_mouse(key) && (key&KM_KEY_CODE)>=KM_KEY_MOUSE_BASE && ((key&KM_KEY_CODE)-KM_KEY_MOUSE_BASE)>>12==KM_MOUSE_MOVE) return true;
         if(p->mode->key && c) p->mode->key(p,c,key&~KM_KEY_FLAGS,m);
-        return;
+        return true;
     }
-    if(!takes_input(p)) return;
-    send_key(p,key,m);
-    if(km_key_is_mouse(key) || !km_options_number(p->options,"synchronize-panes")) return;
+    if(!takes_input(p)) return true;
+    if(!send_key(p,key,m)) return false;
+    if(km_key_is_mouse(key) || !km_options_number(p->options,"synchronize-panes")) return true;
     for(size_t i=0;i<p->window->panes.count;++i) { KmPane *o=p->window->panes.items[i]; if(copies_input(p,o)) send_key(o,key,NULL); }
+    return true;
 }
 void km_pane_write(KmPane *p, const void *bytes, size_t n) {
     if(p->mode || !takes_input(p)) return;

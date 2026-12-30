@@ -26,7 +26,7 @@ static void assign(void *data, const char *name, const char *value, bool hidden)
 }
 static char *alias(void *data, const char *name) {
     (void)data; const KmOption *o=km_options_get(km_server.options,"command-alias"); size_t n=strlen(name);
-    for(int i=o?km_option_next(o,-1):-1;i>=0;i=km_option_next(o,i)) {
+    for(const char *i=o?km_option_next(o,NULL):NULL;i;i=km_option_next(o,i)) {
         const char *text=km_option_item(o,i);
         if(!strncmp(text,name,n) && text[n]=='=') return km_strdup(text+n+1);
     }

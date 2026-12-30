@@ -1,0 +1,126 @@
+/* SPDX-License-Identifier: MIT */
+#ifndef KMUX_CMD_H
+#define KMUX_CMD_H
+#include "queue.h"
+#include "sort.h"
+
+/* What the files that run commands share. The commands themselves are at the end. */
+
+/* ---- Formats */
+char *km_expand(KmItem *, const char *text, const KmScope *);
+char *km_expand_target(KmItem *, const char *text); /* with the item's target and target client */
+KmScope km_target_scope(const KmItem *);            /* the same two as a scope */
+bool km_filter(KmFormat *, const char *filter);     /* true if filter is NULL */
+/* -O and -r. Reports a bad order. */
+bool km_sort_args(KmItem *, const KmArgs *, KmSort *);
+/* Prints one line for each: expands text with every scope that passes the filter. */
+typedef struct { KmItem *item; const char *text,*filter; size_t line; } KmListing;
+KmFormat *km_listing_format(KmListing *, const KmScope *); /* with the variable "line" */
+void km_listing_print(KmListing *, KmFormat *);            /* frees the format */
+
+/* ---- Names, folders, programs */
+char *km_clean_name(const char *, bool untrusted); /* NULL if it is not UTF-8. untrusted: no #( in it */
+const char *km_home(void);                         /* never NULL */
+const char *km_working_folder(const KmClient *, const KmSession *); /* for new programs and files */
+const char *km_shell_for(const KmSession *);       /* default-shell, or /bin/sh if that is no good */
+char *km_words_text(const KmStrings *);            /* one line, quoted where needed */
+/* ignore-size, read-only and so on, with ! to clear. */
+void km_client_set_flags(KmClient *, const char *text);
+char *km_client_flags_text(const KmClient *);
+bool km_client_attached(const KmClient *);         /* has a session and is not going away */
+
+/* ---- Commands made from text or arguments */
+/* Where text is parsed: whose formats and which target %if sees. */
+typedef struct { KmItem *item; KmClient *client; KmScope scope; } KmParseContext;
+KmParseInput km_parse_input(KmParseContext *);     /* must live as long as the input */
+KmCommandList *km_text_commands(const char *text, KmParseContext *, char **error); /* one line of text */
+/* An argument that is a command, kept to run later. */
+typedef struct KmDeferred KmDeferred;
+KmDeferred *km_deferred_new(KmCommand *, KmItem *, unsigned index, const char *fallback, bool wait, bool expand);
+KmCommandList *km_deferred_commands(KmDeferred *, char *const *with, unsigned count, char **error);
+void km_deferred_free(KmDeferred *);
+/* The same at once. NULL if it is wrong, which is reported. */
+KmCommandList *km_argument_commands(KmCommand *, KmItem *, unsigned index, bool expand);
+
+/* ---- Numbers in flags, with the error reported as "NAME: invalid" and so on */
+bool km_flag_number(KmItem *, const KmArgs *, char flag, const char *name, int64_t low, int64_t high, int64_t *);
+
+KmResult km_cmd_attach_session(KmCommand *, KmItem *);
+KmResult km_cmd_bind_key(KmCommand *, KmItem *);
+KmResult km_cmd_break_pane(KmCommand *, KmItem *);
+KmResult km_cmd_capture_pane(KmCommand *, KmItem *);
+KmResult km_cmd_clear_history(KmCommand *, KmItem *);
+KmResult km_cmd_delete_buffer(KmCommand *, KmItem *);
+KmResult km_cmd_detach_client(KmCommand *, KmItem *);
+KmResult km_cmd_display_message(KmCommand *, KmItem *);
+KmResult km_cmd_find_window(KmCommand *, KmItem *);
+KmResult km_cmd_has_session(KmCommand *, KmItem *);
+KmResult km_cmd_if_shell(KmCommand *, KmItem *);
+KmResult km_cmd_join_pane(KmCommand *, KmItem *);
+KmResult km_cmd_kill_pane(KmCommand *, KmItem *);
+KmResult km_cmd_kill_server(KmCommand *, KmItem *);
+KmResult km_cmd_kill_session(KmCommand *, KmItem *);
+KmResult km_cmd_kill_window(KmCommand *, KmItem *);
+KmResult km_cmd_last_pane(KmCommand *, KmItem *);
+KmResult km_cmd_last_window(KmCommand *, KmItem *);
+KmResult km_cmd_link_window(KmCommand *, KmItem *);
+KmResult km_cmd_list_buffers(KmCommand *, KmItem *);
+KmResult km_cmd_list_clients(KmCommand *, KmItem *);
+KmResult km_cmd_list_commands(KmCommand *, KmItem *);
+KmResult km_cmd_list_keys(KmCommand *, KmItem *);
+KmResult km_cmd_list_panes(KmCommand *, KmItem *);
+KmResult km_cmd_list_sessions(KmCommand *, KmItem *);
+KmResult km_cmd_list_windows(KmCommand *, KmItem *);
+KmResult km_cmd_load_buffer(KmCommand *, KmItem *);
+KmResult km_cmd_lock_client(KmCommand *, KmItem *);
+KmResult km_cmd_lock_server(KmCommand *, KmItem *);
+KmResult km_cmd_lock_session(KmCommand *, KmItem *);
+KmResult km_cmd_move_pane(KmCommand *, KmItem *);
+KmResult km_cmd_move_window(KmCommand *, KmItem *);
+KmResult km_cmd_new_pane(KmCommand *, KmItem *);
+KmResult km_cmd_new_session(KmCommand *, KmItem *);
+KmResult km_cmd_new_window(KmCommand *, KmItem *);
+KmResult km_cmd_next_layout(KmCommand *, KmItem *);
+KmResult km_cmd_next_window(KmCommand *, KmItem *);
+KmResult km_cmd_paste_buffer(KmCommand *, KmItem *);
+KmResult km_cmd_pipe_pane(KmCommand *, KmItem *);
+KmResult km_cmd_previous_layout(KmCommand *, KmItem *);
+KmResult km_cmd_previous_window(KmCommand *, KmItem *);
+KmResult km_cmd_refresh_client(KmCommand *, KmItem *);
+KmResult km_cmd_rename_session(KmCommand *, KmItem *);
+KmResult km_cmd_rename_window(KmCommand *, KmItem *);
+KmResult km_cmd_resize_pane(KmCommand *, KmItem *);
+KmResult km_cmd_resize_window(KmCommand *, KmItem *);
+KmResult km_cmd_respawn_pane(KmCommand *, KmItem *);
+KmResult km_cmd_respawn_window(KmCommand *, KmItem *);
+KmResult km_cmd_rotate_window(KmCommand *, KmItem *);
+KmResult km_cmd_run_shell(KmCommand *, KmItem *);
+KmResult km_cmd_save_buffer(KmCommand *, KmItem *);
+KmResult km_cmd_select_layout(KmCommand *, KmItem *);
+KmResult km_cmd_select_pane(KmCommand *, KmItem *);
+KmResult km_cmd_select_window(KmCommand *, KmItem *);
+KmResult km_cmd_send_keys(KmCommand *, KmItem *);
+KmResult km_cmd_send_prefix(KmCommand *, KmItem *);
+KmResult km_cmd_server_access(KmCommand *, KmItem *);
+KmResult km_cmd_set_buffer(KmCommand *, KmItem *);
+KmResult km_cmd_set_environment(KmCommand *, KmItem *);
+KmResult km_cmd_set_hook(KmCommand *, KmItem *);
+KmResult km_cmd_set_option(KmCommand *, KmItem *);
+KmResult km_cmd_set_window_option(KmCommand *, KmItem *);
+KmResult km_cmd_show_buffer(KmCommand *, KmItem *);
+KmResult km_cmd_show_environment(KmCommand *, KmItem *);
+KmResult km_cmd_show_hooks(KmCommand *, KmItem *);
+KmResult km_cmd_show_messages(KmCommand *, KmItem *);
+KmResult km_cmd_show_options(KmCommand *, KmItem *);
+KmResult km_cmd_show_window_options(KmCommand *, KmItem *);
+KmResult km_cmd_source_file(KmCommand *, KmItem *);
+KmResult km_cmd_split_window(KmCommand *, KmItem *);
+KmResult km_cmd_start_server(KmCommand *, KmItem *);
+KmResult km_cmd_suspend_client(KmCommand *, KmItem *);
+KmResult km_cmd_swap_pane(KmCommand *, KmItem *);
+KmResult km_cmd_swap_window(KmCommand *, KmItem *);
+KmResult km_cmd_switch_client(KmCommand *, KmItem *);
+KmResult km_cmd_unbind_key(KmCommand *, KmItem *);
+KmResult km_cmd_unlink_window(KmCommand *, KmItem *);
+KmResult km_cmd_wait_for(KmCommand *, KmItem *);
+#endif

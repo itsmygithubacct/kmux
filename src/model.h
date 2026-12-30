@@ -44,6 +44,11 @@ struct KmPane {
     /* new-pane: stays visible over a zoomed pane; and for a modal pane, gets every key, closes on
      * a click outside it, closes on Escape. */
     bool over_zoom,capture_keys,close_on_click,close_on_cancel;
+    /* For formats. Times are wall clock seconds, 0 for never; the marks come from OSC 133. */
+    int64_t output_time,prompt_time,command_start,command_end;
+    int command_status;          /* exit status of the last command, -1 if unknown */
+    bool command_running,unseen; /* unseen: output arrived while a mode hid it */
+    uint64_t output_count;       /* reads that brought output */
     KmItem *waiter;              /* split-window -W: continue it when the program ends */
     KmTimer sync_timer; bool synchronising;       /* no redraw between DECSET 2026 on and off */
     int32_t control_fg,control_bg;
@@ -57,7 +62,8 @@ struct KmWindow {
     KmLayout *unzoomed;          /* the real layout while one pane fills the window */
     unsigned cols,rows,manual_cols,manual_rows; unsigned cell_width,cell_height; /* pixels, 0 if unknown */
     KmList places;               /* KmWinlink */
-    int64_t created,activity_time; unsigned alerting; /* KM_ALERT_* not seen yet */
+    int64_t created,activity_time; uint64_t activity_point; /* as in KmSession */
+    unsigned alerting; /* KM_ALERT_* not seen yet */
     KmTimer silence_timer,name_timer;
     bool fixed_name;             /* set by the user, so automatic-rename leaves it alone */
     KmPane *modal;               /* new-pane -O: no other pane can be active */
@@ -81,7 +87,10 @@ enum { KM_CLIENT_CONTROL=1, KM_CLIENT_CONTROL_QUIET=2, /* -CC: no echo */
        KM_CLIENT_ACTIVE_PANE=0x40, KM_CLIENT_NO_DETACH=0x80, KM_CLIENT_FOCUSED=0x100,
        KM_CLIENT_SUSPENDED=0x200, KM_CLIENT_LOGIN=0x400, KM_CLIENT_NO_START=0x800,
        KM_CLIENT_START_SERVER=0x1000, KM_CLIENT_NO_FORK=0x2000, KM_CLIENT_EXITING=0x4000,
-       KM_CLIENT_DEAD=0x8000, KM_CLIENT_DEFAULT_SOCKET=0x10000 };
+       KM_CLIENT_DEAD=0x8000, KM_CLIENT_DEFAULT_SOCKET=0x10000,
+       /* Control mode, from attach-session -f and refresh-client -f. */
+       KM_CLIENT_NO_OUTPUT=0x20000, KM_CLIENT_WAIT_EXIT=0x40000, KM_CLIENT_NEW_LAYOUTS=0x80000,
+       KM_CLIENT_PAUSE_AFTER=0x100000 };
 struct KmClient {
     uint32_t id; unsigned references; char *name; unsigned flags; KmPeer *peer; pid_t pid; uid_t user;
     char *term,*ttyname,*cwd,*features; KmStrings capabilities; KmEnviron *environ; KmStrings arguments;
@@ -92,7 +101,7 @@ struct KmClient {
     unsigned cols,rows,cell_width,cell_height; /* of its terminal */
     KmTty *tty; KmStream *io; KmBuf out; KmFrame *frame; struct termios *termios;
     bool redraw,redraw_status,changed_size,pasting; uint64_t written,discarded;
-    int32_t fg,bg; int dark;     /* the terminal's own colours and theme, KM_COLOUR_NONE and -1 if unknown */
+    int32_t fg,bg;               /* the terminal's own colours, KM_COLOUR_NONE if unknown */
     KmScreen *status[5]; char *status_text[5]; KmStyleRanges status_ranges[5]; KmCell status_base; KmTimer status_timer;
     char *key_table; bool repeating; KmTimer repeat_timer; KmKey last_key; /* key_table NULL: the default one */
     uint64_t table_time;         /* when it was chosen, for prefix-timeout */
@@ -103,6 +112,8 @@ struct KmClient {
     KmMouse mouse,click; KmTimer click_timer;
     unsigned view_x,view_y;      /* offset into a window larger than the terminal */
     KmWindow *view_window;       /* refresh-client -L and so on chose the offset for this one; else it follows the cursor */
+    unsigned pause_after;        /* seconds, with KM_CLIENT_PAUSE_AFTER */
+    enum { KM_THEME_UNKNOWN, KM_THEME_DARK, KM_THEME_LIGHT } theme;
     unsigned source_depth;       /* nested source-file commands */
     int exit_status; char *exit_message; bool attached; /* has shown a session */
     bool started,exit_sent;      /* the terminal is ours now; the last message is sent */
@@ -120,6 +131,7 @@ typedef struct {
     KmList windows;              /* KmWindow, by number */
     KmList groups;
     KmPane *marked; KmWinlink *marked_place;
+    uint32_t next_session;       /* number of the next new session */
     KmStrings config_files; bool config_required,config_done; KmStrings config_errors; int log_level;
     KmStrings messages;          /* for show-messages, "SECONDS text", oldest first */
 } KmServer;
@@ -197,7 +209,8 @@ KmPane *km_pane_by_id(uint32_t);
 void km_pane_free(KmPane *);
 KmScreen *km_pane_shown(const KmPane *);           /* the mode's screen or the program's */
 void km_pane_place(KmPane *, int x, int y, unsigned cols, unsigned rows, bool floating);
-void km_pane_key(KmPane *, KmClient *, KmKey, const KmMouse *); /* to the mode or the program */
+/* To the mode or the program. False if the key cannot be sent to a program. */
+bool km_pane_key(KmPane *, KmClient *, KmKey, const KmMouse *);
 void km_pane_write(KmPane *, const void *, size_t); /* as if typed; follows synchronize-panes */
 void km_pane_focus(KmPane *);                      /* tells the program if it gained or lost focus; NULL is fine */
 void km_pane_exited(KmPane *, int status);

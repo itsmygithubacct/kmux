@@ -32,7 +32,7 @@ static bool same_key(KmKey a, int64_t option) {
 /* A dead pane kept by "remain-on-exit key" goes with the next key. */
 static bool ends_dead_pane(KmPane *p, KmKey key) {
     if(!p || !p->dead || km_key_is_mouse(key) || key==KM_KEY_FOCUS_IN || key==KM_KEY_FOCUS_OUT) return false;
-    if(!strstr(km_option_choice(p->options,"remain-on-exit"),"key")) return false;
+    if(!strstr(km_options_choice(p->options,"remain-on-exit"),"key")) return false;
     km_window_remove_pane(p->window,p); return true;
 }
 static void run_binding(KmClient *c, KmItem *item, const KmBinding *b, const Event *e, const KmScope *target) {

@@ -223,8 +223,8 @@ bool km_item_repeat(const KmItem *i) { return i->state->repeat; }
 bool km_item_is_hook(const KmItem *i) { return i->state->no_hooks; }
 
 /* Hooks. */
-static const KmOption *hook_option(const char *name, const KmScope *s) {
-    const KmOption *o=km_options_get(s->session?s->session->options:km_server.session_options,name);
+static KmOption *hook_option(const char *name, const KmScope *s) {
+    KmOption *o=km_options_get(s->session?s->session->options:km_server.session_options,name);
     if(!o && s->pane) o=km_options_get(s->pane->options,name);
     if(!o && s->winlink) o=km_options_get(s->winlink->window->options,name);
     return o;
@@ -232,11 +232,12 @@ static const KmOption *hook_option(const char *name, const KmScope *s) {
 void km_hook_run(KmItem *after_item, const char *name, const KmScope *where, KmFormat *formats) {
     KmScope scope={0};
     if(km_target_valid(where)) scope=*where; else km_target_best(NULL,KM_FIND_QUIET,&scope);
-    const KmOption *o=hook_option(name,&scope); if(!o) return;
+    KmOption *o=hook_option(name,&scope); if(!o) return;
+    km_option_fired(o);
     km_format_add(formats,"hook","%s",name);
     KmOrigin origin={.scope=scope,.no_hooks=true,.formats=formats};
     if(after_item) { origin.key=after_item->key; origin.mouse=after_item->mouse; }
-    for(int n=km_option_next(o,-1);n>=0;n=km_option_next(o,n)) {
+    for(const char *n=km_option_next(o,NULL);n;n=km_option_next(o,n)) {
         KmCommandList *list=km_option_item_command(o,n); if(!list) continue;
         if(after_item) km_queue_insert(after_item,list,&origin); else km_queue_append(NULL,list,&origin);
     }

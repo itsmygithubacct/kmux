@@ -140,7 +140,7 @@ static void end_unattached(void) {
     check_unattached=false; KmList all={0};
     for(size_t i=0;i<km_server.sessions.count;++i) km_list_add(&all,km_session_ref(km_server.sessions.items[i]));
     for(size_t i=0;i<all.count;++i) {
-        KmSession *s=all.items[i]; const char *when=km_option_choice(s->options,"destroy-unattached"); size_t group=s->group?s->group->sessions.count:0;
+        KmSession *s=all.items[i]; const char *when=km_options_choice(s->options,"destroy-unattached"); size_t group=s->group?s->group->sessions.count:0;
         bool end=!s->destroyed && !s->attached && strcmp(when,"off") && !(!strcmp(when,"keep-last") && group<=1) &&
                  !(!strcmp(when,"keep-group") && group==1);
         if(end) km_session_end(s);

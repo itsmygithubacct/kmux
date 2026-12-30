@@ -6,7 +6,7 @@
 #include <string.h>
 
 void km_pane_clipboard(KmPane *p, const char *targets, const void *bytes, size_t n) {
-    if(strcmp(km_option_choice(km_server.options,"set-clipboard"),"on")) return;
+    if(strcmp(km_options_choice(km_server.options,"set-clipboard"),"on")) return;
     km_buffers_add(NULL,bytes,n); km_notify("pane-set-clipboard",NULL,p->window,p,NULL);
     for(size_t i=0;i<km_server.clients.count;++i) {
         KmClient *c=km_server.clients.items[i];
@@ -27,8 +27,8 @@ bool km_pane_answer(KmPane *p, const char *what, unsigned index, bool bel) {
         if(c->session && c->session->current && c->session->current->window==p->window) from=c;
     }
     if(!strcmp(what,"theme")) {
-        if(!from || from->dark<0 || !p->io) return false;
-        km_stream_write(p->io,from->dark?"\033[?997;1n":"\033[?997;2n",9); return true;
+        if(!from || from->theme==KM_THEME_UNKNOWN || !p->io) return false;
+        km_stream_write(p->io,from->theme==KM_THEME_DARK?"\033[?997;1n":"\033[?997;2n",9); return true;
     }
     int32_t colour=KM_COLOUR_NONE; char code[16];
     if(!strcmp(what,"fg")) { strcpy(code,"10"); colour=p->palette.fg; if(km_colour_is_default(colour)) colour=from?from->fg:p->control_fg; }
