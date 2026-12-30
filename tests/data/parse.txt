@@ -72,7 +72,7 @@ set -g @a ~x	c:1: syntax error\n
 set -g @a a:~	c:1: set-option -g @a a:~\n
 set -g @a "\\~/x"	c:1: set-option -g @a \\~/x\n
 set -g @a "a~b"	c:1: set-option -g @a a~b\n
-A=1	
+A=1	\z
 A=1 set -g @a $A	c:1: set-option -g @a 1\n
 A=1; set -g @a $A	c:1: set-option -g @a 1\n
 A=1\nset -g @a $A	c:2: set-option -g @a 1\n
@@ -80,7 +80,7 @@ A="b c"\nset -g @a $A	c:2: set-option -g @a "b c"\n
 A=1 B=2	c:1: syntax error\n
 set -g @a A=1	c:1: set-option -g @a A=1\n
 A=$FOO$FOO\nset -g @a ${A}	c:2: set-option -g @a barbar\n
-set -g @a b; A=1	
+set -g @a b; A=1	\z
 set -g @a b; A=1; set -g @b c	c:1: set-option -g @b c\n
 set -g @a b; A=1 set -g @b c	c:1: set-option -g @a b ; set-option -g @b c\n
 %hidden A=1\nset -g @a $A	c:2: set-option -g @a 1\n
@@ -93,7 +93,7 @@ A-B=2	c:1: unknown command: A-B=2\n
 A==2\nset -g @a $A	c:2: set-option -g @a =2\n
 A= set -g @a "x$A"	c:1: set-option -g @a x\n
 %if 1\nset -g @a b\n%endif	c:2: set-option -g @a b\n
-%if 0\nset -g @a b\n%endif	
+%if 0\nset -g @a b\n%endif	\z
 %if 1\nset -g @a b\n%else\nset -g @a c\n%endif	c:2: set-option -g @a b\n
 %if 0\nset -g @a b\n%else\nset -g @a c\n%endif	c:4: set-option -g @a c\n
 %if 0\nset -g @a b\n%elif 1\nset -g @a c\n%else\nset -g @a d\n%endif	c:4: set-option -g @a c\n
@@ -103,7 +103,7 @@ A= set -g @a "x$A"	c:1: set-option -g @a x\n
 %if 1\n%if 0\nset -g @a b\n%else\nset -g @a c\n%endif\nset -g @a d\n%endif\nset -g @a e	c:5: set-option -g @a c\nc:7: set-option -g @a d\nc:9: set-option -g @a e\n
 %if 0\n%if 1\nset -g @a b\n%else\nset -g @a c\n%endif\nset -g @a d\n%endif\nset -g @a e	c:9: set-option -g @a e\n
 %if 1 set -g @a b %endif	c:1: set-option -g @a b\n
-%if 0 set -g @a b %endif	
+%if 0 set -g @a b %endif	\z
 %if 1 set -g @a b %else set -g @a c %endif	c:1: set-option -g @a b\n
 %if 0 set -g @a b %else set -g @a c %endif	c:1: set-option -g @a c\n
 %if 0 set -g @a b %elif 1 set -g @a c %else set -g @a d %endif	c:1: set-option -g @a c\n
@@ -119,7 +119,7 @@ set -g @c d; %if 1\nset -g @a b\n%endif	c:1: syntax error\n
 %if 1\nset -g @a b %endif	c:2: syntax error\n
 %if 1 set -g @a b\n%endif	c:1: syntax error\n
 %if 1\n%endif	c:2: syntax error\n
-%if 1\n\n%endif	
+%if 1\n\n%endif	\z
 %if 1 %endif	c:1: syntax error\n
 %if\nset -g @a b\n%endif	c:1: syntax error\n
 %if ""\nset -g @a b\n%endif\nset -g @a c	c:4: set-option -g @a c\n
@@ -127,7 +127,7 @@ set -g @c d; %if 1\nset -g @a b\n%endif	c:1: syntax error\n
 %if 00\nset -g @a b\n%endif\nset -g @a c	c:2: set-option -g @a b\nc:4: set-option -g @a c\n
 %if a b\n%endif	c:1: syntax error\n
 %if $FOO\nset -g @a b\n%endif	c:2: set-option -g @a b\n
-%if $EMPTY\nset -g @a b\n%endif	
+%if $EMPTY\nset -g @a b\n%endif	\z
 %if $NOTSET\nset -g @a b\n%endif\nset -g @a c	c:4: set-option -g @a c\n
 %if #{==:a,a}\nset -g @a b\n%endif	c:2: set-option -g @a b\n
 %if #{==:a,b}\nset -g @a b\n%endif\nset -g @a c	c:4: set-option -g @a c\n
@@ -151,7 +151,7 @@ bind % set -g @a %1	c:1: bind-key \\% set -g @a "%1"\n
 %if 1\nA=1\n%elif 0\nB=1\n%else\nA=3\n%endif\nset -g @a x$A	c:8: set-option -g @a x3\n
 %if 0\n%if 1\nA=1\n%endif\n%endif\nset -g @a x$A	c:6: set-option -g @a x\n
 %if 1\nfoo bar\n%endif	c:2: unknown command: foo\n
-%if 0\nfoo bar\n%endif	
+%if 0\nfoo bar\n%endif	\z
 if -F 1 { set -g @a b }	c:1: set-option -g @a b\nc:1: if-shell -F 1 { set-option -g @a b }\n
 if -F 1 { set -g @a b } { set -g @a c }	c:1: set-option -g @a b\nc:1: set-option -g @a c\nc:1: if-shell -F 1 { set-option -g @a b } { set-option -g @a c }\n
 if -F 1 { set -g @a b; set -g @b c }	c:1: set-option -g @a b ; set-option -g @b c\nc:1: if-shell -F 1 { set-option -g @a b ; set-option -g @b c }\n
