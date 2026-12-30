@@ -1,0 +1,167 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: MIT
+"""compare.py REFERENCE CANDIDATE [GROUP ...]
+
+Does the same things with tmux and with kmux and shows where the results differ. An attached client runs
+in a pane of a third server, always the reference, so that its real screen can be read. Only for a VM:
+the programs under test start shells. Exit status: 0 the same, 1 differences."""
+import difflib, os, re, subprocess, sys, tempfile, time
+from concurrent.futures import ThreadPoolExecutor
+
+class Side:
+    def __init__(self, name, binary, outer, folder):
+        self.name, self.binary, self.outer = name, binary, outer
+        self.folder = folder; self.log = []
+        os.makedirs(folder); self.config = os.path.join(folder, "conf")
+        with open(self.config, "w") as f:
+            f.write("set -g status-right ''\nset -g default-shell /bin/sh\nset -g window-size latest\n"
+                    # Names follow the program in front after a while, so they depend on timing. See renaming().
+                    "set -g automatic-rename off\n")
+        self.env = {"PATH": "/usr/bin:/bin", "LC_CTYPE": "C.UTF-8", "HOME": folder, "TMUX_TMPDIR": folder,
+                    "TERM": "xterm-256color", "PS1": "$ ", "SHELL": "/bin/sh"}
+        self.outer_env = dict(self.env, TMUX_TMPDIR=folder + "/outer"); os.makedirs(folder + "/outer")
+        self.command = [binary, "-f", self.config]
+
+    def clean(self, text):
+        text = text.replace(self.folder, "FOLDER").replace(self.binary, "PROGRAM")
+        text = re.sub(r"\bkmux-(\d+)", r"tmux-\1", text)
+        text = re.sub(r"(usage: |^|err: )kmux\b", r"\1tmux", text, flags=re.M)
+        text = re.sub(r"[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4}", "DATE", text)
+        text = re.sub(r"/dev/pts/\d+", "TTY", text)
+        return text
+
+    def note(self, title, text): self.log += [f"--- {title}"] + self.clean(text).splitlines()
+
+    def run(self, *args, show=True, stdin=None):
+        """One command, as a person would type it."""
+        try:
+            r = subprocess.run([*self.command, *args], env=self.env, cwd=self.folder, capture_output=True, text=True,
+                               errors="replace", timeout=10, input=stdin, stdin=None if stdin is not None else subprocess.DEVNULL)
+            out, err, status = r.stdout, r.stderr, r.returncode
+        except subprocess.TimeoutExpired as e:
+            out, err, status = (e.stdout or b"").decode(errors="replace"), "", "TIMEOUT"
+        if show:
+            self.note("run " + " ".join(args), "".join("out: " + l + "\n" for l in out.splitlines()) +
+                      "".join("err: " + l + "\n" for l in err.splitlines()) + f"status {status}")
+        return out
+
+    def out(self, *args):
+        return subprocess.run([self.outer, "-f/dev/null", *args], env=self.outer_env, capture_output=True, text=True, timeout=10).stdout
+
+    def open(self, *args, cols=80, rows=24):
+        """A terminal with this command in it, seen through the outer server."""
+        line = " ".join("'" + a.replace("'", "'\\''") + "'" for a in [*self.command, *args])
+        environment = [x for k in ("TMUX_TMPDIR", "HOME", "PS1", "LC_CTYPE", "SHELL") for x in ("-e", f"{k}={self.env[k]}")]
+        self.out("new-session", "-d", "-x", str(cols), "-y", str(rows), *environment,
+                 f"unset TMUX TMUX_PANE; cd {self.folder}; {line}; echo status $?; exec sleep 1000")
+        self.out("set", "-g", "status", "off"); self.out("set", "-g", "escape-time", "0")
+
+    def keys(self, *keys): self.out("send-keys", *keys); self.settle()
+    def text(self, text): self.out("send-keys", "-l", text); self.settle()
+
+    def settle(self, limit=4.0):
+        """Waits until the picture has not changed for a moment."""
+        end = time.time() + limit; last = None; since = time.time()
+        while time.time() < end:
+            now = self.out("capture-pane", "-pe") + self.out("display-message", "-p", "#{cursor_x},#{cursor_y}")
+            if now != last: last, since = now, time.time()
+            elif time.time() - since > 0.25: return
+            time.sleep(0.04)
+
+    def screen(self, title, styles=False):
+        self.settle()
+        text = self.out("capture-pane", "-p", *(["-e"] if styles else []))
+        state = self.out("display-message", "-p", "cursor #{cursor_x},#{cursor_y} visible #{cursor_flag} alternate #{alternate_on} "
+                         "mouse #{mouse_any_flag} keypad #{keypad_flag}")
+        self.note("screen " + title, "".join("|" + l.replace("\033", "^[") + "\n" for l in text.splitlines()) + state)
+
+    def close(self): self.out("kill-server"); self.run("kill-server", show=False)
+
+GROUPS = {}
+def group(f): GROUPS[f.__name__] = f; return f
+
+@group
+def commands(s):
+    s.run("list-sessions"); s.run("-V", show=False)
+    s.run("has-session", "-t", "none"); s.run("bad-command"); s.run("-Z")
+    s.run("new-session", "-d", "-s", "one", "-x", "80", "-y", "24", "cat")
+    s.run("list-sessions"); s.run("ls", "-F", "#{session_name} #{session_windows} #{session_attached} #{session_id}")
+    s.run("has-session", "-t", "one"); s.run("has-session", "-t", "none"); s.run("new-session", "-d", "-s", "one")
+    s.run("new-session", "-d", "-s", "two", "-x", "100", "-y", "30", "cat"); s.run("new-session", "-d", "cat")
+    s.run("ls", "-F", "#{session_id} #{session_name} #{window_width}x#{window_height} #{window_name}")
+    s.run("kill-session", "-t", "two"); s.run("ls", "-F", "#{session_name}")
+    s.run("kill-session", "-t", "two"); s.run("nosuch", ";", "ls"); s.run("ls", "-F", "x", ";", "has-session", "-t", "one")
+    s.run("kill-server"); time.sleep(0.5); s.run("list-sessions"); s.run("kill-server") # it needs a moment to go
+
+@group
+def attach(s):
+    s.run("attach-session"); s.run("new-session", "-d", "-s", "one", "-x", "80", "-y", "24", "cat")
+    s.run("attach-session"); s.open("attach-session", "-t", "one"); s.screen("attached", styles=True)
+    s.run("ls", "-F", "#{session_name} #{session_attached}")
+    s.run("list-clients", "-F", "#{client_width}x#{client_height} #{client_session} #{client_termname} #{client_utf8}")
+    s.text("hello world"); s.keys("Enter"); s.screen("typed", styles=True)
+    s.keys("C-b", "d"); s.screen("detached with a key"); s.run("ls", "-F", "#{session_name} #{session_attached}")
+    s.close()
+
+@group
+def detach(s):
+    s.run("new-session", "-d", "-s", "one", "-x", "80", "-y", "24", "cat"); s.open("attach-session")
+    s.settle(); s.run("detach-client", "-s", "one"); s.screen("detached by command"); s.run("detach-client"); s.close()
+
+@group
+def program_ends(s):
+    s.open("new-session", "-s", "x", "read a; echo $a; read b; exit 3"); s.settle(); s.keys("one", "Enter"); s.screen("running", styles=True)
+    s.keys("two", "Enter"); s.screen("ended"); s.run("ls"); s.close()
+
+@group
+def server_killed(s):
+    s.run("new-session", "-d", "-s", "one", "cat"); s.open("attach-session"); s.settle(); s.run("kill-server"); s.screen("server gone"); s.close()
+
+@group
+def shell_and_size(s):
+    s.open("new-session", "sh"); s.settle(); s.text("stty size; tty >/dev/null && echo is a tty; echo $TERM $TMUX_PANE"); s.keys("Enter")
+    s.screen("in a shell"); s.out("resize-window", "-x", "60", "-y", "15"); s.screen("smaller", styles=True)
+    s.text("stty size"); s.keys("Enter"); s.screen("size after"); s.out("resize-window", "-x", "100", "-y", "30"); s.screen("larger", styles=True)
+    s.text("i=0; while [ $i -lt 60 ]; do i=$((i+1)); echo line $i; done"); s.keys("Enter"); s.screen("scrolled")
+    s.text("printf '\\033[1;31mred\\033[0m \\033[44mblue\\033[0m \\303\\244\\346\\274\\242\\n'"); s.keys("Enter"); s.screen("colours", styles=True)
+    s.close()
+
+@group
+def two_clients(s):
+    s.run("new-session", "-d", "-s", "one", "-x", "80", "-y", "24", "cat"); s.open("attach-session"); s.settle()
+    s.open("attach-session", cols=70, rows=20); s.settle(); s.run("ls", "-F", "#{session_attached} #{window_width}x#{window_height}")
+    s.text("both"); s.screen("second"); s.run("detach-client", "-s", "one"); s.screen("both gone"); s.close()
+
+@group
+def renaming(s):
+    s.run("new-session", "-d", "-s", "one", "cat"); s.run("set", "-g", "automatic-rename", "on"); s.open("attach-session")
+    # A name is looked at again when the program writes something.
+    s.run("new-window", "exec cat"); time.sleep(0.7); s.run("send-keys", "-t", "one:0", "x", "Enter"); s.run("send-keys", "-t", "one:1", "x", "Enter")
+    time.sleep(1.5); s.run("list-windows", "-F", "#{window_index} #{window_name}")
+    s.run("rename-window", "mine"); time.sleep(1); s.run("list-windows", "-F", "#{window_index} #{window_name}"); s.screen("names"); s.close()
+
+def main():
+    reference, candidate, *names = sys.argv[1:]
+    with open("/sys/class/dmi/id/product_name") as f:
+        if f.read().strip() != "BashOS-Disposable": sys.exit("compare.py: only in the test VM")
+    root = tempfile.mkdtemp(prefix="e2e."); names = names or list(GROUPS)
+    def one(job):
+        name, (side, binary) = job; s = Side(side, binary, reference, f"{root}/{name}-{side}")
+        try: GROUPS[name](s)
+        except Exception as e: s.note("stopped", f"{type(e).__name__}: {e}")
+        finally:
+            try: s.close()
+            except Exception: pass
+        return s.log
+    jobs = [(name, side) for name in names for side in (("tmux", reference), ("kmux", candidate))]
+    # Each has its own servers and folder, and mostly waits.
+    with ThreadPoolExecutor(8) as pool: logs = dict(zip(((n, s[0]) for n, s in jobs), pool.map(one, jobs)))
+    different = 0
+    for name in names:
+        both = logs[name, "tmux"], logs[name, "kmux"]; steps = sum(l.startswith("--- ") for l in both[0])
+        diff = list(difflib.unified_diff(*both, "tmux", "kmux", lineterm="", n=2)); different += bool(diff)
+        print(f"{'DIFFERENT' if diff else 'SAME'} {name}: {steps} steps")
+        if diff: print("\n".join("    " + l for l in diff[:80]))
+    print(f"groups the same: {len(names) - different}, different: {different}")
+    return bool(different)
+sys.exit(main())
