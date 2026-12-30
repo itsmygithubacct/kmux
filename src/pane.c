@@ -160,7 +160,7 @@ void km_panes_tell_theme(void) {
         const KmList *panes=&((KmWindow *)km_server.windows.items[i])->panes;
         for(size_t n=0;n<panes->count;++n) {
             KmPane *p=panes->items[n]; if(!p->style_changed) continue;
-            p->style_changed=false; if(!p->theme_updates || p->closed || p->dead) continue;
+            p->style_changed=false; if(!(p->screen->mode&KM_MODE_THEME_UPDATES) || p->closed || p->dead) continue;
             int theme=km_pane_theme(p); if(theme==p->theme) continue;
             p->theme=theme; if(theme!=KM_THEME_UNKNOWN) km_vt_send_theme(p->vt,theme==KM_THEME_LIGHT);
         }
@@ -249,10 +249,10 @@ static void ended(KmPane *p, const char *event) {
 void km_pane_close(KmPane *p) {
     km_stream_free(p->io); p->io=NULL;
     km_stream_free(p->pipe); p->pipe=NULL;
+    if(!p->reaped) { p->closed=true; return; } /* the exit status comes soon, or the program lives on without its terminal */
     const char *keep=km_options_choice(p->options,"remain-on-exit");
     bool failed=!WIFEXITED(p->exit_status) || WEXITSTATUS(p->exit_status);
     if(strcmp(keep,"off") && (failed || !strstr(keep,"failed"))) {
-        if(!p->reaped) { p->closed=true; return; } /* the exit status comes soon */
         if(p->dead) return;
         p->dead=true; p->dead_time=km_time();
         ended(p,"pane-died"); draw_ended(p); km_pane_redraw(p);
@@ -426,7 +426,8 @@ KmWinlink *km_spawn_window(const KmSpawn *how, char **error) {
     if(index>=0 && (replaced=km_session_place(s,index)) && !how->kill) { *error=km_printf("index %d in use",index); return NULL; }
     unsigned cols,rows,cell_w,cell_h; km_window_default_size(how->client,s,&cols,&rows,&cell_w,&cell_h);
     if(how->cols) { cols=how->cols; rows=how->rows; }
-    KmWindow *w=km_window_new(cols,rows); w->cell_width=cell_w; w->cell_height=cell_h; w->latest=how->client;
+    KmWindow *w=km_window_new(cols,rows); if(cell_w && cell_h) { w->cell_width=cell_w; w->cell_height=cell_h; }
+    w->latest=how->client;
     KmPane *p=pane_new(w,cols,rows,(unsigned)km_options_number(s->options,"history-limit"));
     km_list_add(&w->panes,p); w->layout=km_layout_new(cols,rows,p->id); km_window_apply_layout(w);
     if(!start(p,how,false,error)) { km_window_unref(w); return NULL; }

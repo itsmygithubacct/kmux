@@ -22,22 +22,23 @@
  * the last panes is there. */
 static MapCell *window_cell(Map *m, int64_t x, int64_t y) {
     const KmScene *s=m->scene;
-    if(x<0 || y<0 || x>s->window_cols || y>s->window_rows || x<s->view_x || y<s->view_y) return NULL;
-    x-=s->view_x; y-=s->view_y;
+    if(x<0 || y<0 || x>s->window_cols || y>s->window_rows || x<(int)s->view_x || y<(int)s->view_y) return NULL;
+    x-=(int)s->view_x; y-=(int)s->view_y;
     if(x>=m->cols || y>=m->view_rows) return NULL;
     return &m->cells[((size_t)y+m->top)*m->cols+(size_t)x];
 }
 /* Cuts a run of columns or rows to what the client shows, so that huge panes cost nothing. */
-static void clip(int64_t *from, int64_t *to, unsigned start, unsigned count) {
-    if(*from<start) *from=start;
-    if(*to>=(int64_t)start+count) *to=(int64_t)start+count-1;
+static void clip(int64_t *from, int64_t *to, int64_t start, unsigned count) {
+    int64_t first=start>0?start:0; /* a view can start before the window */
+    if(*from<first) *from=first;
+    if(*to>=start+count) *to=start+count-1;
 }
 
 static void mark_inside(Map *m, unsigned pane) {
     const KmScene *s=m->scene; const KmScenePane *p=&s->panes[pane];
     int64_t x0=p->x,x1=x0+p->cols-1,y0=p->y,y1=y0+p->rows-1;
     if(p->floating) { clip(&x0,&x1,0,s->window_cols); clip(&y0,&y1,0,s->window_rows); }
-    clip(&x0,&x1,s->view_x,m->cols); clip(&y0,&y1,s->view_y,m->view_rows);
+    clip(&x0,&x1,(int)s->view_x,m->cols); clip(&y0,&y1,(int)s->view_y,m->view_rows);
     if(x1>s->window_cols) x1=s->window_cols;
     for(int64_t y=y0;y<=y1;++y) {
         MapCell *c=x0<=x1?window_cell(m,x0,y):NULL; /* the rest of the row is there as well */
@@ -55,7 +56,7 @@ static void mark_bar(Map *m, unsigned pane) {
     if(!n) return;
     int64_t first=p->bar.left?(int64_t)p->x-(p->bar.overlay?0:n):p->x+(int64_t)p->cols-(p->bar.overlay?n:0);
     int64_t x0=first,x1=first+n-1,y0=p->y,y1=y0+p->rows-1;
-    clip(&x0,&x1,m->scene->view_x,m->cols); clip(&y0,&y1,m->scene->view_y,m->view_rows);
+    clip(&x0,&x1,(int)m->scene->view_x,m->cols); clip(&y0,&y1,(int)m->scene->view_y,m->view_rows);
     for(int64_t y=y0;y<=y1;++y) for(int64_t x=x0;x<=x1;++x) {
         MapCell *c=window_cell(m,x,y);
         if(c) *c=(MapCell){.kind=MAP_BAR,.owner=(uint16_t)pane,.at={(int32_t)(x-first),(int32_t)(y-p->y)}};
@@ -102,7 +103,7 @@ static void mark_borders(Map *m, unsigned pane) {
         else if(p->status==KM_BORDER_STATUS_BOTTOM) at_top=false;
     }
     int64_t x0=left,x1=right,y0=top,y1=bottom;
-    clip(&x0,&x1,s->view_x,m->cols); clip(&y0,&y1,s->view_y,m->view_rows);
+    clip(&x0,&x1,(int)s->view_x,m->cols); clip(&y0,&y1,(int)s->view_y,m->view_rows);
     for(int side=0;side<2;++side) for(int64_t x=x0;(side?at_bottom:at_top) && x<=x1;++x)
         mark_border(m,x,side?bottom:top,pane,(x>left?MAP_LEFT:0)|(x<right?MAP_RIGHT:0),!side,side);
     for(int side=0;side<2;++side) for(int64_t y=y0;(side?at_right:at_left) && y<=y1;++y)
@@ -110,7 +111,7 @@ static void mark_borders(Map *m, unsigned pane) {
 
     if(p->status!=KM_BORDER_STATUS_OFF) {
         int64_t first=(int64_t)p->x+2,y=p->status==KM_BORDER_STATUS_TOP?top:bottom; x0=first; x1=right-1;
-        clip(&x0,&x1,s->view_x,m->cols);
+        clip(&x0,&x1,(int)s->view_x,m->cols);
         for(int64_t x=x0;x<=x1;++x) {
             MapCell *c=window_cell(m,x,y);
             if(!c || c->kind!=MAP_BORDER) continue;
@@ -126,7 +127,7 @@ static void mark_borders(Map *m, unsigned pane) {
 
 static void mark_screen(Map *m, const KmSceneScreen *over, bool window) {
     int64_t x0=over->x,x1=x0+over->screen->cols-1,y0=over->y,y1=y0+over->screen->rows-1;
-    if(window) { clip(&x0,&x1,m->scene->view_x,m->cols); clip(&y0,&y1,m->scene->view_y,m->view_rows); }
+    if(window) { clip(&x0,&x1,(int)m->scene->view_x,m->cols); clip(&y0,&y1,(int)m->scene->view_y,m->view_rows); }
     else { clip(&x0,&x1,0,m->cols); clip(&y0,&y1,0,m->rows); }
     unsigned number=(unsigned)m->screen_count;
     m->screens[m->screen_count++]=*over;
@@ -163,7 +164,7 @@ void map_build(Map *m, const KmScene *s) {
     m->screens=km_alloc((panes+s->menu_count+s->line_count+s->over_count+1)*sizeof(*m->screens));
     m->status_widths=km_alloc((panes+1)*sizeof(*m->status_widths));
     for(unsigned y=0;y<m->view_rows;++y) for(unsigned x=0;x<m->cols;++x)
-        if((uint64_t)s->view_x+x<s->window_cols && (uint64_t)s->view_y+y<s->window_rows)
+        if(s->view_x+x<s->window_cols && s->view_y+y<s->window_rows)
             m->cells[(size_t)(y+m->top)*m->cols+x].kind=MAP_EMPTY;
 
     for(unsigned i=0;i<panes;++i) { mark_inside(m,i); mark_borders(m,i); mark_bar(m,i); }
@@ -179,7 +180,7 @@ void map_build(Map *m, const KmScene *s) {
             run=same?run+1:0;
             /* As in tmux, padding is counted from the first column of the bar that can be seen. */
             if(c->kind==MAP_BAR) c->at.x=run;
-            if(c->kind==MAP_BORDER) c->owner=(uint16_t)style_owner(s,c,s->view_x+x,s->view_y+y,halves);
+            if(c->kind==MAP_BORDER) c->owner=(uint16_t)style_owner(s,c,(int)(s->view_x+x),(int)(s->view_y+y),halves);
             if(c->kind==MAP_STATUS && (unsigned)c->at.x>=m->status_widths[c->owner])
                 m->status_widths[c->owner]=(unsigned)c->at.x+1;
         }

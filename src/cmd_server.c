@@ -49,6 +49,13 @@ static KmResult control_size(KmItem *item, const char *text) {
     km_windows_fit_now();
     return KM_DONE;
 }
+/* -r %1:ANSWER: what the terminal of a control client said about its colours. */
+static void report(const char *text) {
+    unsigned id; const char *answer=strchr(text,':'); if(sscanf(text,"%%%u",&id)!=1 || !answer) return;
+    KmPane *pane=km_pane_by_id(id); if(!pane) return;
+    int32_t before=pane->control_bg; km_tty_read_colours(answer+1,&pane->control_fg,&pane->control_bg);
+    if(pane->control_bg!=before) pane->style_changed=true;
+}
 /* -A %1:pause */
 static void control_pane(KmClient *client, const char *text) {
     static const struct { const char *name; KmControlPane what; } words[]={
@@ -66,6 +73,7 @@ KmResult km_cmd_refresh_client(KmCommand *command, KmItem *item) {
         unsigned before=client->flags; km_client_set_flags(client,km_args_get(args,*p));
         if((before^client->flags)&KM_CLIENT_NO_OUTPUT) km_control_forget_panes(client);
     }
+    if(km_args_has(args,'r')) report(km_args_get(args,'r'));
     if(!control && (km_args_has(args,'A') || km_args_has(args,'B') || km_args_has(args,'C'))) { km_item_error(item,"not a control client"); return KM_FAILED; }
     if(km_args_has(args,'A')) { for(unsigned i=0;i<km_args_values(args,'A');++i) control_pane(client,km_args_value(args,'A',i)); return KM_DONE; }
     if(km_args_has(args,'B')) { for(unsigned i=0;i<km_args_values(args,'B');++i) km_control_subscribe(client,km_args_value(args,'B',i)); return KM_DONE; }

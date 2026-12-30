@@ -142,12 +142,19 @@ static int version(KmTty *t, const char *p, size_t n, size_t *size) {
     km_free(t->type); t->type=km_strdup(text);
     apply_new_features(t); return REPLY;
 }
-static int colours(KmTty *t, const char *p, size_t n, size_t *size) {
-    char text[REPLY_MAX+1]; int fg=km_tty_match(p,n,"\033]10;"),match=fg==NO?km_tty_match(p,n,"\033]11;"):fg;
+/* An answer to OSC 10 or 11. What it does not say stays. */
+static int read_colours(const char *p, size_t n, size_t *size, int32_t *fg, int32_t *bg) {
+    char text[REPLY_MAX+1]; int first=km_tty_match(p,n,"\033]10;"),match=first==NO?km_tty_match(p,n,"\033]11;"):first;
     if(match || (match=take_text(p,n,5,true,text,size))) return match;
     int32_t c=km_colour_parse_x11(text);
-    if(c==KM_COLOUR_NONE) return REPLY;
-    if(fg==REPLY) { t->fg=c; t->wait_fg=false; } else { t->bg=c; t->wait_bg=false; }
+    if(c!=KM_COLOUR_NONE) *(first==REPLY?fg:bg)=c;
+    return REPLY;
+}
+bool km_tty_read_colours(const char *text, int32_t *fg, int32_t *bg) { size_t size; return read_colours(text,strlen(text),&size,fg,bg)==REPLY; }
+static int colours(KmTty *t, const char *p, size_t n, size_t *size) {
+    int32_t fg=KM_COLOUR_NONE,bg=KM_COLOUR_NONE; int match=read_colours(p,n,size,&fg,&bg);
+    if(match!=REPLY || (fg==KM_COLOUR_NONE && bg==KM_COLOUR_NONE)) return match;
+    if(fg!=KM_COLOUR_NONE) { t->fg=fg; t->wait_fg=false; } else { t->bg=bg; t->wait_bg=false; }
     if(t->host.colours) t->host.colours(t->data,t->fg,t->bg);
     return REPLY;
 }

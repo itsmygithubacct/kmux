@@ -25,7 +25,6 @@
 
 static bool is_default(int32_t c) { return c==KM_COLOUR_DEFAULT || c==KM_COLOUR_TERMINAL; }
 static bool is_bright(int32_t c) { return c>=90 && c<=97; }
-static bool blank_text(const KmCell *c) { return c->size==1 && c->text[0]==' '; }
 
 /* The text as this terminal can show it, always one or two columns of printable bytes. */
 static void resolve_text(const KmTty *t, KmCell *c) {
@@ -128,7 +127,6 @@ static uint16_t possible(const KmTty *t, uint16_t attr) {
 }
 
 void km_tty_resolve(KmTty *t, const KmCell *in, KmCell *out) {
-    enum { VISIBLE_ON_BLANK=KM_ATTR_REVERSE|KM_ATTR_ALL_UNDERSCORE|KM_ATTR_STRIKETHROUGH|KM_ATTR_OVERLINE|KM_ATTR_ITALICS|KM_ATTR_BLINK };
     int colours=t->palette_256?256:km_tty_number(t,KM_TTYC_COLORS);
     *out=*in;
     resolve_text(t,out);
@@ -146,11 +144,7 @@ void km_tty_resolve(KmTty *t, const KmCell *in, KmCell *out) {
     out->attr=possible(t,out->attr);
     out->us=out->attr&KM_ATTR_ALL_UNDERSCORE?resolve_underline(t,out->us):KM_COLOUR_DEFAULT;
     if(!km_tty_has(t,KM_TTYC_HLS)) out->link=0;
-    if(blank_text(out) && !(out->attr&VISIBLE_ON_BLANK)) {
-        out->attr=0;
-        if(!out->link) out->fg=KM_COLOUR_DEFAULT;
-    }
-    out->flags=0;
+    out->flags=in->flags&KM_CELL_ISOLATE && t->utf8 && km_tty_has(t,KM_TTYC_BIDI)?KM_CELL_ISOLATE:0;
     /* So that cells can be compared as memory. */
     memset(out->text+out->size,0,sizeof(out->text)-out->size);
 }

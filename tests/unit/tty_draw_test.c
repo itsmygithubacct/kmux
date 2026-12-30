@@ -109,9 +109,8 @@ static bool shows(const KmTty *t, const Terminal *m, const Type *type, unsigned 
     /* A symbol that the terminal thinks is wider loses to its neighbour. */
     if(type->wide_emoji && symbol(want)) return true;
     if(type->wide_emoji && x && symbol(before) && got->flags&KM_CELL_PADDING) return false;
-    bool blank=want->size==1 && want->text[0]==' ' && !want->attr;
     if(got->size!=want->size || memcmp(got->text,want->text,want->size) || got->attr!=want->attr || got->bg!=plain_colour(want->bg)) return false;
-    if(!blank && (got->fg!=plain_colour(want->fg) || plain_colour(got->us)!=plain_colour(want->us))) return false;
+    if(got->fg!=plain_colour(want->fg) || plain_colour(got->us)!=plain_colour(want->us)) return false;
     if(!want->link!=!got->link) return false;
     if(want->link) {
         const KmTtyLink *l=&t->links[want->link-1]; char text[256];
