@@ -160,7 +160,7 @@ void km_panes_tell_theme(void) {
         const KmList *panes=&((KmWindow *)km_server.windows.items[i])->panes;
         for(size_t n=0;n<panes->count;++n) {
             KmPane *p=panes->items[n]; if(!p->style_changed) continue;
-            p->style_changed=false; if(!p->theme_updates || p->closed || p->dead) continue;
+            p->style_changed=false; if(!(p->screen->mode&KM_MODE_THEME_UPDATES) || p->closed || p->dead) continue;
             int theme=km_pane_theme(p); if(theme==p->theme) continue;
             p->theme=theme; if(theme!=KM_THEME_UNKNOWN) km_vt_send_theme(p->vt,theme==KM_THEME_LIGHT);
         }

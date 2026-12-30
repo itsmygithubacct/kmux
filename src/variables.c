@@ -824,8 +824,18 @@ void km_variables_add_mouse(KmFormat *format, const KmMouse *mouse, const KmClie
     if(name) km_format_add(format,"mouse_status_range","%s",name);
 }
 
+static int32_t client_colour(const KmScope *scope, int32_t c) {
+    KmClient *client=scope->client; const KmTty *t=client?client->tty:NULL; unsigned count=t?km_tty_colours(t):1u<<24;
+    if(c&KM_COLOUR_THEME) {
+        int32_t theme[KM_THEME_COLOURS]; unsigned n=(unsigned)c&0xff; if(client) km_client_theme_colours(client,theme);
+        c=client && n<KM_THEME_COLOURS?theme[n]:km_colour_theme_terminal(n);
+    }
+    if(c!=KM_COLOUR_NONE && c&KM_COLOUR_RGB && count<1u<<24) c=km_colour_find_rgb((uint8_t)(c>>16),(uint8_t)(c>>8),(uint8_t)c);
+    if(c!=KM_COLOUR_NONE && c&KM_COLOUR_256 && count<256) { c=km_colour_256_to_16(c); if(c>7) c+=82; }
+    return c;
+}
 void km_variables_init(void) {
     static const KmFormatHost host_functions={.variable=variable,.known=known,.options=options,.environment=environment,.loop=loop,
-        .job=km_format_job,.animate=km_status_animate,.name_exists=name_exists,.search=search,.terminal=terminal,.attached=attached};
+        .job=km_format_job,.animate=km_status_animate,.name_exists=name_exists,.search=search,.terminal=terminal,.attached=attached,.client_colour=client_colour};
     km_format_host(&host_functions);
 }
