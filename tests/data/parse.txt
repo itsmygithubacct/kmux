@@ -1,0 +1,285 @@
+#! parse
+# Input is a configuration file; output is what source-file -v prints.
+set -g @a b	c:1: set-option -g @a b\n
+set -g @a b; set -g @b c	c:1: set-option -g @a b ; set-option -g @b c\n
+set -g @a b;set -g @b c;	c:1: set-option -g @a b ; set-option -g @b c\n
+set -g @a b\nset -g @b c\n	c:1: set-option -g @a b\nc:2: set-option -g @b c\n
+\n\nset -g @a b\n\n\nset -g @b c	c:3: set-option -g @a b\nc:6: set-option -g @b c\n
+set -g @a b # comment	c:1: set-option -g @a b\n
+set -g @a b # comment\nset -g @b c	c:2: set-option -g @a b ; set-option -g @b c\n
+set -g @a b\n# comment\nset -g @b c	c:1: set-option -g @a b\nc:3: set-option -g @b c\n
+# only a comment
+# comment continued \\\nset -g @a b
+#{not a format}\nset -g @a b
+set -g @a b#c	c:1: set-option -g @a "b#c"\n
+set -g @a #c	c:1: set-option -g @a\n
+set -g @a '#c'	c:1: set-option -g @a "#c"\n
+set -g @a "b c"	c:1: set-option -g @a "b c"\n
+set -g @a 'b c'	c:1: set-option -g @a "b c"\n
+set -g @a 'b"c'	c:1: set-option -g @a 'b"c'\n
+set -g @a "b'c"	c:1: set-option -g @a "b'c"\n
+set -g @a 'b"c\\d'	c:1: set-option -g @a 'b"c\\\\d'\n
+set -g @a "b\\"c"	c:1: set-option -g @a 'b"c'\n
+set -g @a b\\ c	c:1: set-option -g @a "b c"\n
+set -g @a b\\;c	c:1: set-option -g @a "b;c"\n
+set -g @a \\;	c:1: set-option -g @a \\;\n
+set -g @a '\\;'	c:1: set-option -g @a "\\\\;"\n
+set -g @a a\\\\b	c:1: set-option -g @a a\\\\b\n
+set -g @a a\\\\\\\\b	c:1: set-option -g @a a\\\\\\\\b\n
+set -g @a '\\n\\t\\e'	c:1: set-option -g @a \\\\n\\\\t\\\\e\n
+set -g @a "\\n\\t\\e\\a\\b\\f\\v\\r\\s"	c:1: set-option -g @a "\\n\\t\\033\\a\\b\\f\\v\\r "\n
+set -g @a \\101\\102	c:1: set-option -g @a AB\n
+set -g @a "\\377"	c:1: set-option -g @a \\377\n
+set -g @a "\\400"	c:1: invalid octal escape\n
+set -g @a "\\18"	c:1: invalid octal escape\n
+set -g @a "\\7"	c:1: invalid octal escape\n
+set -g @a "\\1"	c:1: invalid octal escape\n
+set -g @a "\\u00e9 \\u20ac \\U0001f600"	c:1: set-option -g @a "é € 😀"\n
+set -g @a "\\u00zz"	c:1: invalid \\u argument\n
+set -g @a "\\u12"	c:1: invalid \\u argument\n
+set -g @a "\\ud800"	c:1: invalid \\u argument\n
+set -g @a "\\U00110000"	c:1: set-option -g @a \xf4\x90\x80\x80\x0a
+set -g @a "\\u0041\\u000a"	c:1: set-option -g @a A\\n\n
+set -g @a "\\q\\w\\x"	c:1: set-option -g @a qwx\n
+set -g @a $FOO	c:1: set-option -g @a bar\n
+set -g @a "$FOO"	c:1: set-option -g @a bar\n
+set -g @a '$FOO'	c:1: set-option -g @a "\\$FOO"\n
+set -g @a ${FOO}x	c:1: set-option -g @a barx\n
+set -g @a $FOOx	c:1: set-option -g @a ''\n
+set -g @a "$EMPTY"	c:1: set-option -g @a ''\n
+set -g @a $SPACE	c:1: set-option -g @a "a b"\n
+set -g @a $	c:1: syntax error\n
+set -g @a $$	c:1: syntax error\n
+set -g @a "$ $1 $-"	c:1: set-option -g @a "$ $1 $-"\n
+set -g @a "${FOO"	c:1: invalid environment variable\n
+set -g @a ${1FOO}	c:1: set-option -g @a ''\n
+set -g @a ${}	c:1: set-option -g @a ''\n
+set -g @a "\\$FOO"	c:1: set-option -g @a "\\$FOO"\n
+set -g @a '$FOO' '${FOO}'	c:1: command set-option: too many arguments (need at most 2)\n
+set -g @a ~	c:1: set-option -g @a /home/test\n
+set -g @a ~/x	c:1: set-option -g @a /home/test/x\n
+set -g @a "~/x"	c:1: set-option -g @a /home/test/x\n
+set -g @a '~/x'	c:1: set-option -g @a \\~/x\n
+set -g @a a~/x	c:1: set-option -g @a a~/x\n
+set -g @a "a"~/x	c:1: set-option -g @a a/home/test/x\n
+set -g @a ""~/x	c:1: set-option -g @a /home/test/x\n
+set -g @a a""~/x	c:1: set-option -g @a a~/x\n
+set -g @a ~root/x	c:1: set-option -g @a /root/x\n
+set -g @a ~nosuchuser/x	c:1: syntax error\n
+set -g @a "~"	c:1: set-option -g @a /home/test\n
+set -g @a \\~	c:1: set-option -g @a \\~\n
+set -g @a ~x	c:1: syntax error\n
+set -g @a a:~	c:1: set-option -g @a a:~\n
+set -g @a "\\~/x"	c:1: set-option -g @a \\~/x\n
+set -g @a "a~b"	c:1: set-option -g @a a~b\n
+A=1	
+A=1 set -g @a $A	c:1: set-option -g @a 1\n
+A=1; set -g @a $A	c:1: set-option -g @a 1\n
+A=1\nset -g @a $A	c:2: set-option -g @a 1\n
+A="b c"\nset -g @a $A	c:2: set-option -g @a "b c"\n
+A=1 B=2	c:1: syntax error\n
+set -g @a A=1	c:1: set-option -g @a A=1\n
+A=$FOO$FOO\nset -g @a ${A}	c:2: set-option -g @a barbar\n
+set -g @a b; A=1	
+set -g @a b; A=1; set -g @b c	c:1: set-option -g @b c\n
+set -g @a b; A=1 set -g @b c	c:1: set-option -g @a b ; set-option -g @b c\n
+%hidden A=1\nset -g @a $A	c:2: set-option -g @a 1\n
+%hidden A=1 set -g @a b	c:1: syntax error\n
+%hidden	c:1: syntax error\n
+%hidden set	c:1: syntax error\n
+1A=2	c:1: unknown command: 1A=2\n
+A-B=2	c:1: unknown command: A-B=2\n
+=2	c:1: unknown command: =2\n
+A==2\nset -g @a $A	c:2: set-option -g @a =2\n
+A= set -g @a "x$A"	c:1: set-option -g @a x\n
+%if 1\nset -g @a b\n%endif	c:2: set-option -g @a b\n
+%if 0\nset -g @a b\n%endif	
+%if 1\nset -g @a b\n%else\nset -g @a c\n%endif	c:2: set-option -g @a b\n
+%if 0\nset -g @a b\n%else\nset -g @a c\n%endif	c:4: set-option -g @a c\n
+%if 0\nset -g @a b\n%elif 1\nset -g @a c\n%else\nset -g @a d\n%endif	c:4: set-option -g @a c\n
+%if 0\nset -g @a b\n%elif 0\nset -g @a c\n%else\nset -g @a d\n%endif	c:6: set-option -g @a d\n
+%if 1\nset -g @a b\n%elif 1\nset -g @a c\n%else\nset -g @a d\n%endif	c:2: set-option -g @a b\n
+%if 0\nset -g @a b\n%elif 0\nset -g @a c\n%elif 1\nset -g @a d\n%elif 1\nset -g @a e\n%endif	c:6: set-option -g @a d\n
+%if 1\n%if 0\nset -g @a b\n%else\nset -g @a c\n%endif\nset -g @a d\n%endif\nset -g @a e	c:5: set-option -g @a c\nc:7: set-option -g @a d\nc:9: set-option -g @a e\n
+%if 0\n%if 1\nset -g @a b\n%else\nset -g @a c\n%endif\nset -g @a d\n%endif\nset -g @a e	c:9: set-option -g @a e\n
+%if 1 set -g @a b %endif	c:1: set-option -g @a b\n
+%if 0 set -g @a b %endif	
+%if 1 set -g @a b %else set -g @a c %endif	c:1: set-option -g @a b\n
+%if 0 set -g @a b %else set -g @a c %endif	c:1: set-option -g @a c\n
+%if 0 set -g @a b %elif 1 set -g @a c %else set -g @a d %endif	c:1: set-option -g @a c\n
+%if 0 set -g @a b %elif 0 set -g @a c %else set -g @a d %endif	c:1: set-option -g @a d\n
+%if 0 set -g @a b %elif 0 set -g @a c %elif 1 set -g @a d %endif	c:1: set-option -g @a d\n
+%if 1 set -g @a b; set -g @b c %endif; set -g @c d	c:1: syntax error\n
+set -g @c d; %if 1 set -g @a b; set -g @b c %endif	c:1: set-option -g @c d ; set-option -g @a b ; set-option -g @b c\n
+set -g @c d; %if 0 set -g @a b; set -g @b c %endif; set -g @e f	c:1: syntax error\n
+%if 1 %if 1 set -g @a b %endif %endif	c:1: set-option -g @a b\n
+set -g @c d; %if 1\nset -g @a b\n%endif	c:1: syntax error\n
+%if 1\nset -g @a b\n%endif; set -g @c d	c:3: syntax error\n
+%if 1\nset -g @a b\n%endif set -g @c d	c:3: syntax error\n
+%if 1\nset -g @a b %endif	c:2: syntax error\n
+%if 1 set -g @a b\n%endif	c:1: syntax error\n
+%if 1\n%endif	c:2: syntax error\n
+%if 1\n\n%endif	
+%if 1 %endif	c:1: syntax error\n
+%if\nset -g @a b\n%endif	c:1: syntax error\n
+%if ""\nset -g @a b\n%endif\nset -g @a c	c:4: set-option -g @a c\n
+%if "0"\nset -g @a b\n%endif\nset -g @a c	c:4: set-option -g @a c\n
+%if 00\nset -g @a b\n%endif\nset -g @a c	c:2: set-option -g @a b\nc:4: set-option -g @a c\n
+%if a b\n%endif	c:1: syntax error\n
+%if $FOO\nset -g @a b\n%endif	c:2: set-option -g @a b\n
+%if $EMPTY\nset -g @a b\n%endif	
+%if $NOTSET\nset -g @a b\n%endif\nset -g @a c	c:4: set-option -g @a c\n
+%if #{==:a,a}\nset -g @a b\n%endif	c:2: set-option -g @a b\n
+%if #{==:a,b}\nset -g @a b\n%endif\nset -g @a c	c:4: set-option -g @a c\n
+%if "#{==:a,a}"\nset -g @a b\n%endif	c:2: set-option -g @a b\n
+%if #{==:#{l:a},#{l:a}}\nset -g @a b\n%endif	c:2: set-option -g @a b\n
+%if #{==:a,a\nset -g @a b\n%endif	c:1: syntax error\n
+%if #x\nset -g @a b\n%endif	c:2: syntax error\n
+%else\nset -g @a b	c:1: syntax error\n
+%elif 1\nset -g @a b	c:1: syntax error\n
+%endif	c:1: syntax error\n
+%if 1\nset -g @a b	c:2: syntax error\n
+%if 1\nset -g @a b\n%else\nset -g @a c\n%else\nset -g @a d\n%endif	c:5: syntax error\n
+%if 1\nset -g @a b\n%else\nset -g @a c\n%elif 1\nset -g @a d\n%endif	c:5: syntax error\n
+%foo	c:1: syntax error\n
+%1	c:1: unknown command: %1\n
+%%	c:1: unknown command: %%\n
+bind %1 set -g @a b	c:1: bind-key "%1" set -g @a b\n
+bind % set -g @a %1	c:1: bind-key \\% set -g @a "%1"\n
+%if 0\nA=1\n%endif\nset -g @a x$A	c:4: set-option -g @a x\n
+%if 1\nA=1\n%elif 1\nA=2\n%endif\nset -g @a x$A	c:6: set-option -g @a x2\n
+%if 1\nA=1\n%elif 0\nB=1\n%else\nA=3\n%endif\nset -g @a x$A	c:8: set-option -g @a x3\n
+%if 0\n%if 1\nA=1\n%endif\n%endif\nset -g @a x$A	c:6: set-option -g @a x\n
+%if 1\nfoo bar\n%endif	c:2: unknown command: foo\n
+%if 0\nfoo bar\n%endif	
+if -F 1 { set -g @a b }	c:1: set-option -g @a b\nc:1: if-shell -F 1 { set-option -g @a b }\n
+if -F 1 { set -g @a b } { set -g @a c }	c:1: set-option -g @a b\nc:1: set-option -g @a c\nc:1: if-shell -F 1 { set-option -g @a b } { set-option -g @a c }\n
+if -F 1 { set -g @a b; set -g @b c }	c:1: set-option -g @a b ; set-option -g @b c\nc:1: if-shell -F 1 { set-option -g @a b ; set-option -g @b c }\n
+if -F 1 {\n  set -g @a b\n  set -g @b c\n}	c:2: set-option -g @a b\nc:3: set-option -g @b c\nc:3: if-shell -F 1 { set-option -g @a b ;; set-option -g @b c }\n
+if -F 1 {\n  set -g @a b\n  set -g @b c\n}\nset -g @c d	c:2: set-option -g @a b\nc:3: set-option -g @b c\nc:3: if-shell -F 1 { set-option -g @a b ;; set-option -g @b c }\nc:5: set-option -g @c d\n
+if -F 1 {\n  set -g @a b ; set -g @c d\n\n  set -g @b c }	c:2: set-option -g @a b ; set-option -g @c d\nc:4: set-option -g @b c\nc:4: if-shell -F 1 { set-option -g @a b ; set-option -g @c d ;; set-option -g @b c }\n
+if -F 1 {}	c:1: if-shell -F 1 {  }\n
+if -F 1 { }	c:1: if-shell -F 1 {  }\n
+if -F 1 {\n\n}	c:3: if-shell -F 1 {  }\n
+if -F 1 {{ set -g @a b }}	c:1: syntax error\n
+if -F 1 { if -F 1 { set -g @a b } }	c:1: set-option -g @a b\nc:1: if-shell -F 1 { set-option -g @a b }\nc:1: if-shell -F 1 { if-shell -F 1 { set-option -g @a b } }\n
+if -F 1 { if -F 1 {\nset -g @a b\n} ; set -g @c d }	c:2: set-option -g @a b\nc:3: if-shell -F 1 { set-option -g @a b } ; set-option -g @c d\nc:3: if-shell -F 1 { if-shell -F 1 { set-option -g @a b } ; set-option -g @c d }\n
+if -F 1 "set -g @a b"	c:1: if-shell -F 1 "set -g @a b"\n
+if -F 0 "set -g @a { b }"	c:1: if-shell -F 0 "set -g @a { b }"\n
+if -F 1 { set -g @a b	c:1: syntax error\n
+if -F 1 { set -g @a b }}	c:1: syntax error\n
+if -F 1 set -g @a }	c:1: syntax error\n
+}	c:1: syntax error\n
+{ set -g @a b }	c:1: syntax error\n
+if -F 1 {\n%if 1\nset -g @a b\n%endif\n}	c:3: set-option -g @a b\nc:3: if-shell -F 1 { set-option -g @a b }\n
+if -F 1 { %if 0 set -g @a b %else set -g @a c %endif }	c:1: set-option -g @a c\nc:1: if-shell -F 1 { set-option -g @a c }\n
+if -F 1 {\n# comment }\nset -g @a b # }\n}	c:4: set-option -g @a b\nc:4: if-shell -F 1 { set-option -g @a b }\n
+if -F 1 { A=1 }\nset -g @a x$A	c:1: if-shell -F 1 {  }\nc:2: set-option -g @a x1\n
+if -F 1 {\nnosuch\n}	c:2: unknown command: nosuch\n
+if -F 1 {\nset -g @a b\nset -Q x\n}	c:2: set-option -g @a b\nc:3: command set-option: unknown flag -Q\n
+set -g @a { b }	c:1: ambiguous command: b, could be: bind-key, break-pane\n
+set -g { set } b	c:1: command set-option: too few arguments (need at least 1)\n
+bind x { set -g @a b }	c:1: set-option -g @a b\nc:1: bind-key x { set-option -g @a b }\n
+bind x set -g @a b \\; set -g @b c	c:1: bind-key x set -g @a b \\; set -g @b c\n
+bind x "set -g @a b ; set -g @b c"	c:1: bind-key x "set -g @a b ; set -g @b c"\n
+bind x { set -g @a "b c" ; display -p "#{x}" }	c:1: set-option -g @a "b c" ; display-message -p "#{x}"\nc:1: bind-key x { set-option -g @a "b c" ; display-message -p "#{x}" }\n
+bind -n C-x {\n  if -F 1 {\n    set -g @a b\n  }\n}	c:3: set-option -g @a b\nc:3: if-shell -F 1 { set-option -g @a b }\nc:3: bind-key -n C-x { if-shell -F 1 { set-option -g @a b } }\n
+bind-key -T prefix x display-message -d 0 hello	c:1: bind-key -T prefix x display-message -d 0 hello\n
+display-message	c:1: display-message\n
+display-message -d 0 -p "x"	c:1: display-message -p -d 0 x\n
+display -p -- -x	c:1: display-message -p -x\n
+display -pd0 -tx y	c:1: display-message -p -d 0 -t x y\n
+display -d	c:1: command display-message: -d expects an argument\n
+nosuch	c:1: unknown command: nosuch\n
+nosuch x y	c:1: unknown command: nosuch\n
+s x	c:1: ambiguous command: s, could be: save-buffer, select-layout, select-pane, select-window, send-keys, send-prefix, server-access, set-buffer, set-environment, set-hook, set-option, set-window-option, show-buffer, show-environment, show-hooks, show-messages, show-options, show-prompt-history, show-window-options, source-file, split-window, start-server, suspend-client, swap-pane, swap-window, switch-client, switch-mode\n
+se x	c:1: ambiguous command: se, could be: select-layout, select-pane, select-window, send-keys, send-prefix, server-access, set-buffer, set-environment, set-hook, set-option, set-window-option\n
+set	c:1: command set-option: too few arguments (need at least 1)\n
+set -	c:1: set-option -\n
+set -- @a b	c:1: set-option @a b\n
+set -g @a -b	c:1: set-option -g @a -b\n
+set -g @a -- -b	c:1: command set-option: too many arguments (need at most 2)\n
+set -Z @a b	c:1: command set-option: unknown flag -Z\n
+set -g_ @a b	c:1: command set-option: invalid flag -_\n
+set -? x	c:1: usage: set-option [-aFgopqsuUw] [-t target-pane] option [value]\n
+set -g @a b c	c:1: command set-option: too many arguments (need at most 2)\n
+if	c:1: command if-shell: too few arguments (need at least 2)\n
+bind	c:1: command bind-key: too few arguments (need at least 1)\n
+bind -N "a note" x	c:1: bind-key -N "a note" x\n
+bind -N	c:1: command bind-key: -N expects an argument\n
+new -d -s x -e A=1 -e B=2	c:1: new-session -d -e A=1 -e B=2 -s x\n
+new -ds x	c:1: new-session -d -s x\n
+new -A	c:1: new-session -A\n
+split-pane -h	c:1: split-window -h\nc:1: split-window -h\n
+splitp -h -l 50%	c:1: split-window -h -l "50%"\nc:1: split-window -h -l "50%"\n
+info	c:1: show-messages -JT\nc:1: show-messages -JT\n
+choose-window -N	c:1: choose-tree -Nw\nc:1: choose-tree -Nw\n
+splitp { set }	c:1: command set-option: too few arguments (need at least 1)\n
+set -g @a "b\nc"	c:2: set-option -g @a b\\nc\n
+set -g @a "b\n   c"	c:2: set-option -g @a b\\nc\n
+set -g @a "b\n   # comment\n   c"	c:3: set-option -g @a b\\n\\nc\n
+set -g @a "b\n   #{c}\n  #,d"	c:3: set-option -g @a "b\\n#{c}\\n#,d"\n
+set -g @a 'b\n   # comment\n   c'\nset -g @b c	c:3: set-option -g @a b\\n\\nc\nc:4: set-option -g @b c\n
+set -g @a "b\n#\nc\nd"	c:3: set-option -g @a b\\n\\nd\n
+set -g @a "b\n~/x"	c:2: set-option -g @a b\\n~/x\n
+set -g @a "b	c:1: set-option -g @a b\n
+set -g @a 'b\nset -g @c d	c:2: set-option -g @a "b\\nset -g @c d"\n
+set -g @a \\\nb	c:2: set-option -g @a b\n
+set -g \\\n @a \\\n b\nset -g @c d	c:3: set-option -g @a b\nc:4: set-option -g @c d\n
+set -g @a b\\\nc	c:2: set-option -g @a bc\n
+set -g @a "b\\\nc"	c:2: set-option -g @a bc\n
+set -g @a b\\\\\nset -g @c d	c:1: set-option -g @a b\\\\\nc:2: set-option -g @c d\n
+set -g @a b\\	c:1: syntax error\n
+set -g @a "b\\	c:1: syntax error\n
+set\t-g\t@a\tb	c:1: set-option -g @a b\n
+  set -g @a b  	c:1: set-option -g @a b\n
+set -g @a b\x0d\nset -g @c d\x0d\n	c:1: set-option -g @a b\nc:2: set-option -g @c d\n
+set -g @a "b\x0d\nc"	c:2: set-option -g @a b\\r\\nc\n
+set -g @a b\x0dc	c:1: set-option -g @a b\\rc\n
+\x0dset -g @a b	c:1: unknown command: \x0dset\n
+;	c:1: syntax error\n
+; set -g @a b	c:1: syntax error\n
+set -g @a b ;; set -g @a c	c:1: set-option -g @a b ; set-option -g @a c\n
+set -g @a b ; ; set -g @a c	c:1: set-option -g @a b ; set-option -g @a c\n
+set -g @a ''	c:1: set-option -g @a ''\n
+set -g @a "" ''	c:1: command set-option: too many arguments (need at most 2)\n
+set -g @a é	c:1: set-option -g @a é\n
+set -g @a \xe9	c:1: set-option -g @a \\351\n
+set -g @a "\xf0\x9f"	c:1: set-option -g @a \\360\\237\n
+set -g @a \x01\x7f	c:1: set-option -g @a \\001\\177\n
+set -g @a a=b	c:1: set-option -g @a a=b\n
+set -g @a [a]	c:1: set-option -g @a [a]\n
+set -g @a "#[fg=red]"	c:1: set-option -g @a "#[fg=red]"\n
+set -g @a !	c:1: set-option -g @a !\n
+set -g @a "!"	c:1: set-option -g @a !\n
+set -g @a '%'	c:1: set-option -g @a \\%\n
+set -g @a '%a'	c:1: set-option -g @a "%a"\n
+set -g @a a%	c:1: set-option -g @a "a%"\n
+set -g @a '{'	c:1: set-option -g @a \\{\n
+set -g @a '}'	c:1: set-option -g @a \\}\n
+set -g @a '{a'	c:1: set-option -g @a "{a"\n
+set -g @a '$'	c:1: set-option -g @a \\$\n
+set -g @a 'a$'	c:1: set-option -g @a "a$"\n
+set -g @a 'a$b'	c:1: set-option -g @a "a\\$b"\n
+set -g @a '$1'	c:1: set-option -g @a "$1"\n
+set -g @a '${a}'	c:1: set-option -g @a "\\${a}"\n
+set -g @a '"'	c:1: set-option -g @a \\"\n
+set -g @a "'"	c:1: set-option -g @a \\'\n
+set -g @a '\\'	c:1: set-option -g @a \\\\\n
+set -g @a 'a\\'	c:1: set-option -g @a a\\\\\n
+set -g @a ' '	c:1: set-option -g @a " "\n
+set -g @a ' a'	c:1: set-option -g @a " a"\n
+set -g @a '~a b'	c:1: set-option -g @a "\\~a b"\n
+set -g @a '~;'	c:1: set-option -g @a "\\~;"\n
+set -g @a '~"'	c:1: set-option -g @a '~"'\n
+set -g @a '#'	c:1: set-option -g @a \\#\n
+set -g @a 'a#'	c:1: set-option -g @a "a#"\n
+set -g @a '"~'	c:1: set-option -g @a '"~'\n
+set -g @a a{b	c:1: set-option -g @a "a{b"\n
+set -g @a a}b	c:1: syntax error\n
+set -g @a a{b}	c:1: syntax error\n
+set -g @a "\\U00200000"	c:1: set-option -g @a \\370\\210\\200\\200\\200\n
+set -g @a "\\U04000000"	c:1: set-option -g @a \\374\\204\\200\\200\\200\\200\n
+set -g @a "\\U7fffffff"	c:1: set-option -g @a \\375\\277\\277\\277\\277\\277\n
+set -g @a "\\U80000000"	c:1: invalid \\U argument\n
+set -g @a "\\udfff"	c:1: invalid \\u argument\n
