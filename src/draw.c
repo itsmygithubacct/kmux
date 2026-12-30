@@ -192,6 +192,7 @@ void km_client_draw(KmClient *c) {
     if(!c->frame) c->frame=km_frame_new(c->cols,c->rows);
     if(c->frame->cols!=c->cols || c->frame->rows!=c->rows) km_frame_resize(c->frame,c->cols,c->rows);
     KmFrame *f=c->frame; Picture d={.client=c,.scene=KM_SCENE_EMPTY}; KmScene *s=&d.scene; const KmScope scope=km_scope(c,NULL,NULL,NULL);
+    km_tty_cell_size(c->tty,c->cell_width,c->cell_height); s->shows=km_tty_shows(c->tty);
     if(!c->drawn) c->drawn=km_alloc(sizeof(*c->drawn));
     struct KmDrawn *k=c->drawn; d.again=c->redraw || c->redraw_status || !k->known || k->window!=w->id || k->active!=w->active->id;
     if(d.again) {
@@ -201,7 +202,6 @@ void km_client_draw(KmClient *c) {
             KmFormat *format=km_format_new(&scope); k->title=km_format_expand_time(format,km_options_string(options,"set-titles-string")); km_format_free(format);
         }
     }
-    km_tty_cell_size(c->tty,c->cell_width,c->cell_height); s->shows=km_tty_shows(c->tty);
     s->cols=c->cols; s->rows=c->rows; s->window_cols=w->cols; s->window_rows=w->rows;
     describe_lines(&d); describe_panes(&d); choose_view(&d); describe_top(&d); focus_prompt(&d);
     s->indicators=(KmIndicators)km_options_number(w->options,"pane-border-indicators");

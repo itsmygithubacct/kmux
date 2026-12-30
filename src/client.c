@@ -408,7 +408,7 @@ void km_clients_before_sleep(void) {
     for(size_t i=0;i<all.count;++i) {
         KmClient *c=all.items[i];
         if(c->flags&KM_CLIENT_EXITING) finish_exit(c);
-        else if(c->session && c->started && !km_stream_pending(c->io) && km_tty_send(c->tty)) c->redraw=true; /* all of an image is there */
+        else if(c->session && c->started && !km_stream_pending(c->io) && km_tty_send(c->tty)) c->redraw_output=true; /* all of an image is there */
         if(!(c->flags&KM_CLIENT_EXITING) && c->session && c->started && (c->redraw || c->redraw_status || c->redraw_output)) {
             /* A terminal that has not taken the last frame gets no new one: it would only fall
              * further behind. drained() is not needed; its write wakes the loop. */

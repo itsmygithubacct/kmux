@@ -111,13 +111,13 @@ static void make_blank(KmCell *c) {
     c->text[0]=' '; memset(c->text+1,0,sizeof(c->text)-1);
     c->size=c->width=1; c->flags=0;
 }
-static bool is_plain_text(const KmCell *c) {
-    return c->size==1 && c->width==1 && !c->flags && c->text[0]>=' ' && c->text[0]<0x7f && !(c->attr&KM_ATTR_CHARSET);
-}
 /* A placeholder, with the numbers that its image has in this terminal. */
 static void resolve_holder(const KmTty *t, KmCell *in) {
     int32_t image,place; if(!km_tty_holder(t,(unsigned)in->fg,&image,&place)) { make_blank(in); in->fg=KM_COLOUR_DEFAULT; in->flags=0; return; }
     in->fg=image; in->us=place; in->flags=0;
+}
+static bool is_plain_text(const KmCell *c) {
+    return c->size==1 && c->width==1 && !c->flags && c->text[0]>=' ' && c->text[0]<0x7f && !(c->attr&KM_ATTR_CHARSET);
 }
 static void resolve_row(KmTty *t, const KmFrame *f, unsigned y) {
     const KmCell *from=f->row[y],*like=NULL,*done=NULL; /* the last plain character, and what became of it */
@@ -312,6 +312,9 @@ static void write_cell(KmTty *t, unsigned x, unsigned y, bool joins) {
     }
 }
 static bool differs(const KmTty *t, unsigned x, unsigned y) { return !same(shown_at(t,x,y),wanted_at(t,x,y)); }
+void km_tty_mark(KmTty *t, unsigned x, unsigned y, unsigned cols, unsigned rows) {
+    for(unsigned row=y;row<t->rows && row-y<rows;++row) for(unsigned at=x;at<t->cols && at-x<cols;++at) mark_unknown(t,at,row);
+}
 /* The first column from x on where two rows are not the same, or n. Cells that are the same mostly are copies of one
  * another, so many of them are compared as memory first. That can only say "different" too often. */
 static unsigned next_difference(const KmCell *a, const KmCell *b, unsigned x, unsigned n) {
@@ -322,9 +325,6 @@ static unsigned next_difference(const KmCell *a, const KmCell *b, unsigned x, un
         x=end;
     }
     return n;
-}
-void km_tty_mark(KmTty *t, unsigned x, unsigned y, unsigned cols, unsigned rows) {
-    for(unsigned row=y;row<t->rows && row-y<rows;++row) for(unsigned at=x;at<t->cols && at-x<cols;++at) mark_unknown(t,at,row);
 }
 
 /* A few unchanged cells can be shorter to write again than to jump over. */
