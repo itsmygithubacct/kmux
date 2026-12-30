@@ -172,7 +172,8 @@ static void draw_pane(Drawing *d, KmPane *p, const KmPlace *place) {
     draw_number(d,p,(unsigned)number,&a);
 }
 static void draw(Panes *data) {
-    KmScreen *s=data->pane->mode_screen; Drawing d={.data=data,.screen=s}; KmWindow *w=source(data,&d.scope); if(!w || !w->layout) return;
+    KmScreen *s=data->pane->mode_screen; Drawing d={.data=data,.screen=s}; KmWindow *w=source(data,&d.scope);
+    if(!w || !w->layout || !w->panes.count) return; /* join-pane can just have taken its last pane */
     d.layout=w->layout; km_layout_whole_size(w->layout,&d.cols,&d.rows); d.fits=d.cols<=s->cols && d.rows<=s->rows; d.map=km_alloc((size_t)s->cols*s->rows+1);
     KmPlace place; data->area_count=0; km_screen_clear(s,0,0,s->cols,s->rows,KM_COLOUR_DEFAULT);
     for(size_t i=0;i<w->panes.count;++i) { KmPane *p=w->panes.items[i]; if(km_layout_whole_place(w->layout,p->id,&place) && !place.floating) draw_pane(&d,p,&place); }
