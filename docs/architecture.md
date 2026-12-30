@@ -123,3 +123,6 @@ virtual machine, because panes run shells and commands from test input.
 | `compare_commands.py` | Many command lines with both, comparing output, errors and exit status. A new command line is one more line in `GROUPS` |
 | `hostile_client.py` | Broken and hostile messages to a kmux built with `SANITIZE=1`. Looks for crashes, a server that stops answering and descriptors left open |
 | `random_commands.py` | Random commands in a kmux built with `SANITIZE=1`, looking for crashes and servers that stop answering |
+
+`tests/stress/` does the same with terminals, keys, the mouse, output of programs and clients that vanish, makes the
+steps to a fault short, and keeps them as cases. It also compares speed and memory with tmux. See its README.

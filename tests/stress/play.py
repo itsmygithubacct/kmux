@@ -176,7 +176,8 @@ class Round:
         status, out = self.ask("list-panes", "-a", "-F", "#{window_id} #{window_width} #{window_height} #{pane_id} #{pane_active} #{pane_left} #{pane_top} #{pane_width} #{pane_height} #{pane_floating_flag} #{window_zoomed_flag} #{window_panes}")
         if status == "TIMEOUT":
             if self.alive(): self.stop(); raise Fault("hang")
-        if status == 1 and out.strip() in ("no current target", "no server running"): return  # no sessions are left
+        # No sessions are left. A command-error hook that fails as well says it again.
+        if status == 1 and set(out.strip().splitlines()) <= {"no current target", "no server running"}: return
         if status: raise Fault("the server has gone" if not self.alive() else f"list-panes failed: {status} {out[:200]}")
         windows = {}
         for line in out.splitlines():

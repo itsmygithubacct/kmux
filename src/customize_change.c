@@ -235,9 +235,12 @@ static void reset_item(const CustomItem *item) {
         if(!old && is_current(item)) km_tree_up(item->mode->tree);
         km_bindings_reset(item->table,item->bound);
     } else if(item->kind==CUSTOM_OPTION && !item->key && custom_valid(item,NULL)) {
+        /* A change can give the windows another size, which makes the list again and frees the item. */
+        char *name=km_strdup(item->name);
         for(KmOptions *options=item->options,*next;options;options=next) {
-            next=km_options_parent(options); if(km_options_get_only(options,item->name)) unset(options,item->name,NULL);
+            next=km_options_parent(options); if(km_options_get_only(options,name)) unset(options,name,NULL);
         }
+        km_free(name);
     }
 }
 static void change(void *data, void *value, KmClient *c, KmKey key) { const Customize *d=data; (void)c; (void)key; if(d->resets) reset_item(value); else unset_item(value); }
@@ -305,7 +308,8 @@ static void start_edit(Customize *d, const CustomItem *item, KmClient *c) {
 }
 
 bool custom_key(void *data, KmClient *c, KmKey key, const KmMouse *m, unsigned x, bool finished) {
-    Customize *d=data; const CustomItem *item=km_tree_current(d->tree); unsigned tagged=km_tree_tagged(d->tree); (void)m; (void)x;
+    /* A copy: a new value can give the windows another size, which makes the list again and frees its items. */
+    Customize *d=data; const CustomItem *now=km_tree_current(d->tree); CustomItem *item=now?custom_copy(now):NULL; unsigned tagged=km_tree_tagged(d->tree); (void)m; (void)x;
     bool option=item && item->kind==CUSTOM_OPTION,variable=item && item->kind==CUSTOM_ENVIRONMENT;
     switch(key) {
     case 'e': start_edit(d,item,c); break;
@@ -327,5 +331,6 @@ bool custom_key(void *data, KmClient *c, KmKey key, const KmMouse *m, unsigned x
     case 'H': d->hide_global=!d->hide_global; km_tree_build(d->tree); break;
     case 'C': d->hide_default=!d->hide_default; km_tree_build(d->tree); break;
     }
+    custom_free(item);
     return finished;
 }
