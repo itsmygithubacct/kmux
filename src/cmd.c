@@ -57,6 +57,22 @@ char *km_clean_name(const char *name, bool untrusted) {
     km_free(copy);
     return clean;
 }
+char *km_name_argument(KmItem *item, const char *text, const KmScope *scope, const char *what) {
+    char *name=km_expand(item,text,scope),*clean=km_clean_name(name,false);
+    if(!clean) km_item_error(item,"invalid %s name: %s",what,name);
+    km_free(name);
+    return clean;
+}
+char *km_folder_argument(KmItem *item) {
+    const char *folder=km_args_get(item->command->args,'c');
+    KmScope scope={.client=item->client,.session=item->target.session};
+    return folder?km_expand(item,folder,&scope):NULL;
+}
+KmEnviron *km_environ_argument(const KmArgs *args) {
+    KmEnviron *environ=km_environ_new();
+    for(unsigned i=0;i<km_args_values(args,'e');++i) km_environ_put(environ,km_args_value(args,'e',i),false);
+    return environ;
+}
 const char *km_shell_for(const KmSession *session) {
     const char *shell=km_options_string(session?session->options:km_server.session_options,"default-shell");
     const char *name=strrchr(shell,'/');
@@ -160,6 +176,22 @@ KmCommandList *km_argument_commands(KmCommand *command, KmItem *item, unsigned i
     if(!list) { km_item_error(item,"%s",error); km_free(error); }
     km_deferred_free(deferred);
     return list;
+}
+
+KmZoom km_zoom_push(KmWindow *window, bool always, bool keep) {
+    KmPane *pane=km_window_zoomed_pane(window);
+    KmZoom zoom={.window=window,.pane=pane?pane->id:KM_PANE_NONE,.again=keep && (always || pane)};
+    km_window_unzoom(window);
+    return zoom;
+}
+void km_zoom_pop(const KmZoom *zoom) {
+    KmWindow *window=zoom->window; KmPane *pane=window->active;
+    if(!zoom->again || !pane) return;
+    /* What floats over a zoomed pane is not what is zoomed. */
+    if(pane->over_zoom && pane->floating) for(size_t i=0;i<window->panes.count;++i) {
+        KmPane *before=window->panes.items[i]; if(before->id==zoom->pane) pane=before;
+    }
+    km_window_zoom(window,pane);
 }
 
 bool km_flag_number(KmItem *item, const KmArgs *args, char flag, const char *name, int64_t low, int64_t high, int64_t *out) {

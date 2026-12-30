@@ -21,6 +21,10 @@ void km_listing_print(KmListing *, KmFormat *);            /* frees the format *
 
 /* ---- Names, folders, programs */
 char *km_clean_name(const char *, bool untrusted); /* NULL if it is not UTF-8. untrusted: no #( in it */
+/* A name from a flag, expanded and clean. NULL after "invalid WHAT name: x". */
+char *km_name_argument(KmItem *, const char *text, const KmScope *, const char *what);
+char *km_folder_argument(KmItem *);                /* -c for a new program, NULL if not given */
+KmEnviron *km_environ_argument(const KmArgs *);    /* all -e */
 const char *km_shell_for(const KmSession *);       /* default-shell, or /bin/sh if that is no good */
 char *km_words_text(const KmStrings *);            /* one line, quoted where needed */
 /* ignore-size, read-only and so on, with ! to clear. */
@@ -37,6 +41,12 @@ KmCommandList *km_deferred_commands(KmDeferred *, char *const *with, unsigned co
 void km_deferred_free(KmDeferred *);
 /* The same at once. NULL if it is wrong, which is reported. */
 KmCommandList *km_argument_commands(KmCommand *, KmItem *, unsigned index, bool expand);
+
+/* ---- A command that needs all panes in their places, and zooms again afterwards. The pane that is active
+ * then is the one that gets zoomed. */
+typedef struct { KmWindow *window; uint32_t pane; bool again; } KmZoom;
+KmZoom km_zoom_push(KmWindow *, bool always, bool keep); /* always: zoom afterwards even if it was not */
+void km_zoom_pop(const KmZoom *);
 
 /* ---- Numbers in flags, with the error reported as "NAME: invalid" and so on */
 bool km_flag_number(KmItem *, const KmArgs *, char flag, const char *name, int64_t low, int64_t high, int64_t *);
