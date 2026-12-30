@@ -21,10 +21,11 @@ kmux is new code that behaves like tmux 3.8a. This page is for people who change
 | Compositor | `compose` `compose_map` | Cells, screens, frames, layout places. No server objects |
 | Language | `args` `parse` `command` `options` `options_table` `style` `format` | Base. Reaches objects only through callbacks |
 | Layout | `layout` `layout_floating` `layout_named` `layout_text` `json` | Base. Works on numbers, not panes |
-| Objects | `model` `session` `window` `pane` `spawn` `environ` | All of the above |
+| Objects | `model` `session` `window` `pane` `program` `environ` | All of the above |
 | Prompts | `prompt` `prompt_text` `prompt_complete` `prompt_draw` `prompt_history` | Options, formats and command names. Not where they are shown |
 | Server | `server` `client` `queue` `target` `variables` `draw` `status` `input` `prompt_pane` | Objects |
-| Modes | `mode` `tree` `tree_draw` `choose_*` `switcher` `customize*` `editor` | Objects and prompts |
+| Modes | `mode` `clock` `panes_mode` `tree` `tree_draw` `choose_*` `switcher` `customize*` `editor` | Objects and prompts |
+| On top | `menu` `overlay` `popup` `box` | Objects and the parser for programs |
 | Commands | `cmd_*` `command_table` | Everything |
 
 Modules use each other only through their headers. A module that would need to know about an object
@@ -53,6 +54,22 @@ the terminal writer leaves those alone. They are drawn again when the prompt clo
 The history file belongs to the user. It is written only if all of it was read and nobody has changed it since. If
 it did change, it is read again and the new lines are put after it. The new file gets a name of its own first and
 then takes the place of the old one.
+
+## Menus, popups and other things on top
+
+A menu (`menu.h`) belongs to a window. Every client that shows the window sees it and can use it, and its place is one
+in the window. A popup (`overlay.h`, `popup.c`) belongs to one client, lies over everything and is placed on the terminal.
+Both keep their own `KmScreen`, and `draw.c` puts these into the scene, so nothing below has to be drawn again or stopped.
+
+A popup runs a program as a pane does. `program.c` starts one for both. The rest differs: a popup has no number, no
+options and no history, and its program does not learn about other kinds of clients. `KmVtHost` in `popup.c` says what the
+program may do outside its box: nearly nothing.
+
+`taken()` in `input.c` is the order in which keys are offered: message, popup, dead or modal pane, menu, prompts, and then
+the key tables. A command that ran before a key can open a menu, so all but the prompts are asked again when it is the
+key's turn.
+
+`display-panes` and `clock-mode` are modes of a pane (`panes_mode.c`, `clock.c`), as in tmux 3.8a. They share the big digits.
 
 ## Lists to choose from
 
