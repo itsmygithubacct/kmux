@@ -111,7 +111,7 @@ struct KmClient {
     KmScreen *status[5]; char *status_text[5]; KmStyleRanges status_ranges[5]; KmCell status_base; KmTimer status_timer;
     char *key_table; bool repeating; KmTimer repeat_timer; KmKey last_key; /* key_table NULL: the default one */
     uint64_t table_time;         /* when it was chosen, for prefix-timeout */
-    char *message; bool message_ignore_keys,message_ignore_styles; KmTimer message_timer;
+    char *message; bool message_ignore_keys,message_ignore_styles,message_no_freeze; KmTimer message_timer;
     struct KmPrompt *prompt;     /* prompt.h */
     struct KmOverlay *overlay;   /* menu or popup, overlay.h */
     struct KmControl *control;   /* control mode, control.h */
