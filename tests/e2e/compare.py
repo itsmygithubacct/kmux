@@ -712,7 +712,7 @@ def tree_menu(s):
     menu("below", 40, 20, "q", styles=True); s.run("display-message", "-p", MODE)
     s.run("choose-tree", "-w"); menu("the list changes", 20, 5); s.run("kill-session", "-t", "two"); s.run("refresh-client", "-S", show=False); s.screen("without the line"); s.keys("t"); s.screen("a key for no line")
     menu("the mode ends", 20, 2); s.run("send-keys", "-X", "-t", "one:0", "cancel"); s.run("respawn-pane", "-k", "-t", "one:0", "echo new; exec cat"); s.screen("no list"); s.keys("Enter"); s.screen("chosen for no list"); s.keys("Escape")
-    s.run("choose-buffer"); menu("of a buffer", 20, 2, "t"); menu("deletes", 20, 1, "d"); menu("closes", 20, 1, "Escape"); s.keys("q")
+    s.run("choose-buffer", "-F", "#{buffer_sample}"); menu("of a buffer", 20, 2, "t"); menu("deletes", 20, 1, "d"); menu("closes", 20, 1, "Escape"); s.keys("q")
     s.run("choose-client", "-F", "client"); menu("of a client", 20, 1, "t"); s.keys("q")
     s.run("customize-mode"); menu("of an option", 20, 2, "Right"); menu("on a heading", 10, 1, "Escape"); s.close()
 
