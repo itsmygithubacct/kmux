@@ -19,6 +19,7 @@
 #define _GNU_SOURCE
 #include "control.h"
 #include "events.h"
+#include "menu.h"
 #include "model.h"
 #include "queue.h"
 #include "utf8.h"
@@ -45,6 +46,7 @@ void km_window_unref(KmWindow *w) {
     if(!w) return;
     if(--w->references) return;
     ++w->references; /* closing panes must not come back here */
+    km_menu_drop(w);
     km_notify("window-closed",NULL,w,NULL,NULL);
     /* Without a layout, so that a mode that closes with its pane does not arrange the others again. */
     km_layout_free(w->layout); w->layout=NULL;
@@ -149,7 +151,7 @@ void km_window_resize(KmWindow *w, unsigned cols, unsigned rows) {
     /* It can be no smaller than its layout. */
     w->cols=cols>least_cols?cols:least_cols; w->rows=rows>least_rows?rows:least_rows;
     if(zoomed) km_window_zoom(w,zoomed);
-    km_window_apply_layout(w);
+    km_window_apply_layout(w); km_menu_fit(w);
     km_notify("window-layout-changed",NULL,w,NULL,NULL);
     if(w->cols!=old_cols || w->rows!=old_rows) km_notify_with("window-resized",NULL,w,NULL,NULL,km_event_sizes(w->cols,w->rows,old_cols,old_rows));
 }
