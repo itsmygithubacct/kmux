@@ -77,6 +77,42 @@ class Side:
 
     def close(self): self.out("kill-server"); self.run("kill-server", show=False)
 
+class Control:
+    """A client in control mode, as a program such as Kilix uses it."""
+    def __init__(self, side, *args, flag="-C"):
+        self.side = side; self.data = b""
+        self.process = subprocess.Popen([*side.command, flag, *args], env=side.env, cwd=side.folder, stdin=subprocess.PIPE,
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        os.set_blocking(self.process.stdout.fileno(), False)
+
+    def read(self, quiet=0.3, limit=4.0):
+        end = time.time() + limit; since = time.time()
+        while time.time() < end and time.time() - since < quiet:
+            new = self.process.stdout.read()
+            if new: self.data += new; since = time.time()
+            time.sleep(0.02)
+        text, self.data = self.data.decode(errors="replace"), b""
+        return text
+
+    def show(self, title, **wait):
+        """What came: output of each pane in one piece, since its parts depend on timing, then the rest."""
+        output, rest = {}, []
+        for line in self.read(**wait).splitlines():
+            m = re.match(r"%(?:extended-)?output (%\d+) (?:\d+ : )?(.*)", line)
+            if m: output[m[1]] = output.get(m[1], "") + m[2]; continue
+            line = re.sub(r"^(%(?:begin|end|error)) \d+ \d+ ", r"\1 T N ", line)
+            rest.append(re.sub(r"client-\d+", "client-PID", line))
+        self.side.note("control " + title, "".join(f"{k} wrote {v}\n" for k, v in sorted(output.items())) + "\n".join(rest))
+
+    def send(self, line, **wait):
+        self.process.stdin.write(line.encode() + b"\n"); self.process.stdin.flush(); self.show(line, **wait)
+
+    def end(self, title="end"):
+        self.process.stdin.close()
+        try: status = self.process.wait(5)
+        except subprocess.TimeoutExpired: self.process.kill(); status = "TIMEOUT"
+        self.show(title); self.side.note("control status", str(status))
+
 GROUPS = {}
 def group(f): GROUPS[f.__name__] = f; return f
 
@@ -131,6 +167,34 @@ def two_clients(s):
     s.run("new-session", "-d", "-s", "one", "-x", "80", "-y", "24", "cat"); s.open("attach-session"); s.settle()
     s.open("attach-session", cols=70, rows=20); s.settle(); s.run("ls", "-F", "#{session_attached} #{window_width}x#{window_height}")
     s.text("both"); s.screen("second"); s.run("detach-client", "-s", "one"); s.screen("both gone"); s.close()
+
+@group
+def control(s):
+    c = Control(s, "new-session", "-s", "one", "-x", "80", "-y", "24", "cat"); c.show("start")
+    for line in ("list-sessions -F '#{session_name} #{session_attached}'", "display-message -p '#{client_flags} #{client_control_mode}'",
+                 "nosuch", "list-windows -t nosuch", "display-message -p 'a", "send-keys 'hello' Enter", "send-keys 'back\\\\slash' Tab x Enter",
+                 "new-window -n two cat", "split-window cat", "rename-window three", "select-window -t 0", "resize-pane -t one:1.0 -y 5",
+                 "refresh-client -C 100x40", "refresh-client -C @1:90x30", "refresh-client -C bad", "list-windows -F '#{window_id} #{window_width}x#{window_height}'",
+                 "select-pane -t one:1.0", "resize-pane -Z -t one:1.0", "kill-pane -t one:1.1", "swap-window -s 0 -t 1", "rename-session uno",
+                 "new-session -d -s other cat", "rename-window -t other: elsewhere", "kill-session -t other", "kill-window -t uno:two", "display-message shown"):
+        c.send(line)
+    c.send("set-buffer -b mine text"); c.send("delete-buffer -b mine")
+    c.send("list-sessions -F x ; list-windows -F y"); c.send("run-shell 'echo from a job'")
+    c.send("new-window -d 'printf last; exec sleep 0.3'", quiet=0.7); c.send("detach-client"); c.end(); s.run("ls", "-F", "#{session_name}"); s.run("kill-server", show=False)
+
+@group
+def control_flow(s):
+    s.run("new-session", "-d", "-s", "one", "-x", "80", "-y", "24", "cat"); c = Control(s, "attach-session", "-t", "one", flag="-C"); c.show("start")
+    c.send("refresh-client -A %0:off"); c.send("send-keys unseen Enter"); c.send("refresh-client -A %0:on"); c.send("send-keys seen Enter")
+    c.send("refresh-client -A %0:pause"); c.send("send-keys paused Enter"); c.send("refresh-client -A %0:continue"); c.send("send-keys again Enter")
+    c.send("refresh-client -f no-output"); c.send("send-keys quiet Enter"); c.send("refresh-client -f '!no-output'"); c.send("send-keys loud Enter")
+    c.send("refresh-client -f pause-after=1"); c.send("send-keys extended Enter"); c.send("refresh-client -f '!pause-after'")
+    c.send("refresh-client -B 'name::#{session_name}-#{window_index}'", quiet=1.6); c.send("refresh-client -B 'all:%*:#{pane_id}'", quiet=1.6)
+    c.send("rename-session uno", quiet=1.6); c.send("refresh-client -B name"); c.send("rename-session one", quiet=1.6)
+    c.send("respawn-pane -k 'printf %5000s\\\\n x | tr \" \" y; exec cat'", quiet=0.6); c.send("list-clients -F '#{client_control_mode} #{client_session}'")
+    c.send(""); c.end("empty line"); s.run("ls", "-F", "#{session_name} #{session_attached}")
+    c = Control(s, "attach-session", "-t", "one"); c.show("second start"); c.end("input ends"); c = Control(s, "list-sessions", "-F", "#{session_name}"); c.end("one command")
+    c = Control(s, "attach-session", "-t", "one"); c.show("third start"); s.run("kill-server"); c.show("server killed"); c.end()
 
 @group
 def renaming(s):
