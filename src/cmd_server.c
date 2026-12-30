@@ -61,7 +61,7 @@ static void control_pane(KmClient *client, const char *text) {
 KmResult km_cmd_refresh_client(KmCommand *command, KmItem *item) {
     const KmArgs *args=command->args; KmClient *client=item->target_client; bool control=(client->flags&KM_CLIENT_CONTROL)!=0;
     for(const char *p="cLRUD";*p;++p) if(km_args_has(args,*p)) return move_view(item);
-    if(km_args_has(args,'l')) { if(client->tty) km_tty_clipboard_query(client->tty); return KM_DONE; }
+    if(km_args_has(args,'l')) { if(client->tty) km_tty_ask_clipboard(client->tty); return KM_DONE; }
     for(const char *p="Ff";*p;++p) if(km_args_has(args,*p)) {
         unsigned before=client->flags; km_client_set_flags(client,km_args_get(args,*p));
         if((before^client->flags)&KM_CLIENT_NO_OUTPUT) km_control_forget_panes(client);
