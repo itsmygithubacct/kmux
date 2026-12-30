@@ -47,7 +47,7 @@ static int32_t dimmed(int32_t c, int32_t otherwise, unsigned dim) {
     return dark==KM_COLOUR_NONE?c:dark;
 }
 static void colour(const KmScene *s, const Look *look, KmCell *c) {
-    const KmPalette *palette=c->flags&KM_CELL_NOPALETTE?NULL:look->palette; bool bright=c->attr&KM_ATTR_BRIGHT;
+    const KmPalette *palette=c->flags&KM_CELL_NOPALETTE?NULL:look->palette; bool bright=c->attr&KM_ATTR_BRIGHT && !s->plain_bold;
     if(!(c->flags&KM_CELL_NOPALETTE)) {
         if(c->fg==KM_COLOUR_DEFAULT) c->fg=look->fg;
         if(c->bg==KM_COLOUR_DEFAULT) c->bg=look->bg;

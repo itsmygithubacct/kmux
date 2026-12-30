@@ -36,13 +36,13 @@ KmWindow *km_window_new(unsigned cols, unsigned rows) {
     w->id=next_window++; w->references=1; w->name=km_strdup("");
     w->options=km_options_new(km_server.window_options);
     w->cols=cols; w->rows=rows; w->manual_cols=cols; w->manual_rows=rows; w->layout_index=-1;
-    w->created=w->activity_time=km_time(); w->activity_point=km_activity_next(); km_list_add(&km_server.windows,w);
+    w->created=km_time(); km_list_add(&km_server.windows,w);
+    km_window_alert(w,KM_ALERT_ACTIVITY); /* a new window counts as active */
     return w;
 }
 KmWindow *km_window_ref(KmWindow *w) { ++w->references; return w; }
 void km_window_unref(KmWindow *w) {
     if(!w) return;
-    if(w->references==1) km_notify("window-closed",NULL,w,NULL,NULL);
     if(--w->references) return;
     ++w->references; /* closing panes must not come back here */
     km_notify("window-closed",NULL,w,NULL,NULL);
@@ -132,7 +132,7 @@ void km_window_apply_layout(KmWindow *w) {
     layout_rules(w); follow_order(w);
     size_t n=km_layout_count(w->layout); KmPlace *places=km_alloc((n+1)*sizeof(*places));
     n=km_layout_places(w->layout,km_window_border_status(w),places,n);
-    for(size_t i=0;i<w->panes.count;++i) ((KmPane *)w->panes.items[i])->visible=false;
+    for(size_t i=0;i<w->panes.count;++i) { KmPane *p=w->panes.items[i]; p->visible=p->floating=false; }
     for(size_t i=0;i<n;++i) {
         KmPane *p=pane_in(w,places[i].pane); if(!p) continue;
         p->visible=true; km_pane_place(p,places[i].x,places[i].y,places[i].cols,places[i].rows,places[i].floating);
@@ -191,6 +191,10 @@ KmPane *km_window_neighbour(const KmWindow *w, const KmPane *p, int dx, int dy) 
         if(at && beside && (!best || o->active_point>best->active_point)) best=o;
     }
     return best;
+}
+bool km_window_focus_pane(KmWindow *w, KmPane *p) {
+    if(w->active!=p && (!w->modal || p==w->modal) && p->visible && p->floating) km_layout_raise(w->layout,p->id);
+    return km_window_select_pane(w,p);
 }
 int km_window_pane_index(const KmWindow *w, const KmPane *p) {
     size_t at=km_list_index(&w->panes,p);

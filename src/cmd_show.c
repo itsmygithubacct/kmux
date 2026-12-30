@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "cmd.h"
+#include "tty.h"
 #include "control.h"
 #include "files.h"
 #include "jobs.h"
@@ -49,6 +50,7 @@ static void show_message(KmItem *item, const char *text, int delay) {
         km_client_message(client,delay,text);
         if(delay<0 && client->session) delay=(int)km_options_number(client->session->options,"display-time");
         if(delay && km_args_has(args,'N')) client->message_ignore_keys=true;
+        client->message_ignore_styles=false; client->message_no_freeze=km_args_has(args,'C');
     }
 }
 KmResult km_cmd_display_message(KmCommand *command, KmItem *item) {
@@ -79,13 +81,10 @@ KmResult km_cmd_display_message(KmCommand *command, KmItem *item) {
 static bool print_terminals(KmItem *item) {
     const KmClient *only=km_args_has(item->command->args,'t')?item->target_client:NULL; unsigned count=0;
     for(size_t i=0;i<km_server.clients.count;++i) {
-        const KmClient *client=km_server.clients.items[i];
+        const KmClient *client=km_server.clients.items[i]; char *line;
         if(!client->tty || (only && client!=only)) continue;
         km_item_print(item,"Terminal %u: %s for %s, flags=0x0:",count++,client->term,client->name);
-        for(size_t n=0;n<client->capabilities.count;++n) {
-            char *shown=km_utf8_visible(client->capabilities.items[n],strlen(client->capabilities.items[n]));
-            km_item_print(item,"%4zu: %s",n,shown); km_free(shown);
-        }
+        for(unsigned n=0;(line=km_tty_describe(client->tty,n));++n) { km_item_print(item,"%s",line); km_free(line); }
     }
     return count>0;
 }

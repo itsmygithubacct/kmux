@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "grid_lines.h"
+#include <limits.h>
 #include <string.h>
 
 /* ---- the array of lines ---- */
@@ -174,6 +175,21 @@ void km_grid_clear_into_history(KmGrid *g, int32_t bg) {
     for(unsigned y=0;y<last;++y) km_grid_scroll_history(g,bg);
     km_grid_clear(g,0,g->history,g->cols,g->rows-last,bg);
     if(last) g->scrolled=0;
+}
+/* A line keeps its number in from and its revision when it goes into history, but gets a time and is packed. */
+bool km_grid_follow(KmGrid *g, const KmGrid *from, KmGridCounters since) {
+    unsigned added=from->counters.added-since.added,collected=from->counters.collected-since.collected;
+    if(g->cols!=from->cols || g->rows!=from->rows || from->counters.generation!=since.generation || added>INT_MAX || collected>g->history
+        || (uint64_t)g->history+added-collected!=from->history) return false;
+    drop_oldest(g,collected); make_room(g,added);
+    unsigned first=g->history,old=grid_total(g);
+    for(unsigned y=first;y<grid_total(from);++y) {
+        Line *to=grid_line(g,y); const Line *line=grid_line(from,y);
+        if(y<old) { if(to->revision==line->revision && to->time==line->time) continue; line_free(to); }
+        line_copy(to,line);
+    }
+    g->history=from->history; g->scrolled=from->scrolled;
+    return true;
 }
 static void count_scroll(KmGrid *g) { ++g->history; ++g->scrolled; ++g->counters.added; }
 void km_grid_scroll_history(KmGrid *g, int32_t bg) {

@@ -80,7 +80,6 @@ bool km_tty_set_up_features(KmTty *, const KmTtyConfig *, char **error);
 void km_tty_identify(KmTty *, const char *program); /* features of a known terminal */
 /* tty_acs.c */
 bool km_tty_acs_needed(const KmTty *);
-const char *km_acs_utf8(uint8_t letter);        /* NULL if there is none */
 int km_acs_letter(const char *utf8, size_t);    /* -1 if there is none */
 /* tty_style.c */
 void km_tty_resolve(KmTty *, const KmCell *, KmCell *out); /* as this terminal can show it; keeps link */

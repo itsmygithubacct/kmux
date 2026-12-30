@@ -17,9 +17,11 @@
  */
 #define _GNU_SOURCE
 #include "control.h"
+#include "editor.h"
 #include "events.h"
 #include "mode.h"
 #include "model.h"
+#include "prompt.h"
 #include "queue.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -73,7 +75,12 @@ static void on_event(void *data, KmVtEvent event, int value) {
     case KM_VT_PATH: km_window_redraw_status(w); break;
     case KM_VT_SYNC_START:
         p->synchronising=true; break; /* the parser ends it after a second if the program does not */
-    case KM_VT_SYNC_END: p->synchronising=false; km_pane_redraw(p); break;
+    case KM_VT_SYNC_END:
+        p->synchronising=false; km_pane_redraw(p);
+        for(size_t i=0;i<km_server.clients.count;++i) {
+            KmClient *c=km_server.clients.items[i]; if(c->session && c->session->current && c->session->current->window==w) c->together=true;
+        }
+        break;
     case KM_VT_ALTERNATE: /* a pane on the alternate screen has no scroll bar, so its size changes */
         if(!strcmp(km_options_choice(w->options,"pane-scrollbars"),"on")) km_window_apply_layout(w);
         break;
@@ -84,7 +91,12 @@ static void on_event(void *data, KmVtEvent event, int value) {
         command_event(p,"pane-command-started"); break;
     case KM_VT_COMMAND_END:
         p->command_end=km_time(); p->command_running=false; p->command_status=value; command_event(p,"pane-command-finished"); break;
-    case KM_VT_COLOURS: case KM_VT_MODES: case KM_VT_PROGRESS: break;
+    case KM_VT_MODES: {
+        bool wanted=(p->screen->mode&KM_MODE_THEME_UPDATES)!=0;
+        if(wanted && !p->theme_updates) { p->theme=km_pane_theme(p); p->style_changed=false; }
+        p->theme_updates=wanted; break; }
+    case KM_VT_COLOURS: p->style_changed=true; break;
+    case KM_VT_PROGRESS: break;
     }
 }
 static void on_rename(void *data, const char *name) {
@@ -111,6 +123,57 @@ static bool on_query(void *data, const char *what, unsigned index, bool bel) { r
 static const KmVtHost host={.reply=on_reply,.event=on_event,.rename=on_rename,.clipboard=on_clipboard,
                             .passthrough=on_passthrough,.query=on_query,.clipboard_query=on_clipboard_query};
 
+/* Colours and theme. window-active-style gives what it has, window-style the rest, then the program's own colours. */
+KmPaneStyle km_pane_style(const KmPane *p) {
+    const KmScope alone={.pane=(KmPane *)p}; KmStyle style; km_options_style(p->options,"window-style",&alone,&style);
+    KmPaneStyle s={style.cell.fg,style.cell.bg,style.dim};
+    if(s.fg==KM_COLOUR_DEFAULT) s.fg=p->palette.fg;
+    if(s.bg==KM_COLOUR_DEFAULT) s.bg=p->palette.bg;
+    if(p->window->active!=p) return s;
+    km_options_style(p->options,"window-active-style",&alone,&style); s.dim=style.dim;
+    if(style.cell.fg!=KM_COLOUR_DEFAULT) s.fg=style.cell.fg; else if(p->palette.fg!=KM_COLOUR_DEFAULT) s.fg=p->palette.fg;
+    if(style.cell.bg!=KM_COLOUR_DEFAULT) s.bg=style.cell.bg; else if(p->palette.bg!=KM_COLOUR_DEFAULT) s.bg=p->palette.bg;
+    return s;
+}
+/* A control client can say what it is, then the style of the pane, then a terminal that shows it. */
+int32_t km_pane_background(const KmPane *p) {
+    int32_t bg=p->control_bg; if(bg!=KM_COLOUR_NONE) return bg;
+    bg=km_pane_style(p).bg; if(!km_colour_is_default(bg)) return bg;
+    for(size_t i=0;i<km_server.clients.count;++i) {
+        const KmClient *c=km_server.clients.items[i]; if(!c->session || c->bg==KM_COLOUR_NONE || !km_window_place_in(p->window,c->session)) continue;
+        return c->bg;
+    }
+    return KM_COLOUR_NONE;
+}
+int km_pane_theme(const KmPane *p) {
+    bool light=false,dark=false;
+    for(size_t i=0;i<km_server.clients.count;++i) {
+        const KmClient *c=km_server.clients.items[i]; if(!c->session || !km_window_place_in(p->window,c->session)) continue;
+        light=light || c->theme==KM_THEME_LIGHT; dark=dark || c->theme==KM_THEME_DARK;
+    }
+    if(light!=dark) return light?KM_THEME_LIGHT:KM_THEME_DARK;
+    int guess=km_colour_is_light(km_pane_background(p));
+    return guess<0?KM_THEME_UNKNOWN:guess?KM_THEME_LIGHT:KM_THEME_DARK;
+}
+void km_panes_tell_theme(void) {
+    for(size_t i=0;i<km_server.windows.count;++i) {
+        const KmList *panes=&((KmWindow *)km_server.windows.items[i])->panes;
+        for(size_t n=0;n<panes->count;++n) {
+            KmPane *p=panes->items[n]; if(!p->style_changed) continue;
+            p->style_changed=false; if(!p->theme_updates || p->closed || p->dead) continue;
+            int theme=km_pane_theme(p); if(theme==p->theme) continue;
+            p->theme=theme; if(theme!=KM_THEME_UNKNOWN) km_vt_send_theme(p->vt,theme==KM_THEME_LIGHT);
+        }
+    }
+}
+
+/* Clients with a message or prompt that freezes the panes see it later. */
+static void redraw_output(KmPane *p) {
+    for(size_t i=0;i<km_server.clients.count;++i) {
+        KmClient *c=km_server.clients.items[i];
+        if(c->session && c->session->current && c->session->current->window==p->window && !km_client_frozen(c)) km_client_redraw(c);
+    }
+}
 static void feed(void *data, KmBuf *input) {
     KmPane *p=data; size_t n=km_buf_length(input); const uint8_t *bytes=km_buf_data(input);
     if(!n) return;
@@ -123,7 +186,7 @@ static void feed(void *data, KmBuf *input) {
     km_vt_feed(p->vt,bytes,n); km_buf_consume(input,n);
     if(p->mode && p->mode->output) p->mode->output(p);
     km_window_alert(p->window,KM_ALERT_ACTIVITY); km_window_check_name(p->window);
-    if(!p->synchronising) km_pane_redraw(p);
+    if(!p->synchronising) redraw_output(p);
 }
 static void finish_if_ended(KmPane *p) {
     if(p->dead || !p->closed) return;
@@ -152,7 +215,7 @@ bool km_pane_set_pipe(KmPane *p, int fd, bool in, bool out) {
 static void hung_up(void *data, int error) { KmPane *p=data; (void)error; p->closed=true; finish_if_ended(p); }
 static const KmStreamCallbacks stream_callbacks={.read=feed,.closed=hung_up};
 static void reaped(void *data, int status) {
-    KmPane *p=data;
+    KmPane *p=data; km_editor_exited(p,status);
     /* Background programs can hold the PTY open, but the pane belongs to the first one. */
     if(p->io) { uint32_t id=p->id; km_stream_drain(p->io); if(km_pane_by_id(id)!=p) return; }
     km_pane_exited(p,status);
@@ -206,6 +269,8 @@ void km_pane_free(KmPane *p) {
         if(item->client && !item->client->session) item->client->exit_status=128+SIGHUP;
         km_item_continue(item);
     }
+    km_prompt_free(p->prompt); p->prompt=NULL;
+    km_editor_pane_gone(p);
     km_mode_close_all(p); km_server_reaped_cancel(p); km_timer_stop(&p->bar.timer);
     km_style_ranges_free(&p->border_ranges);
     /* Closing the PTY sends SIGHUP to its foreground programs. */
@@ -408,7 +473,7 @@ KmPane *km_spawn_pane(const KmSpawn *how, char **error) {
     KmPane *p=pane_new(w,w->cols,w->rows,(unsigned)km_options_number(how->session->options,"history-limit"));
     km_list_add(&w->panes,p); p->over_zoom=how->over_zoom; km_window_apply_layout(w); /* which puts it in order */
     if(!start(p,how,false,error)) { km_window_remove_pane(w,p); return NULL; }
-    if(how->modal) { w->modal=NULL; km_window_select_pane(w,p); w->modal=p; }
+    if(how->modal) { w->modal=NULL; km_window_focus_pane(w,p); w->modal=p; }
     else if(!how->detached && !w->modal) km_window_select_pane(w,p);
     if(how->zoom || (zoomed && how->floating && how->over_zoom)) km_window_zoom(w,how->floating && w->last.count?w->last.items[0]:p);
     created(p,how,how->session,false); km_window_redraw(w); km_notify("window-layout-changed",NULL,w,NULL,NULL);
