@@ -237,8 +237,8 @@ static void set_cursor(KmFrame *f, const KmScreen *s, int64_t x, int64_t y, bool
     if(!(s->mode&KM_MODE_CURSOR) || x<0 || y<0 || y>=f->rows) visible=false;
     if(x>=f->cols) x=(int64_t)f->cols-1; /* a wrap is pending in the last column */
     f->cursor_visible=visible && f->cols;
+    if(x>=0 && y>=0 && y<f->rows && f->cols) { f->cx=(unsigned)x; f->cy=(unsigned)y; } /* hidden, it has a place too */
     if(!f->cursor_visible) return;
-    f->cx=(unsigned)x; f->cy=(unsigned)y;
     f->cursor_style=s->cursor_style; f->cursor_blinking=s->mode&KM_MODE_CURSOR_BLINKING; f->cursor_colour=s->cursor_colour;
 }
 static void draw_state(Drawing *d) {
