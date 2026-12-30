@@ -56,32 +56,26 @@ bool km_float_place(KmItem *item, KmWindow *window, uint32_t pane, bool borderle
     KmFloatRequest request;
     return float_request(item,window,borderless,&request,error) && km_layout_choose_place(window->layout,pane,borderless,&request,place,error);
 }
-static bool set_style(KmItem *item, KmPane *pane, const char *option, char flag, const char *what) {
-    const char *style=km_args_get(item->command->args,flag); char *error=NULL;
-    if(!style || km_options_set(pane->options,option,style,false,&error)) return true;
-    km_free(error); km_item_error(item,"bad %s: %s",what,style);
-    return false;
-}
+/* tmux does not look at the style here, so a bad one is no error. It is only drawn as the default. */
+static void set_style(KmPane *pane, const char *option, const char *style) { if(style) km_options_set_string(pane->options,option,style); }
 void km_set_title(KmPane *pane, const char *title) {
     if(!km_screen_set_title(pane->screen,title)) return;
     KmFormat *f=km_event_details(); km_format_add(f,"hook_new_title","%s",title); km_notify_with("pane-title-changed",NULL,pane->window,pane,NULL,f); km_window_redraw(pane->window); km_window_redraw_status(pane->window);
 }
 /* The flags that change options of the new pane. */
-static bool dress(KmItem *item, KmPane *pane, int lines) {
+static void dress(KmItem *item, KmPane *pane, int lines) {
     const KmArgs *args=item->command->args; char *error=NULL;
     if(km_args_has(args,'O')) {
         pane->capture_keys=km_args_has(args,'K'); pane->close_on_click=km_args_has(args,'C'); pane->close_on_cancel=km_args_has(args,'D');
     }
-    if(!set_style(item,pane,"window-style",'s',"style") || !set_style(item,pane,"window-active-style",'s',"style") ||
-       !set_style(item,pane,"pane-active-border-style",'S',"active border style") ||
-       !set_style(item,pane,"pane-border-style",'R',"inactive border style")) return false;
+    set_style(pane,"window-style",km_args_get(args,'s')); set_style(pane,"window-active-style",km_args_get(args,'s'));
+    set_style(pane,"pane-active-border-style",km_args_get(args,'S')); set_style(pane,"pane-border-style",km_args_get(args,'R'));
     if(lines>=0) { km_options_set_number(pane->options,"pane-border-lines",lines); km_window_apply_layout(pane->window); }
     if(km_args_has(args,'k') || km_args_has(args,'m')) {
         km_options_set(pane->options,"remain-on-exit","key",false,&error); km_free(error);
         if(km_args_has(args,'m')) km_options_set_string(pane->options,"remain-on-exit-format",km_args_get(args,'m'));
     }
     if(km_args_has(args,'T')) { char *title=km_expand_target(item,km_args_get(args,'T')); km_set_title(pane,title); km_free(title); }
-    return true;
 }
 static KmResult split(KmItem *item, bool new_pane) {
     const KmArgs *args=item->command->args; KmPane *beside=item->target.pane; KmWindow *window=beside->window; KmClient *client=item->target_client;
@@ -115,7 +109,8 @@ static KmResult split(KmItem *item, bool new_pane) {
         if(restore || started) km_zoom_pop(&zoom);
         return KM_FAILED;
     }
-    KmResult result=dress(item,pane,lines)?input?km_input_start(item,pane):KM_DONE:KM_FAILED;
+    dress(item,pane,lines);
+    KmResult result=input?km_input_start(item,pane):KM_DONE;
     if(result==KM_FAILED) { km_window_remove_pane(window,pane); km_zoom_pop(&zoom); return result; }
     KmScope made=km_scope(NULL,how.session,how.place,pane); if(!how.detached) km_item_set_current(item,&made);
     km_zoom_pop(&zoom); km_window_redraw(window);
@@ -225,7 +220,7 @@ KmResult km_cmd_select_pane(KmCommand *command, KmItem *item) {
     const KmArgs *args=command->args; KmPane *pane=item->target.pane; KmWindow *window=pane->window;
     if(km_args_has(args,'l')) return km_cmd_last_pane(command,item);
     if(km_args_has(args,'m') || km_args_has(args,'M')) return mark(item);
-    if(!set_style(item,pane,"window-style",'P',"style") || !set_style(item,pane,"window-active-style",'P',"style")) return KM_FAILED;
+    set_style(pane,"window-style",km_args_get(args,'P')); set_style(pane,"window-active-style",km_args_get(args,'P'));
     if(km_args_has(args,'P')) km_window_redraw(window);
     if(km_args_has(args,'g')) { km_item_print(item,"%s",km_options_string(pane->options,"window-style")); return KM_DONE; }
     for(size_t i=0;i<KM_COUNT(ways);++i) {

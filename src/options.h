@@ -53,7 +53,8 @@ const KmOptionEntry *km_option_entry(const KmOption *);             /* NULL for 
  * numbers first. "01" means "1". */
 char *km_option_text(const KmOption *, const char *key /* NULL for all */, bool numeric);
 const char *km_option_next(const KmOption *, const char *previous); /* key; start with NULL, ends with NULL */
-const char *km_option_item(const KmOption *, const char *key);      /* NULL if not there */
+bool km_option_has(const KmOption *, const char *key);               /* of any type */
+const char *km_option_item(const KmOption *, const char *key);      /* NULL if not there, or not text */
 int64_t km_option_item_number(const KmOption *, const char *key, int64_t missing);
 KmCommandList *km_option_item_command(const KmOption *, const char *key);
 void km_options_each(const KmOptions *, void (*visit)(void *, KmOption *), void *data); /* by name */

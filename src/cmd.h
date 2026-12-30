@@ -148,6 +148,8 @@ KmResult km_cmd_set_window_option(KmCommand *, KmItem *);
 KmResult km_cmd_show_buffer(KmCommand *, KmItem *);
 KmResult km_cmd_show_environment(KmCommand *, KmItem *);
 KmResult km_cmd_show_hooks(KmCommand *, KmItem *);
+char *km_hook_watch_text(const KmOption *); /* "@name:%1:FORMAT" for one from set-hook -B, else NULL. Caller frees */
+unsigned km_hook_fired(const KmOption *, int64_t *time); /* how often, and when last or 0 */
 KmResult km_cmd_show_messages(KmCommand *, KmItem *);
 KmResult km_cmd_show_prompt_history(KmCommand *, KmItem *);
 KmResult km_cmd_show_options(KmCommand *, KmItem *);

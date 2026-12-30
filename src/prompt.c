@@ -21,7 +21,7 @@
 #include "utf8.h"
 #include <string.h>
 
-enum { LONGEST=1024*1024 }; /* characters; more typing is ignored */
+enum { LONGEST=64*1024 }; /* characters; more is ignored. Each key moves what is after it, and a paste is many keys */
 #define CTRL(c) ((KmKey)(c)|KM_KEY_CTRL)
 #define META(c) ((KmKey)(c)|KM_KEY_META)
 

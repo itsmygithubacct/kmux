@@ -39,7 +39,7 @@ typedef struct {
     /* #{I/c:}, #{I/f:}: does the client's terminal have this capability or feature? */
     bool (*terminal)(const KmScope *, char kind, const char *name);
     bool (*attached)(const KmScope *);                  /* the client has a terminal, for all of #{I:} */
-    char *(*colour_escape)(const KmScope *, int32_t colour, bool background); /* #{c/f:}; NULL: 24-bit colour */
+    int32_t (*client_colour)(const KmScope *, int32_t); /* #{c/f:}: the nearest one that the client can show; NULL: any */
     void (*animate)(KmClient *);                        /* redraw the status line in 100 ms, for #{A:} */
 } KmFormatHost;
 void km_format_host(const KmFormatHost *);

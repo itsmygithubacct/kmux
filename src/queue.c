@@ -229,6 +229,7 @@ void km_item_error(KmItem *i, const char *format, ...) {
 }
 KmFormat *km_item_format(KmItem *i, const KmScope *scope) {
     KmScope full=*scope; full.asker=i->client; KmFormat *f=km_format_new(&full);
+    if(i->client) km_format_set_client(f,i->client);
     if(i->state->formats) km_format_merge(f,i->state->formats);
     if(i->mouse.valid) { /* merged, so that loops have them too */
         KmFormat *mouse=km_format_new(NULL); km_variables_add_mouse(mouse,&i->mouse,i->client);

@@ -24,7 +24,8 @@ enum { KM_ATTR_BRIGHT=1, KM_ATTR_DIM=2, KM_ATTR_UNDERSCORE=4, KM_ATTR_BLINK=8,
 enum { KM_CELL_PADDING=1,   /* right part of a wide character or tab */
        KM_CELL_SELECTED=2, KM_CELL_NOPALETTE=4,
        KM_CELL_CLEARED=8,   /* never written, or erased */
-       KM_CELL_TAB=16 };
+       KM_CELL_TAB=16,
+       KM_CELL_ISOLATE=32 }; /* frames only: a border that text of both directions must not cross */
 
 enum { KM_CELL_BYTES=32 };
 typedef struct {
