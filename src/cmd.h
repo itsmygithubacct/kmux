@@ -39,6 +39,7 @@ typedef struct KmDeferred KmDeferred;
 KmDeferred *km_deferred_new(KmCommand *, KmItem *, unsigned index, const char *fallback, bool wait, bool expand);
 KmCommandList *km_deferred_commands(KmDeferred *, char *const *with, unsigned count, char **error);
 void km_deferred_free(KmDeferred *);
+char *km_deferred_name(const KmDeferred *);        /* of its first command; caller frees */
 /* The same at once. NULL if it is wrong, which is reported. */
 KmCommandList *km_argument_commands(KmCommand *, KmItem *, unsigned index, bool expand);
 

@@ -29,6 +29,7 @@ struct KmPane {
     KmScreen *mode_screen;       /* copy mode and the like, shown instead when not NULL */
     const struct KmMode *mode; void *mode_data; /* top mode, see mode.h */
     struct KmModeSaved *mode_below;
+    struct KmPrompt *prompt;     /* over its last line, from command-prompt -P; prompt.h */
     KmVt *vt; KmPalette palette;
     KmStream *io;                /* the PTY; NULL before the start and after the end */
     pid_t pid; char tty[64];
