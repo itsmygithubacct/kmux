@@ -8,7 +8,8 @@
 
 /* Colours: 0-7, 90-97 (bright), or a value with one of the flags below. */
 enum { KM_COLOUR_DEFAULT=8, KM_COLOUR_TERMINAL=9, KM_COLOUR_NONE=-1,
-       KM_COLOUR_256=0x01000000, KM_COLOUR_RGB=0x02000000 };
+       KM_COLOUR_256=0x01000000, KM_COLOUR_RGB=0x02000000,
+       KM_COLOUR_THEME=0x04000000 /* themered and so on: depends on the client's theme */ };
 #define KM_RGB(r,g,b) (KM_COLOUR_RGB|(int32_t)((uint32_t)(r)<<16|(uint32_t)(g)<<8|(uint32_t)(b)))
 
 enum { KM_ATTR_BRIGHT=1, KM_ATTR_DIM=2, KM_ATTR_UNDERSCORE=4, KM_ATTR_BLINK=8,

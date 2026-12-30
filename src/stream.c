@@ -91,11 +91,22 @@ void km_stream_free(KmStream *s) {
     if(!s->busy) destroy(s);
 }
 void km_stream_write(KmStream *s, const void *data, size_t n) {
-    if(s->closed || s->freed || s->out<0) return;
+    if(s->closed || s->freed || s->out<0 || !n) return;
     km_buf_add(&s->output,data,n); update(s);
 }
 size_t km_stream_pending(const KmStream *s) { return km_buf_length(&s->output); }
 uint64_t km_stream_written(const KmStream *s) { return s->written; }
+bool km_stream_flush(KmStream *s, unsigned most_ms) {
+    uint64_t end=km_now_ms()+most_ms;
+    while(!s->closed && !s->freed && km_buf_length(&s->output)) {
+        ssize_t n=write(s->out,km_buf_data(&s->output),km_buf_length(&s->output));
+        if(n>0) { km_buf_consume(&s->output,(size_t)n); s->written+=(uint64_t)n; continue; }
+        if(n<0 && errno==EINTR) continue;
+        uint64_t now=km_now_ms(); if(now>=end || (n<0 && errno!=EAGAIN && errno!=EWOULDBLOCK)) return false;
+        struct pollfd wait={s->out,POLLOUT,0}; poll(&wait,1,(int)(end-now));
+    }
+    return !km_buf_length(&s->output);
+}
 void km_stream_discard(KmStream *s) { km_buf_clear(&s->output); update(s); }
 void km_stream_pause(KmStream *s, bool paused) {
     if(s->paused==paused || s->closed) return;
