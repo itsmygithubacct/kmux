@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: MIT */
 #define _GNU_SOURCE
+#include "graphics.h"
 #include "compose.h"
 #include "layout_window.h"
+#include "utf8.h"
 
 enum { COLS=60, ROWS=20 }; /* of the client in the reference */
 
@@ -453,12 +455,43 @@ static bool same_picture(const KmFrame *a, unsigned y, const KmFrame *b, unsigne
     }
     return true;
 }
+/* Images come and go, move and scroll, and text shows some by placeholders. */
+static void change_pictures(KmScreen *s) {
+    KmImages *all=km_images_of(s); unsigned x=next_random(s->cols),y=next_random(s->rows),top=km_grid_history(s->grid);
+    uint32_t line=km_grid_counters(s->grid).added+y;
+    switch(next_random(9)) {
+    case 0: case 1: { static const char image[]="q\"1;1;40;40#1;2;9;9;9#1~"; s->cx=x; s->cy=y; km_images_put_sixel(s,image,sizeof(image)-1,10,20,KM_COLOUR_DEFAULT); break; }
+    case 2: case 3: {
+        KmImage *i=km_image_new(50,60); i->id=1+next_random(3); KmImage *old=km_images_find(all,i->id,0); if(old) km_images_drop(all,old);
+        km_images_add(all,i);
+        for(unsigned n=1+next_random(3);n--;) km_images_add_place(all,&(KmPlacement){.image=i,.id=n+1,.line=line,.x=x,.holders=next_random(2),
+            .how={.cols=5,.rows=3,.width=50,.height=60,.cell_width=10,.cell_height=20,.z=(int32_t)next_random(3)-1}});
+        break;
+    }
+    case 4: km_images_clear(s,next_random(2)); break;
+    case 5: if(all->placement_count) { KmPlacement *p=&all->placements[next_random((unsigned)all->placement_count)]; if(!p->holders) { p->line=line; p->x=x; } } break;
+    default: for(unsigned n=0;n<4 && x+n<s->cols;++n) {
+            KmCell c=KM_CELL_DEFAULT; size_t size=km_utf8_encode(KM_HOLDER,c.text); c.fg=1+(int32_t)(x%3); if(next_random(2)) c.us=1+(int32_t)next_random(3);
+            if(!n || !next_random(3)) { size+=km_utf8_encode(km_holder_mark(y%3),c.text+size); size+=km_utf8_encode(km_holder_mark(n),c.text+size); }
+            c.size=(uint8_t)size; km_grid_set(s->grid,x+n,top+y,&c);
+        }
+    }
+}
+static bool same_images(const KmFrame *a, const KmFrame *b) {
+    if(a->image_count!=b->image_count) return false;
+    for(size_t i=0;i<a->image_count;++i) {
+        const KmFrameImage *p=&a->images[i],*q=&b->images[i];
+        if(p->image!=q->image || p->place!=q->place || p->x!=q->x || p->y!=q->y || p->cols!=q->cols || p->rows!=q->rows || p->from_x!=q->from_x || p->from_y!=q->from_y ||
+           p->holders!=q->holders || p->pane!=q->pane || p->image->gone || (!p->holders && (p->x+p->cols>a->cols || p->y+p->rows>a->rows || !p->cols || !p->rows))) return false;
+    }
+    return true;
+}
 static const KmScreen *a_title(void *data, size_t pane, unsigned width) { (void)width; return ((KmScreen **)data)[pane]; }
 static void test_again(void) {
-    unsigned quick=0,marked=0,rows_seen=0;
+    unsigned quick=0,marked=0,rows_seen=0,shown=0,boxes=0,held=0;
     for(int round=0;round<120;++round) {
         enum { PANES=3 }; KmScreen *screens[PANES],*titles[PANES],*line=text_screen(40,1,NULL),*other=text_screen(9,3,NULL); KmScenePane panes[PANES]; KmPalette palettes[PANES];
-        int32_t theme[KM_THEME_COLOURS]={0}; KmScene s=KM_SCENE_EMPTY; bool whole=round%3==0;
+        int32_t theme[KM_THEME_COLOURS]={0}; KmScene s=KM_SCENE_EMPTY; bool whole=round%3==0,pictures=round%2;
         for(int i=0;i<PANES;++i) {
             screens[i]=text_screen(whole?40:19,i==2?4:5,NULL); titles[i]=text_screen(12,1,NULL); palettes[i]=KM_PALETTE_DEFAULT;
             panes[i]=(KmScenePane){.screen=screens[i],.cols=screens[i]->cols,.rows=screens[i]->rows,.border=KM_CELL_DEFAULT,.fg=KM_COLOUR_DEFAULT,.bg=KM_COLOUR_DEFAULT,
@@ -488,6 +521,9 @@ static void test_again(void) {
                 case 12: p->screen=next_random(2)?screens[p-panes]:screens[next_random(PANES)]; break;
                 default: p->prompt=p->prompt?NULL:other; break;
             } }
+            if(pictures && !next_random(3)) change_pictures(screens[next_random(PANES)]);
+            if(pictures && !next_random(12)) s.shows=next_random(4);
+            for(int i=0;i<PANES;++i) panes[i].images=panes[i].screen->images;
             KmFrame all=frame_make(40,12); KmComposer fresh={0}; const KmComposed *last=k.last; bool old=step>0;
             km_compose(&k,&s,&f); km_compose(&fresh,&s,&all); quick+=k.last==last;
             for(unsigned y=0;y<12;++y) {
@@ -496,7 +532,8 @@ static void test_again(void) {
                 unsigned from=f.moved && y>=f.scroll_top && y<=f.scroll_bottom?y+f.scroll_lines:y;
                 CHECK(old && (!f.moved || y<f.scroll_top || y>f.scroll_bottom || from<=f.scroll_bottom) && same_picture(&f,y,&was,from));
             }
-            rows_seen+=12;
+            rows_seen+=12; CHECK(same_images(&f,&all)); shown+=f.image_count>0;
+            for(unsigned y=0;y<12;++y) for(unsigned x=0;x<40;++x) { held+=(f.row[y][x].flags&KM_CELL_IMAGE)!=0; boxes+=!memcmp(f.row[y][x].text,"+",1); }
             CHECK(f.cx==all.cx && f.cy==all.cy && f.cursor_visible==all.cursor_visible && f.mode==all.mode);
             km_composer_free(&fresh); frame_drop(&all);
             /* What the terminal has now. Links are numbers of the frame, so they are copied as well. */
@@ -508,6 +545,7 @@ static void test_again(void) {
         for(int i=0;i<PANES;++i) { km_screen_free(screens[i]); km_screen_free(titles[i]); km_palette_free(&palettes[i]); }
     }
     CHECK(quick>120*25/2); CHECK(marked<rows_seen/2); /* it is worth it */
+    fprintf(stderr,"# %u frames with images, %u placeholders, %u cells of boxes\n",shown,held,boxes); CHECK(shown>200); CHECK(held>50); CHECK(boxes>200);
     fprintf(stderr,"# %u of %d scenes were the same but for lines, %u of %u rows marked\n",quick,120*25,marked,rows_seen);
 }
 int main(int argc, char **argv) {

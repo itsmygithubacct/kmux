@@ -7,16 +7,20 @@
  * alternate screen have their own. NULL means none; the functions that take a screen do nothing then. */
 typedef struct KmImages KmImages;
 void km_images_free(KmImages *);
-/* A copy for copy mode. It has the placed images of the Kitty protocol only, and shares their data. */
+/* A copy for copy mode. It has the placed images of the Kitty protocol only, and shares their data. Its places are
+ * always lines of the grid, as after km_images_to_lines(). */
 KmImages *km_images_copy(const KmScreen *);
 
 /* Text was written or erased. Sixel images it touches go away; the others stay, as their protocol wants. */
 void km_images_touch(KmScreen *, unsigned x, unsigned y, unsigned cols, unsigned rows);
 void km_images_touch_lines(KmScreen *, unsigned y, unsigned rows);
 void km_images_touch_all(KmScreen *);
-void km_images_clear(KmScreen *);              /* erase display, reset: all of them, with their data */
-/* Before rows [top,bottom] of the visible area move up by lines, or down if it is negative. */
+/* Erase display and reset (ESC [ 2 J): what is visible or not placed goes. With history (ESC [ 3 J) all goes. */
+void km_images_clear(KmScreen *, bool history);
+/* Before rows [top,bottom] of the visible area move up by lines, or down if it is negative. Only for images of the
+ * Kitty protocol: with Sixel tmux does something else in each case. */
 void km_images_scroll(KmScreen *, unsigned top, unsigned bottom, int lines);
+void km_images_scroll_sixels(KmScreen *, unsigned lines);
 
 /* Around a change that moves lines: first their numbers in the grid, history included, then their places again. A
  * reflow in between follows them. lost: lines dropped at the top. */

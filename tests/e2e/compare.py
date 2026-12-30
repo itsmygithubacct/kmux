@@ -887,7 +887,7 @@ def popup_with_others(s):
     overlay_setup(s); p = started(s, "display-popup", "cat"); s.run("display-message", "a message"); s.screen("message"); s.keys("a"); s.screen("key"); s.run("display-menu", *ITEMS); s.screen("menu below"); s.keys("f"); s.screen("not for the menu")
     s.run("select-window", "-t", ":second"); s.screen("other window"); s.run("select-window", "-t", ":first"); s.keys("C-b", "c"); s.screen("prefix goes in"); s.run("command-prompt"); s.screen("a prompt closes it"); ended(s, p); s.keys("q"); s.keys("Escape")
     p = started(s, "display-popup", "printf '\\033[?2004h'; cat -v"); s.run("set-buffer", "x"); s.out("set-buffer", "pasted\ntext"); s.out("paste-buffer", "-p"); s.settle(); s.screen("paste"); s.run("display-popup", "-C"); ended(s, p)
-    p = started(s, "display-popup", "printf '\\033]52;c;aGVsbG8=\\007\\033[6n\\033[c\\033]11;?\\007'; cat -v"); s.screen("asks"); s.run("show-buffer"); s.run("display-popup", "-C"); s.run("set", "-g", "set-clipboard", "on"); ended(s, p)
+    p = started(s, "display-popup", "printf '\\033]52;c;aGVsbG8=\\007\\033[6n\\033[>c\\033]11;?\\007'; cat -v"); s.screen("asks"); s.run("show-buffer"); s.run("display-popup", "-C"); s.run("set", "-g", "set-clipboard", "on"); ended(s, p)
     p = started(s, "display-popup", "printf '\\033]52;c;aGVsbG8=\\007'; cat -v"); s.run("show-buffer"); s.run("display-popup", "-C"); ended(s, p)
     p = started(s, "display-popup", "printf '\\033[?1049h\\033[?25lfull\\033[5;5Hscreen\\033]2;title\\007'; cat"); s.screen("full screen"); s.run("display-message", "-p", "#{pane_title}"); s.run("kill-session"); s.screen("session gone"); ended(s, p); s.close()
 

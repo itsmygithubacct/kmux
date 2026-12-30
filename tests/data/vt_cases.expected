@@ -1019,7 +1019,7 @@ G 80x24 (0/0)
 	L 23 (23) flags=NONE[0] 0/0
 case reply-da-primary
 state 0,0 region=0-23 alternate=0 insert=0 keypad=0 modes=7,25 cursor=default,none tabs=8,16,24,32,40,48,56,64,72 progress=hidden,0 path= title=
-reply \e[?1;2c
+reply \e[?1;2;4c
 G 80x24 (0/0)
 	L 0 (0) flags=NONE[0] 0/0
 	L 1 (1) flags=NONE[0] 0/0
@@ -2605,7 +2605,7 @@ G 20x2 (0/0)
 	L 1 (1) flags=NONE[0] 0/0
 case reports
 state 4,2 region=0-6 alternate=0 insert=0 keypad=0 modes=7,25 cursor=underline,none tabs=8,16,24,32 progress=hidden,0 path= title=
-reply \e[3;5R\e[8;7;33t\e[9;7;33t\e[4;224;528t\e[5;224;528t\e[6;32;16t\eP>|tmux 3.8a\e\\\e[?25;1$y\e[?25;1$y\e[20;0$y\eP0$r\e\\\eP1$r q4 q\e\\\e[?1;2c\e[8;7;33t\e[?12;2$y\e[?2026;2$y
+reply \e[3;5R\e[8;7;33t\e[9;7;33t\e[4;224;528t\e[5;224;528t\e[6;32;16t\eP>|tmux 3.8a\e\\\e[?25;1$y\e[?25;1$y\e[20;0$y\eP0$r\e\\\eP1$r q4 q\e\\\e[?1;2;4c\e[8;7;33t\e[?12;2$y\e[?2026;2$y
 G 33x7 (0/0)
 	L 0 (0) flags=NONE[0] 0/0
 	L 1 (1) flags=NONE[0] 0/0

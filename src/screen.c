@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "screen.h"
 #include "screen_draw.h"
+#include "image_screen.h"
 #include "utf8.h"
 #include <limits.h>
 #include <string.h>
@@ -31,37 +32,43 @@ KmScreen *km_screen_new(unsigned cols, unsigned rows, unsigned history_limit) {
 }
 void km_screen_free(KmScreen *s) {
     if(!s) return;
+    km_images_free(s->images); km_images_free(s->saved_images);
     km_grid_free(s->grid); km_grid_free(s->saved_grid); km_links_free(s->links); km_strings_free(&s->title_stack);
     km_free(s->title); km_free(s->path); km_free(s->tabs); km_free(s);
 }
 void km_screen_reset(KmScreen *s) {
     s->cx=s->cy=s->top=0; s->bottom=s->rows-1;
     s->mode=KM_MODE_CURSOR|KM_MODE_WRAP|(s->mode&KM_MODE_CRLF);
-    km_screen_leave_alternate(s,NULL,false); s->saved_cx=s->saved_cy=NOT_SAVED;
+    km_screen_leave_alternate(s,NULL,false); s->saved_cx=s->saved_cy=NOT_SAVED; km_images_free(s->images); s->images=NULL;
     km_screen_reset_tabs(s);
     km_grid_clear(s->grid,0,km_grid_history(s->grid),s->cols,s->rows,KM_COLOUR_DEFAULT);
     km_strings_free(&s->title_stack); s->progress=KM_PROGRESS_HIDDEN; s->progress_value=0;
     km_links_reset(s->links); ++s->revision;
 }
-void km_screen_resize(KmScreen *s, unsigned cols, unsigned rows, bool reflow) {
+static void resize(KmScreen *s, unsigned cols, unsigned rows, bool reflow) {
     if(cols<1) cols=1;
     if(rows<1) rows=1;
     if(cols>KM_GRID_MAX) cols=KM_GRID_MAX;
     if(rows>KM_GRID_MAX) rows=KM_GRID_MAX;
     unsigned cx=s->cx,at=km_grid_history(s->grid)+s->cy;
-    bool wider=cols!=s->cols;
+    bool wider=cols!=s->cols; unsigned lost=0;
+    km_images_to_lines(s->images,s->grid);
     if(rows!=s->rows) {
-        at-=km_grid_resize_rows(s->grid,rows,s->cy,true);
+        lost=km_grid_resize_rows(s->grid,rows,s->cy,true); at-=lost;
         s->rows=rows; s->top=0; s->bottom=rows-1;
     }
     if(wider) {
-        if(reflow) km_grid_reflow(s->grid,cols,&cx,&at); else km_grid_set_cols(s->grid,cols);
+        if(reflow) km_images_reflow(s->images,s->grid,cols,&cx,&at); else km_grid_set_cols(s->grid,cols);
         s->cols=cols; km_screen_reset_tabs(s);
     }
+    km_images_from_lines(s->images,s->grid,lost);
     /* If the cursor's line went into history the cursor goes to the corner. */
     unsigned history=km_grid_history(s->grid);
     if(at>=history) { s->cx=cx; s->cy=at-history; } else s->cx=s->cy=0;
     ++s->revision;
+}
+void km_screen_resize(KmScreen *s, unsigned cols, unsigned rows, bool reflow) {
+    km_images_touch_all(s); resize(s,cols,rows,reflow);
 }
 
 /* ---- the alternate screen ---- */
@@ -73,6 +80,7 @@ bool km_screen_enter_alternate(KmScreen *s, const KmCell *cell, bool cursor) {
     if(cursor) { s->saved_cx=s->cx; s->saved_cy=s->cy; }
     s->saved_cell=*cell;
     km_grid_clear(s->grid,0,history,s->cols,s->rows,KM_COLOUR_DEFAULT);
+    s->saved_images=s->images; s->images=NULL;
     s->saved_history=km_grid_keeps_history(s->grid); km_grid_keep_history(s->grid,false);
     ++s->revision; return true;
 }
@@ -88,7 +96,8 @@ bool km_screen_leave_alternate(KmScreen *s, KmCell *cell, bool cursor) {
         km_grid_copy_lines(s->grid,km_grid_history(s->grid),saved,0,km_grid_rows(saved));
         if(s->saved_history) km_grid_keep_history(s->grid,true);
         s->saved_grid=NULL; km_grid_free(saved);
-        km_screen_resize(s,cols,rows,true);
+        km_images_free(s->images); s->images=s->saved_images; s->saved_images=NULL;
+        resize(s,cols,rows,true); /* Sixel images stay where they were, whatever the size is now */
     }
     if(s->cx>s->cols-1) s->cx=s->cols-1;
     if(s->cy>s->rows-1) s->cy=s->rows-1;

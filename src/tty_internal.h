@@ -52,6 +52,7 @@ struct KmTty {
     bool have_da,have_da2,have_xda,have_sync,wait_fg,wait_bg,wait_size,wait_clipboard; unsigned wait_palette;
     KmTimer question_timer,clipboard_timer; uint64_t asked_ms;
     int32_t fg,bg;
+    struct KmTtyImages *images; unsigned cell_width,cell_height;
 };
 
 /* tty.c */
@@ -88,6 +89,21 @@ void km_tty_set_pen(KmTty *, const KmCell *);
 void km_tty_reset_pen(KmTty *);
 /* tty_draw.c */
 void km_tty_free_links(KmTty *);
+void km_tty_move(KmTty *, unsigned x, unsigned y);
+void km_tty_mark(KmTty *, unsigned x, unsigned y, unsigned cols, unsigned rows); /* not known any more */
+/* tty_images.c. Around the text of a frame: begin decides what to show, and end shows it. */
+bool km_tty_images_begin(KmTty *, const KmFrame *); /* true if anything changes */
+bool km_tty_images_in_text(const KmTty *);      /* Sixel images are there: rows must not be moved */
+void km_tty_images_wrote(KmTty *, unsigned y);  /* text went to this row */
+void km_tty_images_end(KmTty *);
+void km_tty_images_moved(KmTty *, unsigned top, unsigned bottom); /* the terminal has scrolled these rows */
+void km_tty_images_unknown(KmTty *);            /* places are lost, but not the data */
+void km_tty_images_stop(KmTty *);               /* removes ours from the terminal */
+void km_tty_images_free(KmTty *);
+/* The colours that name the image of a placeholder in this terminal. False if it cannot show it now. */
+bool km_tty_holder(const KmTty *, unsigned number, int32_t *image, int32_t *place);
+void km_tty_images_ask(KmTty *);
+int km_tty_images_reply(KmTty *, const char *, size_t, size_t *size); /* like km_tty_reply() */
 /* tty_input.c */
 void km_tty_build_keys(KmTty *);
 void km_tty_free_input(KmTty *);

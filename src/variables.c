@@ -74,7 +74,7 @@ static char *user(const View *v) {
 static char *version(const View *v) { (void)v; return km_strdup(KMUX_TMUX_VERSION); }
 static char *socket_path(const View *v) { (void)v; return text_of(km_server.socket_path); }
 static char *start_time(const View *v) { (void)v; return km_printf("%lld",(long long)km_server.started); }
-static char *sixel(const View *v) { (void)v; return flag(false); }
+static char *sixel(const View *v) { (void)v; return flag(true); }
 static char *config_files(const View *v) {
     (void)v; KmBuf out={0};
     for(size_t i=0;i<km_server.config_files.count;++i) list_add(&out,km_server.config_files.items[i]);

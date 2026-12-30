@@ -88,7 +88,8 @@ static void reflow(KmGrid *g) {
     if(g->scrolled>g->history) g->scrolled=g->history;
     ++g->counters.generation;
 }
-void km_grid_reflow(KmGrid *g, unsigned cols, unsigned *cx, unsigned *row) {
+void km_grid_reflow(KmGrid *g, unsigned cols, unsigned *cx, unsigned *row) { km_grid_reflow_rows(g,cols,cx,row,NULL,0); }
+void km_grid_reflow_rows(KmGrid *g, unsigned cols, unsigned *cx, unsigned *row, unsigned *rows, size_t count) {
     /* The position as a line without wrapping, and the cell in it. */
     unsigned cell=0,line=0,last=grid_total(g)-1,y; bool at_end=false;
     if(cx && row) {
@@ -100,8 +101,26 @@ void km_grid_reflow(KmGrid *g, unsigned cols, unsigned *cx, unsigned *row) {
         if(*row>last) line+=*row-last;
         if(*row>last || *cx>=grid_line(g,end)->used) at_end=true; else cell+=*cx;
     }
+    struct { unsigned line,cell; } *starts=km_realloc(NULL,count?count:1,sizeof(*starts));
+    unsigned at=0,in_line=0,number=0;
+    for(size_t i=0;i<count;++i) {
+        for(;at<rows[i] && at<last;++at) {
+            if(grid_line(g,at)->flags&KM_LINE_WRAPPED) in_line+=grid_line(g,at)->used; else { in_line=0; ++number; }
+        }
+        starts[i].line=number; starts[i].cell=in_line;
+    }
     g->cols=cols<1?1:cols>KM_GRID_MAX?KM_GRID_MAX:cols;
     reflow(g);
+    at=in_line=number=0;
+    for(size_t i=0;i<count;++i) {
+        for(;at<grid_total(g)-1;++at) {
+            const Line *l=grid_line(g,at);
+            if(number==starts[i].line && (!(l->flags&KM_LINE_WRAPPED) || in_line+l->used>starts[i].cell)) break;
+            if(l->flags&KM_LINE_WRAPPED) in_line+=l->used; else { in_line=0; ++number; }
+        }
+        rows[i]=at;
+    }
+    km_free(starts);
     if(!cx || !row) return;
     last=grid_total(g)-1;
     for(y=0;y<last && line;++y) if(!(grid_line(g,y)->flags&KM_LINE_WRAPPED)) --line;

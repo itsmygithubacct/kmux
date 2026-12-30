@@ -34,6 +34,7 @@ struct KmComposed {
     Map map; SceneCopy *scene; const KmFrame *frame;
     Run *runs; size_t run_count,*first;   /* the runs of row y are those from first[y] to first[y+1] */
     LinkTable links;
+    bool *overlaid;                       /* images wrote something over the text of row y */
 };
 typedef struct { const KmScene *scene; KmFrame *frame; Map map; LinkTable *links; } Drawing;
 
@@ -357,6 +358,7 @@ static void find_scroll(KmComposed *k, const Drawing *d) {
         unsigned bottom=top+same+by-1;
         while(bottom<end && now[bottom+1]!=old[bottom+1]) ++bottom;
         km_frame_scroll(f,top,bottom,by);
+        for(unsigned y=top;y<=bottom;++y) k->overlaid[y]=y+by<=bottom && k->overlaid[y+by];
         for(unsigned y=top;y<=bottom;++y) whole_row(k,y)->revision=y+by<=bottom?old[y+by]:NEVER;
     }
     km_free(now); km_free(old);
@@ -364,7 +366,7 @@ static void find_scroll(KmComposed *k, const Drawing *d) {
 
 static void composed_free(KmComposed *k) {
     if(!k) return;
-    map_free(&k->map); scene_copy_free(k->scene); km_free(k->runs); km_free(k->first); km_free(k->links.slots); km_free(k);
+    map_free(&k->map); scene_copy_free(k->scene); km_free(k->runs); km_free(k->first); km_free(k->overlaid); km_free(k->links.slots); km_free(k);
 }
 void km_composer_free(KmComposer *k) { composed_free(k->last); k->last=NULL; }
 
@@ -372,6 +374,7 @@ void km_composer_free(KmComposer *k) { composed_free(k->last); k->last=NULL; }
 static KmComposed *composed_new(const KmScene *s, const KmFrame *f) {
     KmComposed *k=km_alloc(sizeof(*k)); size_t room=0;
     map_build(&k->map,s); k->scene=scene_copy(s); k->frame=f; k->first=km_alloc(((size_t)f->rows+1)*sizeof(*k->first));
+    k->overlaid=km_alloc(((size_t)f->rows+1)*sizeof(*k->overlaid));
     for(unsigned y=0;y<f->rows;++y) {
         const MapCell *row=&k->map.cells[(size_t)y*f->cols]; k->first[y]=k->run_count;
         for(unsigned x=0,next;x<f->cols;x=next) {
@@ -386,7 +389,7 @@ static KmComposed *composed_new(const KmScene *s, const KmFrame *f) {
 
 void km_compose(KmComposer *composer, const KmScene *s, KmFrame *f) {
     enum { LINKS_MAX=4096 }; /* of old frames most of them */
-    if(f->cols!=s->cols || f->rows!=s->rows) { km_composer_free(composer); return; }
+    if(f->cols!=s->cols || f->rows!=s->rows) { km_composer_free(composer); f->image_count=0; return; }
     KmComposed *k=composer->last;
     if(!k || k->frame!=f || !f->composed || f->link_count>LINKS_MAX || !scene_same(k->scene,s)) {
         composed_free(k); k=composer->last=composed_new(s,f); km_frame_clear_links(f); km_frame_change_all(f); f->composed=true;
@@ -404,10 +407,11 @@ void km_compose(KmComposer *composer, const KmScene *s, KmFrame *f) {
     find_scroll(k,&d);
     for(size_t i=0;i<k->run_count;++i) {
         Run *r=&k->runs[i]; const MapCell *m=&d.map.cells[(size_t)r->y*f->cols+r->x]; uint64_t revision=run_revision(&d,status,sliders,m);
-        if(r->revision==revision) continue;
+        if(r->revision==revision && !k->overlaid[r->y]) continue;
         draw_run(&d,status,fills,sliders,m,r->count,r->x,r->y); r->revision=revision; f->changed[r->y]=true;
     }
-    draw_state(&d); find_wrapped(k,s,f);
+    memset(k->overlaid,0,f->rows*sizeof(*k->overlaid));
+    compose_images(&d.map,f,k->overlaid); draw_state(&d); find_wrapped(k,s,f);
     km_free(status); km_free(sliders);
 }
 

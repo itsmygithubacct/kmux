@@ -78,6 +78,7 @@ static void describe_pane(const Picture *d, KmPane *p, KmScenePane *out) {
     const KmPaneStyle style=km_pane_style(p); out->fg=style.fg; out->bg=style.bg; out->dim=style.dim>0?(unsigned)style.dim:0;
     PaneLook *look=look_of(d,p); out->border=look->border;
     describe_bar(p,out,look);
+    if(!p->mode_screen) out->images=p->screen->images; else if(p->mode && p->mode->images) out->images=p->mode->images(p,&out->images_x,&out->images_y);
 }
 /* From the lowest to the top one. */
 static void describe_panes(Picture *d) {
@@ -200,6 +201,7 @@ void km_client_draw(KmClient *c) {
             KmFormat *format=km_format_new(&scope); k->title=km_format_expand_time(format,km_options_string(options,"set-titles-string")); km_format_free(format);
         }
     }
+    km_tty_cell_size(c->tty,c->cell_width,c->cell_height); s->shows=km_tty_shows(c->tty);
     s->cols=c->cols; s->rows=c->rows; s->window_cols=w->cols; s->window_rows=w->rows;
     describe_lines(&d); describe_panes(&d); choose_view(&d); describe_top(&d); focus_prompt(&d);
     s->indicators=(KmIndicators)km_options_number(w->options,"pane-border-indicators");
