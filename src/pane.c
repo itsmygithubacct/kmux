@@ -53,6 +53,7 @@ KmPane *km_pane_by_id(uint32_t id) {
     return NULL;
 }
 KmScreen *km_pane_shown(const KmPane *p) { return p->mode_screen?p->mode_screen:p->screen; }
+static void redraw_output(KmPane *, bool more);
 void km_pane_redraw(KmPane *p) { if(p->window) km_window_redraw(p->window); }
 
 /* What the program's terminal reports. */
@@ -78,7 +79,7 @@ static void on_event(void *data, KmVtEvent event, int value) {
     case KM_VT_SYNC_START:
         p->synchronising=true; break; /* the parser ends it after a second if the program does not */
     case KM_VT_SYNC_END:
-        p->synchronising=false; km_pane_redraw(p);
+        p->synchronising=false; redraw_output(p,false);
         for(size_t i=0;i<km_server.clients.count;++i) {
             KmClient *c=km_server.clients.items[i]; if(c->session && c->session->current && c->session->current->window==w) c->together=true;
         }
@@ -170,13 +171,14 @@ void km_panes_tell_theme(void) {
 }
 
 /* Clients with a message or prompt that freezes the panes see it later. */
-static void redraw_output(KmPane *p) {
+static void redraw_output(KmPane *p, bool more) {
     for(size_t i=0;i<km_server.clients.count;++i) {
         KmClient *c=km_server.clients.items[i];
-        if(c->session && c->session->current && c->session->current->window==p->window && !km_client_frozen(c)) km_client_redraw_output(c);
+        if(c->session && c->session->current && c->session->current->window==p->window && !km_client_frozen(c)) km_client_redraw_output(c,more);
     }
 }
 static void feed(void *data, KmBuf *input) {
+    enum { MUCH=4000 }; /* a read of a pty gives up to 4095 */
     KmPane *p=data; size_t n=km_buf_length(input); const uint8_t *bytes=km_buf_data(input);
     if(!n) return;
     if(p->pipe && p->pipe_out) km_stream_write(p->pipe,bytes,n);
@@ -188,7 +190,7 @@ static void feed(void *data, KmBuf *input) {
     km_vt_feed(p->vt,bytes,n); km_buf_consume(input,n);
     if(p->mode && p->mode->output) p->mode->output(p);
     km_window_alert(p->window,KM_ALERT_ACTIVITY); km_window_check_name(p->window);
-    if(!p->synchronising) redraw_output(p);
+    if(!p->synchronising) redraw_output(p,n>=MUCH);
 }
 static void finish_if_ended(KmPane *p) {
     if(p->dead || !p->closed) return;

@@ -209,7 +209,7 @@ void km_client_set_session(KmClient *c, KmSession *s) {
     km_session_style_changed(s); km_status_start(c); km_client_redraw(c); km_config_show_errors(s); km_server_check_unattached();
 }
 static void stop_timers(KmClient *c) {
-    KmTimer *all[]={&c->status_timer,&c->repeat_timer,&c->message_timer,&c->click_timer,&c->cycle_timer};
+    KmTimer *all[]={&c->status_timer,&c->repeat_timer,&c->message_timer,&c->click_timer,&c->cycle_timer,&c->output_timer};
     for(size_t i=0;i<KM_COUNT(all);++i) km_timer_stop(all[i]);
 }
 static void left_session(KmClient *c) {
@@ -282,7 +282,16 @@ const char *km_client_folder(const KmClient *c, const KmSession *s) {
 }
 void km_client_redraw(KmClient *c) { c->redraw=c->redraw_status=true; }
 void km_client_redraw_status(KmClient *c) { c->redraw_status=true; }
-void km_client_redraw_output(KmClient *c) { c->redraw_output=true; }
+void km_client_redraw_output(KmClient *c, bool more) { c->redraw_output=true; c->more_output=more; }
+/* A program that writes a lot is not drawn after each read, but so often that nobody sees the difference. */
+static void no_longer(void *data) { ((KmClient *)data)->more_output=false; }
+static bool can_wait(KmClient *c) {
+    enum { BETWEEN_MS=10 };
+    if(c->redraw || c->redraw_status || !c->more_output) return false;
+    uint64_t since=km_now_ms()-c->drawn_time; if(since>=BETWEEN_MS) return false;
+    if(!km_timer_running(&c->output_timer)) km_timer_start(&c->output_timer,BETWEEN_MS-since,no_longer,c);
+    return true;
+}
 
 /* Its first messages say who it is and what it wants. */
 static KmResult command_done(KmItem *i, void *data) {
@@ -411,7 +420,9 @@ void km_clients_before_sleep(void) {
         else if(c->session && c->started && (c->redraw || c->redraw_status || c->redraw_output)) {
             /* A terminal that has not taken the last frame gets no new one: it would only fall
              * further behind. drained() is not needed; its write wakes the loop. */
-            if(!km_stream_pending(c->io)) { km_client_draw(c); c->redraw=c->redraw_status=c->redraw_output=false; }
+            if(!km_stream_pending(c->io) && !can_wait(c)) {
+                km_timer_stop(&c->output_timer); km_client_draw(c); c->drawn_time=km_now_ms(); c->more_output=false;
+                c->redraw=c->redraw_status=c->redraw_output=false; }
         }
         km_client_flush(c); km_client_unref(c);
     }
