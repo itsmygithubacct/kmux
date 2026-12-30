@@ -19,6 +19,7 @@
 #define _GNU_SOURCE
 #include "variables.h"
 #include "cmd.h"
+#include "copy.h"
 #include "mode.h"
 #include "utf8.h"
 #include <ctype.h>
@@ -813,6 +814,10 @@ void km_variables_add_mouse(KmFormat *format, const KmMouse *mouse, const KmClie
             add_text(format,"mouse_word",km_grid_word_at(screen->grid,x,row));
             add_text(format,"mouse_line",km_grid_line_at(screen->grid,row));
             add_text(format,"mouse_hyperlink",km_link_at(screen,x,row));
+        } else if(km_copy_screen(at.pane)) {
+            add_text(format,"mouse_word",km_copy_word_at(at.pane,x,y));
+            add_text(format,"mouse_line",km_copy_line_at(at.pane,y));
+            add_text(format,"mouse_hyperlink",km_link_at(km_copy_screen(at.pane),x,y));
         }
     }
     if(!client || !client->tty || !on_status(mouse,&y)) return;
