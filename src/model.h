@@ -108,7 +108,7 @@ struct KmClient {
     uint32_t id; unsigned references; char *name; unsigned flags; KmPeer *peer; pid_t pid; uid_t user; gid_t group;
     char *term,*ttyname,*cwd,*features; KmStrings capabilities; KmEnviron *environ; KmStrings arguments;
     int in_fd,out_fd;            /* the client's own stdin and stdout, until the terminal takes them */
-    int old_status_flags; KmBuf part; bool identified; /* of the start; part: a text that comes in pieces */
+    int old_status_flags; KmBuf part; size_t taken; bool identified; /* of the start; part: a text that comes in pieces; taken: bytes so far */
     KmSession *session,*last_session;
     int64_t created,activity_time; uint64_t activity_point; /* as in KmSession */
     unsigned cols,rows,cell_width,cell_height; /* of its terminal */
