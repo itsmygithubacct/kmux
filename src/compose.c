@@ -26,7 +26,7 @@ static const Look plain_look={KM_COLOUR_DEFAULT,KM_COLOUR_DEFAULT,0,NULL};
 
 typedef struct { const KmLinks *table; uint32_t link; uint32_t index; } LinkSlot;
 /* Which links the frame has: a hash table. */
-typedef struct { LinkSlot *slots; size_t count; } LinkTable;
+typedef struct { LinkSlot *slots; size_t count,used; } LinkTable;
 /* Neighbouring cells of one thing with a content that can change by itself. */
 typedef struct { unsigned x,y,count; uint64_t revision; } Run;
 enum { NEVER=0 };
@@ -93,7 +93,7 @@ static LinkSlot *link_slot(const LinkTable *t, const KmLinks *table, uint32_t li
 static uint32_t frame_link(Drawing *d, const KmLinks *table, uint32_t link) {
     KmFrame *f=d->frame; LinkTable *t=d->links; const char *uri,*id;
     if(!link || !table || !km_links_get(table,link,&uri,NULL,&id)) return 0;
-    if((f->link_count+1)*2>t->count) {
+    if((t->used+1)*2>t->count) {
         LinkTable old=*t;
         t->count=old.count?old.count*2:64; t->slots=km_alloc(t->count*sizeof(*t->slots));
         for(size_t i=0;i<old.count;++i) if(old.slots[i].table) *link_slot(t,old.slots[i].table,old.slots[i].link)=old.slots[i];
@@ -102,6 +102,7 @@ static uint32_t frame_link(Drawing *d, const KmLinks *table, uint32_t link) {
     LinkSlot *s=link_slot(t,table,link);
     /* The number may be from a frame before, and the table a new one at the same place. */
     if(s->table && s->index<=f->link_count && !strcmp(f->links[s->index-1].uri,uri) && !strcmp(f->links[s->index-1].id,id)) return s->index;
+    if(!s->table) ++t->used;
     *s=(LinkSlot){table,link,km_frame_link(f,uri,id)};
     return s->index;
 }
