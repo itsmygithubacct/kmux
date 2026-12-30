@@ -29,6 +29,7 @@ typedef struct KmMode {
 bool km_mode_open(KmPane *, const KmMode *, KmItem *, const KmScope *, KmArgs *); /* false if it is open already */
 void km_mode_close(KmPane *);                     /* back to the mode below, or the program */
 void km_mode_close_all(KmPane *);
+void km_mode_free_all(KmPane *);   /* the same without events, for a pane that is being freed */
 size_t km_mode_depth(const KmPane *);
 void km_modes_update(const KmClient *);           /* calls update() for the panes it shows */
 #endif

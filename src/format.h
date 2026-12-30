@@ -56,6 +56,10 @@ void km_format_set_client(KmFormat *, KmClient *);    /* who asks, if it is not 
 void km_format_set_buffer(KmFormat *, const struct KmBuffer *); /* the one buffer_name and the like are about */
 /* Extra variables for one use, such as hook_pane or buffer_name. Loops inside do not have them. */
 void km_format_add(KmFormat *, const char *name, const char *value, ...) KM_PRINTF(3,4);
+/* A format that is only asked for one variable: from now on others are not added. The name has to stay. */
+void km_format_only(KmFormat *, const char *name);
+bool km_format_wants(const KmFormat *, const char *name); /* so what takes long need not be worked out */
+const char *km_format_added(const KmFormat *, const char *name); /* the text that was added with this name, or NULL */
 void km_format_add_time(KmFormat *, const char *name, int64_t seconds);
 /* Copies all variables of from, which may be NULL. Loops have these too: a hook's or a mouse event's. */
 void km_format_merge(KmFormat *, const KmFormat *from);

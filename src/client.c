@@ -6,6 +6,7 @@
 #include "events.h"
 #include "files.h"
 #include "mode.h"
+#include "overlay.h"
 #include "prompt.h"
 #include "queue.h"
 #include <errno.h>
@@ -261,7 +262,7 @@ void km_client_lost(KmClient *c) {
     if(c->flags&KM_CLIENT_DEAD) return;
     bool known=c->name && c->flags&(KM_CLIENT_CONTROL|KM_CLIENT_TERMINAL);
     c->flags|=KM_CLIENT_DEAD; km_timer_stop(&c->exit_timer); km_list_remove(&km_server.clients,c);
-    km_client_clear_prompt(c); km_files_lost(c); km_waits_end(c); km_queue_client_lost(c); left_session(c);
+    km_overlay_close(c); km_client_clear_prompt(c); km_files_lost(c); km_waits_end(c); km_queue_client_lost(c); left_session(c);
     if(known) km_notify("client-closed",NULL,NULL,NULL,c);
     if(c->control) km_control_stop(c);
     km_peer_free(c->peer); c->peer=NULL; terminal_close(c); km_client_unref(c);
@@ -374,7 +375,7 @@ static void received(void *data, KmMessage *m) {
         { unsigned cols=c->cols,rows=c->rows; read_size(c);
           if(c->started) { km_tty_resize(c->tty,c->cols,c->rows); if(c->ask_size) km_tty_ask_size(c->tty); km_client_flush(c); }
           if(c->session && c->session->current) c->session->current->window->latest=c;
-          km_windows_fit(); km_client_redraw(c);
+          km_overlay_resize(c); km_windows_fit(); km_client_redraw(c);
           if(c->session && (cols!=c->cols || rows!=c->rows)) km_notify_with("client-resized",c->session,NULL,NULL,c,km_event_sizes(c->cols,c->rows,cols,rows)); }
         break;
     case KM_MSG_WAKEUP: case KM_MSG_UNLOCK: km_client_resume(c); break;
