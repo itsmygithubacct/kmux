@@ -3,6 +3,8 @@
 # make tests      build/tests/*, unit test programs. Run them in a VM, not here.
 # make SANITIZE=1 the same with address and undefined behaviour checks, in build-asan/
 VERSION := 0.1.0
+# The version of tmux whose behaviour this follows.
+TMUX_VERSION := 3.8a
 CC ?= cc
 CFLAGS ?= -O2 -g
 OUT := build
@@ -11,7 +13,7 @@ OUT := build-asan
 SAN := -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined -static-libasan -static-libubsan
 endif
 ALL_CFLAGS := -std=c11 $(CFLAGS) $(SAN) -Wall -Wextra -Werror -Wshadow -Wstrict-prototypes \
-	-Isrc -DKMUX_VERSION='"$(VERSION)"' -MMD -MP
+	-Isrc -DKMUX_VERSION='"$(VERSION)"' -DKMUX_TMUX_VERSION='"$(TMUX_VERSION)"' -MMD -MP
 LIBS := -lutil -lm
 
 SOURCES := $(sort $(wildcard src/*.c))

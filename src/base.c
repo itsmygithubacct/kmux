@@ -118,6 +118,28 @@ void km_strings_free(KmStrings *s) {
     km_free(s->items); *s=(KmStrings){0};
 }
 
+void km_list_insert(KmList *l, size_t at, void *item) {
+    if(l->count==l->capacity) {
+        l->capacity=l->capacity?l->capacity*2:8;
+        l->items=km_realloc(l->items,l->capacity,sizeof(*l->items));
+    }
+    if(at>l->count) at=l->count;
+    memmove(l->items+at+1,l->items+at,(l->count-at)*sizeof(*l->items));
+    l->items[at]=item; ++l->count;
+}
+size_t km_list_index(const KmList *l, const void *item) {
+    size_t i=0;
+    while(i<l->count && l->items[i]!=item) ++i;
+    return i;
+}
+bool km_list_remove(KmList *l, const void *item) {
+    size_t at=km_list_index(l,item);
+    if(at==l->count) return false;
+    --l->count; memmove(l->items+at,l->items+at+1,(l->count-at)*sizeof(*l->items));
+    return true;
+}
+void km_list_free(KmList *l) { km_free(l->items); *l=(KmList){0}; }
+
 uint64_t km_now_ms(void) {
     struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t);
     return (uint64_t)t.tv_sec*1000+(uint64_t)t.tv_nsec/1000000;
