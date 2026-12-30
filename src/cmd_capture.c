@@ -34,16 +34,21 @@
 /* What panes contain: capture-pane, clear-history and pipe-pane. */
 
 /* ---- capture-pane */
-/* -S and -E: a line, where 0 is the first visible one and "-" the end of everything. */
-static unsigned line_argument(KmItem *item, char flag, const KmGrid *grid, bool top) {
+/* -S and -E: a line, where 0 is the first visible one and "-" the end of everything. Only in kmux a column can follow
+ * after a dot: the first cell for -S, the one after the last for -E. */
+static unsigned line_argument(KmItem *item, char flag, const KmGrid *grid, bool top, unsigned *col) {
     const char *text=km_args_get(item->command->args,flag); int64_t n; unsigned history=km_grid_history(grid),last=history+km_grid_rows(grid)-1;
     if(text && !strcmp(text,"-")) return top?0:last;
-    char *expanded=text?km_expand_target(item,text):NULL; bool good=expanded && km_number(expanded,INT_MIN,SHRT_MAX,&n,NULL);
+    char *expanded=text?km_expand_target(item,text):NULL,*dot=expanded?strchr(expanded,'.'):NULL; int64_t x=-1;
+    if(dot) *dot=0;
+    bool good=expanded && km_number(expanded,INT_MIN,SHRT_MAX,&n,NULL) && (!dot || km_number(dot+1,0,KM_GRID_MAX,&x,NULL));
     km_free(expanded);
     if(!good) return top?history:last;
     if(n<0 && -n>(int64_t)history) return 0;
     int64_t row=(int64_t)history+n;
-    return row>(int64_t)last?last:(unsigned)row;
+    if(row>(int64_t)last) return last;
+    if(x>=0) *col=x<(int64_t)km_grid_cols(grid)?(unsigned)x:km_grid_cols(grid);
+    return (unsigned)row;
 }
 /* -H: the addresses of the links in a row that were not printed before. */
 static char *links_text(const KmGrid *grid, const KmLinks *links, unsigned row, uint32_t *seen, unsigned *count) {
@@ -77,16 +82,18 @@ static bool capture_lines(KmItem *item, KmPane *pane, KmBuf *out) {
         screen=pane->screen; grid=screen->saved_grid;
         if(!grid) { if(!km_args_has(args,'q')) km_item_error(item,"no alternate screen"); return km_args_has(args,'q'); }
     }
-    unsigned top=line_argument(item,'S',grid,true),bottom=line_argument(item,'E',grid,false),history=km_grid_history(grid),flags=0,count=0;
-    if(bottom<top) { unsigned t=bottom; bottom=top; top=t; }
+    unsigned cols=km_grid_cols(grid),from=0,to=cols,history=km_grid_history(grid),flags=0,count=0;
+    unsigned top=line_argument(item,'S',grid,true,&from),bottom=line_argument(item,'E',grid,false,&to);
+    if(bottom<top) { unsigned t=bottom; bottom=top; top=t; from=0; to=cols; }
     bool join=km_args_has(args,'J'),links=km_args_has(args,'H');
     if(km_args_has(args,'e')) flags|=KM_TEXT_ESCAPES;
     if(km_args_has(args,'C')) flags|=KM_TEXT_OCTAL;
     if(!join && !km_args_has(args,'T')) flags|=KM_TEXT_EMPTY_CELLS;
     if(!join && !km_args_has(args,'N')) flags|=KM_TEXT_TRIM;
-    uint32_t *seen=links?km_alloc((km_grid_cols(grid)+1)*sizeof(*seen)):NULL; KmCell last=KM_CELL_DEFAULT;
+    uint32_t *seen=links?km_alloc((cols+1)*sizeof(*seen)):NULL; KmCell last=KM_CELL_DEFAULT;
     for(unsigned row=top;row<=bottom;++row) {
-        char *text=links?links_text(grid,screen->links,row,seen,&count):km_grid_text(grid,screen->links,0,row,km_grid_cols(grid),flags,&last);
+        unsigned x=row==top?from:0,end=row==bottom?to:cols;
+        char *text=links?links_text(grid,screen->links,row,seen,&count):km_grid_text(grid,screen->links,x,row,end>x?end-x:0,flags,&last);
         unsigned line=km_grid_line_flags(grid,row);
         if(links && !*text) { km_free(text); continue; }
         if(km_args_has(args,'L')) km_buf_printf(out,"%d ",(int)row-(int)history);

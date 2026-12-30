@@ -9512,6 +9512,66 @@ A server option: how much image data is kept for all panes together.
 The oldest images are dropped first.
 The default is 1024.
 .El
+.Pp
+These formats are its own too.
+In tmux they are empty.
+.Bl -column "XXXXXXXXXXXXXXXXXXXXXXXXXXX" "XXXXX"
+.It Sy "Variable name" Ta Sy "Replaced with"
+.It Li "kmux_version" Ta "Version of kmux"
+.It Li "pane_command_count" Ta "Number of commands that have started and ended"
+.It Li "pane_command_output_end" Ta "Where the output of the last command ends"
+.It Li "pane_command_output_start" Ta "Where the output of the last command starts"
+.El
+.Pp
+.Ql kmux_version
+lets one configuration file serve both programs:
+.Bd -literal -offset indent
+%if "#{kmux_version}"
+set -g graphics\-limit 640
+%endif
+.Ed
+.Pp
+The others come from the OSC 133 marks of the shell, as
+.Ql pane_command_status
+and
+.Ql pane_command_running
+do.
+The last command is the one that runs, if there is one.
+The start and the end are what
+.Fl S
+and
+.Fl E
+of
+.Ic capture\-pane
+take, so this prints exactly what the last command wrote:
+.Bd -literal -offset indent
+kmux capture\-pane \-pJ \-S '#{pane_command_output_start}' \e
+    \-E '#{pane_command_output_end}'
+.Ed
+.Pp
+For this,
+.Nm
+also accepts a column after a line, as in
+.Ql 3.10 :
+the first cell to capture for
+.Fl S
+and the one after the last for
+.Fl E .
+Both formats are empty if the command wrote nothing, or if a program uses the alternate screen.
+The start is
+.Ql \-
+if it is no longer in the history.
+.Pp
+bash marks its commands with these two lines in the configuration file:
+.Bd -literal -offset indent
+set\-environment \-g PS0 '\ee]133;C\ea'
+set\-environment \-g PROMPT_COMMAND "printf \e
+  '\e\e033]133;D;%s\e\e007\e\e033]133;A\e\e007' \e"\e$?\e""
+.Ed
+.Pp
+A
+.Pa \[ti]/.bashrc
+that sets one of the two itself takes the place of that line.
 .Sh SEE ALSO
 .Xr tmux 1 ,
 .Xr pty 4

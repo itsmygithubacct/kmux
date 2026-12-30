@@ -15,7 +15,8 @@ LEFT_OUT = {"kill-server", "wait-for", "start-server", "lock-server", "lock-sess
 TARGETS = ["", "one", "two", "one:0", "two:1", "one:0.0", "one:.1", ":.+", ":+", ":-", "%0", "%1", "%2", "%5", "@0", "@1", "$0", "$1", "~", "!",
            "{last}", "{marked}", ":{end}", ":.{top-right}", ":.{left-of}", "=", "none", "x:y.z", "%99999999999", ":.-1", "\x01"]
 WORDS = ["", "0", "1", "2", "7", "-1", "50%", "100%", "99999", "4294967295", "-99999999999", "name", "a:b.c", "é漢字", "#{pane_id}", "#{W:#{P:#{pane_index}}}",
-         "#{E:@v}", "#(echo hi)", "cat", "exit 1", "sleep 0.1", "", "red", "bg=red,fg=blue", "top-left", "back", "forward-loop", "C-a", "M-Left", "F5", "status", "mode-keys",
+         "#{E:@v}", "#(echo hi)", "#{pane_command_output_start}", "#{pane_command_output_end}", "-3.7", "0.99999", "cat",
+         "while printf '\\033]133;C\\007a\\nb\\033]133;D;1\\007\\033]133;A\\007'; do sleep 0.2; done", "exit 1", "sleep 0.1", "", "red", "bg=red,fg=blue", "top-left", "back", "forward-loop", "C-a", "M-Left", "F5", "status", "mode-keys",
          "status-left", "main-pane-width", "pane-border-status", "top", "remain-on-exit", "synchronize-panes", "on", "off", "@v", "after-new-window", "display-message x",
          "set -g @v 1", "split-window", "tiled", "even-horizontal", "main-vertical", "{\"V\":2,\"L\":{\"t\":\"p\",\"w\":80,\"h\":24,\"x\":0,\"y\":0,\"i\":0}}",
          "b25d,80x24,0,0,0", "buffer0", "root", "prefix", "x" * 300, "-", ";", "%", "[", "command-alias[1]", "zz=ls"]

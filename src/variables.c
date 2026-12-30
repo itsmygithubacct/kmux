@@ -73,6 +73,7 @@ static char *user(const View *v) {
     return text_of(name);
 }
 static char *version(const View *v) { (void)v; return km_strdup(KMUX_TMUX_VERSION); }
+static char *kmux_version(const View *v) { (void)v; return km_strdup(KMUX_VERSION); } /* empty in tmux, so a file for both can ask */
 static char *socket_path(const View *v) { (void)v; return text_of(km_server.socket_path); }
 static char *start_time(const View *v) { (void)v; return km_printf("%lld",(long long)km_server.started); }
 static char *sixel(const View *v) { (void)v; return flag(true); }
@@ -495,6 +496,55 @@ static char *history_all_bytes(const View *v) {
     return km_printf("%u,0,%u,%zu,0,0",lines,cells,km_grid_bytes(grid));
 }
 
+/* What the last command wrote, or has written so far, from the marks of its shell (OSC 133): from the cell start to the one
+ * before end. Rows count from the oldest line. cut: the start is no longer there. False if there is no such text. */
+typedef struct { unsigned row,col; } Cell;
+static bool command_output(const KmPane *pane, Cell *start, Cell *end, bool *cut) {
+    enum { STOPS=KM_LINE_PROMPT|KM_LINE_SECOND_PROMPT|KM_LINE_OUTPUT_END };
+    const KmScreen *s=pane->screen; const KmGrid *grid=s->grid; unsigned row=km_grid_history(grid)+s->cy;
+    if(s->saved_grid || (!pane->command_running && !pane->command_end)) return false;
+    *cut=false; *start=(Cell){0}; *end=(Cell){row,s->cx};
+    if(!pane->command_running) {
+        while(!(km_grid_line_flags(grid,row)&(KM_LINE_OUTPUT_END|KM_LINE_OUTPUT))) if(!row--) return false;
+        KmLineMarks m=km_grid_line_marks(grid,row);
+        /* A prompt that starts in the same line takes the place of the other marks. */
+        if(km_grid_line_flags(grid,row)&KM_LINE_OUTPUT_END) *end=(Cell){row,m.output_end?m.output_end:m.prompt};
+        /* A resize lost the end, as it does if text of the command wrapped into that line. Then this ends at the cursor, and
+         * not with what an earlier command wrote. */
+        else row=end->row;
+    }
+    for(;;--row) {
+        unsigned flags=km_grid_line_flags(grid,row);
+        if(flags&KM_LINE_OUTPUT) {
+            unsigned col=km_grid_line_marks(grid,row).output;
+            if(row<end->row || col<=end->col) { *start=(Cell){row,col}; break; }
+        }
+        /* A program that clears the first line of its output takes the mark away. Then the output starts after the prompt. */
+        if(row<end->row && flags&STOPS) {
+            while(row<end->row && km_grid_line_flags(grid,row)&KM_LINE_WRAPPED) ++row;
+            *start=(Cell){row+1,0}; break;
+        }
+        if(!row) { *cut=true; break; }
+    }
+    return start->row<end->row || (start->row==end->row && start->col<end->col);
+}
+/* As capture-pane takes them for -S and -E. */
+static char *output_cell(const KmPane *pane, Cell cell) {
+    int row=(int)cell.row-(int)km_grid_history(pane->screen->grid);
+    return cell.col?km_printf("%d.%u",row,cell.col):km_printf("%d",row);
+}
+static char *pane_command_output_start(const View *v) {
+    Cell start,end; bool cut;
+    if(!v->pane || !command_output(v->pane,&start,&end,&cut)) return NULL;
+    return cut?km_strdup("-"):output_cell(v->pane,start);
+}
+static char *pane_command_output_end(const View *v) {
+    Cell start,end; bool cut;
+    if(!v->pane || !command_output(v->pane,&start,&end,&cut)) return NULL;
+    if(!end.col) --end.row; /* all of the line before */
+    return output_cell(v->pane,end);
+}
+
 /* ---- The table. Plain members need no function. */
 typedef enum { CALL, BOOL, UNSIGNED, INT, U64, I64, STRING, TIME, FLAG, MODE } Kind;
 typedef enum { NOTHING, CLIENT, SESSION, WINDOW, PANE, OWN, SHOWN } Owner;
@@ -523,12 +573,13 @@ static const Variable variables[]={
     C(cursor_shape), S("cursor_very_visible",SHOWN,KM_MODE_CURSOR_VERY_VISIBLE), M("cursor_x",UNSIGNED,OWN,KmScreen,cx),
     M("cursor_y",UNSIGNED,OWN,KmScreen,cy),
     C(history_added), C(history_all_bytes), C(history_bytes), C(history_collected), C(history_generation), C(history_limit), C(history_size), C(host), C(host_short),
-    S("insert_flag",OWN,KM_MODE_INSERT), S("keypad_cursor_flag",OWN,KM_MODE_KCURSOR), S("keypad_flag",OWN,KM_MODE_KKEYPAD),
+    S("insert_flag",OWN,KM_MODE_INSERT), S("keypad_cursor_flag",OWN,KM_MODE_KCURSOR), S("keypad_flag",OWN,KM_MODE_KKEYPAD), C(kmux_version),
     C(last_window_index), S("mouse_all_flag",OWN,KM_MODE_MOUSE_ALL), C(mouse_any_flag), S("mouse_button_flag",OWN,KM_MODE_MOUSE_BUTTON),
     S("mouse_sgr_flag",OWN,KM_MODE_MOUSE_SGR), S("mouse_standard_flag",OWN,KM_MODE_MOUSE_STANDARD),
     S("mouse_utf8_flag",OWN,KM_MODE_MOUSE_UTF8), C(next_session_id), S("origin_flag",OWN,KM_MODE_ORIGIN),
     C(pane_active), C(pane_at_bottom), C(pane_at_left), C(pane_at_right), C(pane_at_top), C(pane_bg), C(pane_bottom),
-    C(pane_command_duration), M("pane_command_end_time",TIME,PANE,KmPane,command_end),
+    M("pane_command_count",UNSIGNED,PANE,KmPane,command_count), C(pane_command_duration), M("pane_command_end_time",TIME,PANE,KmPane,command_end),
+    C(pane_command_output_end), C(pane_command_output_start),
     M("pane_command_running",BOOL,PANE,KmPane,command_running), M("pane_command_start_time",TIME,PANE,KmPane,command_start),
     C(pane_command_status), C(pane_current_command), C(pane_current_path), M("pane_dead",BOOL,PANE,KmPane,dead),
     C(pane_dead_signal), C(pane_dead_status), M("pane_dead_time",TIME,PANE,KmPane,dead_time), C(pane_fg), C(pane_flags),

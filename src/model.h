@@ -51,6 +51,7 @@ struct KmPane {
     /* For formats. Times are wall clock seconds, 0 for never; the marks come from OSC 133. */
     int64_t output_time,prompt_time,command_start,command_end;
     int command_status;          /* exit status of the last command, -1 if unknown */
+    unsigned command_count;      /* commands that have started and ended */
     bool command_running,unseen; /* unseen: output arrived while a mode hid it */
     uint64_t output_count;       /* reads that brought output */
     KmItem *waiter;              /* split-window -W: continue it when the program ends */

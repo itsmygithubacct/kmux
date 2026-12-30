@@ -94,6 +94,8 @@ static void on_event(void *data, KmVtEvent event, int value) {
         p->command_start=km_time(); p->command_end=0; p->command_running=true; p->command_status=-1;
         command_event(p,"pane-command-started"); break;
     case KM_VT_COMMAND_END:
+        /* Some shells give this mark twice, or for an empty line. That ends no command. */
+        if(p->command_running) ++p->command_count;
         p->command_end=km_time(); p->command_running=false; p->command_status=value; command_event(p,"pane-command-finished"); break;
     case KM_VT_MODES: {
         bool wanted=(p->screen->mode&KM_MODE_THEME_UPDATES)!=0;

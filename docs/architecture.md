@@ -138,6 +138,7 @@ virtual machine, because panes run shells and commands from test input.
 | `compare_commands.py` | Many command lines with both, comparing output, errors and exit status. A new command line is one more line in `GROUPS` |
 | `compare_images.py` | Sixel images with a tmux that has them and with kmux |
 | `graphics.py` | The Kitty graphics protocol through a whole kmux, with `terminal.py` as the terminal: windows, splits, popups, copy mode, answers, a slow terminal |
+| `marks.py` | What the marks of a shell (OSC 133) tell about its commands, and reading exactly what one wrote |
 | `pictures.py` | Programs with images in a real Kitty, with kmux in between and without it, compared pixel by pixel |
 | `hostile_client.py` | Broken and hostile messages to a kmux built with `SANITIZE=1`. Looks for crashes, a server that stops answering and descriptors left open |
 | `random_commands.py` | Random commands in a kmux built with `SANITIZE=1`, looking for crashes and servers that stop answering |
