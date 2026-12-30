@@ -644,7 +644,9 @@ def copy_styles(s):
 def copy_keys(s):
     for keys, lists in (("emacs", ["Up", "C-a", "M-f", "C-Space", "M-f", "C-n", "C-e", "M-w", "M-<", "C-s", "l", "i", "Enter", "n", "N", "C-g", "f", "b", ";", ",", "g", "7", "Enter", "R", "M->", "C-r", "foo", "Enter", "PPage", "M-m", "C-Up", "C-l", "C-l", "3", "Up", "Escape"]),
                         ("vi", ["k", "0", "w", "e", "b", "v", "j", "$", "Escape", "V", "j", "o", "Enter", "g", "G", "g", "/", "foo", "Enter", "n", "N", "*", "#", "?", "red", "Enter", "f", "b", ";", ",", "t", "z", "%", "{", "}", "H", "M", "L", "5", "j", "C-u", "C-d", "C-v", "l", "l", "y", ":", "9", "Enter", "X", "M-x", "z", "P", "q"])):
-        copy_setup(s, "mode-keys " + keys)
+        # Not 60 columns: tmux loses the colour of a blank that is the last cell it has allocated for a line. It allocates quarters of the
+        # width, and "(jump forward) " is as long as a quarter of 60.
+        copy_setup(s, "mode-keys " + keys, cols=68)
         for key in lists:
             s.keys("-l", key) if len(key) == 3 and key.islower() else s.keys(key)
             if s.run("display-message", "-p", "#{pane_in_mode}", show=False).strip() == "0": s.run("copy-mode")
