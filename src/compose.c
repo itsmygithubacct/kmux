@@ -280,13 +280,29 @@ static void draw_state(Drawing *d) {
 
 /* Scrolling. A line of a grid keeps its number when it moves, so a row that has the number another row had
  * in the last frame has moved. Only rows that one pane fills from side to side count. */
-static uint64_t row_number(const Drawing *d, unsigned y) {
+static const MapCell *whole_row(const Drawing *d, unsigned y) {
     const MapCell *m=&d->map.cells[(size_t)y*d->map.cols];
     if(!d->map.cols || m->kind!=MAP_PANE || m->at.x || m[d->map.cols-1].kind!=MAP_PANE || m[d->map.cols-1].owner!=m->owner ||
-       (unsigned)m[d->map.cols-1].at.x!=d->map.cols-1) return 0;
-    for(unsigned x=1;x<d->map.cols;++x) if(m[x].kind!=MAP_PANE || m[x].owner!=m->owner) return 0;
+       (unsigned)m[d->map.cols-1].at.x!=d->map.cols-1) return NULL;
+    for(unsigned x=1;x<d->map.cols;++x) if(m[x].kind!=MAP_PANE || m[x].owner!=m->owner) return NULL;
+    return m;
+}
+static uint64_t row_number(const Drawing *d, unsigned y) {
+    const MapCell *m=whole_row(d,y); if(!m) return 0;
     const KmGrid *g=d->scene->panes[m->owner].screen->grid;
     return km_grid_line_revision(g,km_grid_history(g)+(unsigned)m->at.y);
+}
+/* Rows that are one line of a program, so that the terminal can know it. */
+static void find_wrapped(const Drawing *d) {
+    const MapCell *m=d->map.rows?whole_row(d,0):NULL;
+    for(unsigned y=0;y<d->map.rows;++y) {
+        const MapCell *next=y+1<d->map.rows?whole_row(d,y+1):NULL; bool wrapped=false;
+        if(m && next && next->owner==m->owner && next->at.y==m->at.y+1) {
+            const KmGrid *g=d->scene->panes[m->owner].screen->grid;
+            wrapped=km_grid_line_flags(g,km_grid_history(g)+(unsigned)m->at.y)&KM_LINE_WRAPPED;
+        }
+        d->frame->wrapped[y]=wrapped; m=next;
+    }
 }
 static void find_scroll(KmComposer *k, const Drawing *d) {
     KmFrame *f=d->frame; unsigned rows=d->map.rows;
@@ -327,7 +343,7 @@ void km_compose(KmComposer *k, const KmScene *s, KmFrame *f) {
             draw_run(&d,status,fills,sliders,&row[x],next-x,x,y);
         }
     }
-    draw_state(&d); find_scroll(k,&d);
+    draw_state(&d); find_wrapped(&d); find_scroll(k,&d);
     km_free(status); km_free(sliders); km_free(d.links); map_free(&d.map);
 }
 
