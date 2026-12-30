@@ -48,10 +48,12 @@ void km_window_unref(KmWindow *w) {
     ++w->references; /* closing panes must not come back here */
     km_menu_drop(w);
     km_notify("window-closed",NULL,w,NULL,NULL);
+    /* Without a layout, so that a mode that closes with its pane does not arrange the others again. */
+    km_layout_free(w->layout); w->layout=NULL;
     while(w->panes.count) { KmPane *p=km_list_last(&w->panes); --w->panes.count; km_pane_free(p); }
     km_list_remove(&km_server.windows,w);
     km_timer_stop(&w->silence_timer); km_timer_stop(&w->name_timer);
-    km_layout_free(w->layout); km_options_free(w->options);
+    km_options_free(w->options);
     km_list_free(&w->panes); km_list_free(&w->last); km_list_free(&w->places);
     km_free(w->name); km_free(w->old_layout); km_free(w);
 }

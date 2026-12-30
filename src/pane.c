@@ -16,6 +16,7 @@
  * OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 #define _GNU_SOURCE
+#include "cmd.h"
 #include "control.h"
 #include "editor.h"
 #include "events.h"
@@ -387,9 +388,8 @@ static bool start(KmPane *p, const KmSpawn *how, bool again, char **error) {
     return true;
 }
 static void created(KmPane *p, const KmSpawn *how, KmSession *s, bool again) {
-    KmFormat *f=km_event_details(); KmBuf line={0};
-    for(size_t i=0;i<p->command.count;++i) { if(i) km_buf_add_string(&line," "); km_buf_add_string(&line,p->command.items[i]); }
-    km_format_add(f,"hook_pane_command","%s",km_buf_length(&line)?km_buf_string(&line):p->shell?p->shell:""); km_buf_free(&line);
+    KmFormat *f=km_event_details(); char *line=km_words_text(&p->command);
+    km_format_add(f,"hook_pane_command","%s",*line?line:p->shell?p->shell:""); km_free(line);
     if(p->start_path) km_format_add(f,"hook_pane_current_path","%s",p->start_path);
     km_format_add(f,"hook_created_empty","%d",how->empty); km_format_add(f,"hook_created_respawn","%d",again);
     km_notify_with("pane-created",s,p->window,p,NULL,f);

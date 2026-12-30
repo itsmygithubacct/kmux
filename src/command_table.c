@@ -123,7 +123,7 @@ static const KmCommandEntry copy_mode={
     .name="copy-mode", .alias=NULL, .args={"dekHMqSs:t:u",0,0,NULL},
     .usage="[-dekHMqSu] [-s src-pane] [-t target-pane]",
     .source={'s',KM_TARGET_PANE,0}, .target={'t',KM_TARGET_PANE,0},
-    .flags=KM_CMD_AFTER_HOOK|KM_CMD_READONLY, .run=unimplemented
+    .flags=KM_CMD_AFTER_HOOK|KM_CMD_READONLY, .run=km_cmd_copy_mode
 };
 static const KmCommandEntry customize_mode={
     .name="customize-mode", .alias=NULL, .args={"F:f:kNt:yZ",0,0,NULL},

@@ -26,7 +26,7 @@
 /* choose-buffer: the paste buffers. */
 
 typedef struct { char *name; } Item;
-typedef struct { KmPane *pane; KmTree *tree; KmScope from; char *format,*key_format,*command; uint32_t editor; } Data;
+typedef struct { KmPane *pane; KmTree *tree; KmScope from; char *format,*key_format,*command; uint32_t editor; struct Edit *edit; } Data;
 
 static void free_item(void *value) { Item *item=value; km_free(item->name); km_free(item); }
 static KmFormat *format_for(const Data *d, const KmBuffer *buffer) {
@@ -78,25 +78,25 @@ static bool search(void *data, void *value, const char *text, bool ignore_case) 
 }
 
 /* ---- The editor */
-typedef struct { uint32_t tree; char *name; uint64_t order; } Edit; /* order: another buffer can have the name by then */
-static Data *data_of(const Edit *edit) { KmTree *t=km_tree_find(edit->tree); return t?km_tree_data(t):NULL; }
+typedef struct Edit { uint32_t tree; char *name; uint64_t order; } Edit; /* order: another buffer can have the name by then */
+static void free_edit(Edit *edit) { km_free(edit->name); km_free(edit); }
 static void edited(void *with, const char *text, size_t size) {
-    Edit *edit=with; Data *d=data_of(edit); KmBuffer *b=km_buffers_find(edit->name);
-    if(d) d->editor=0;
+    Edit *edit=with; KmTree *tree=km_tree_find(edit->tree); Data *d=tree?km_tree_data(tree):NULL; KmBuffer *b=km_buffers_find(edit->name);
+    if(d) { d->editor=0; d->edit=NULL; }
     if(text && size && b && b->order==edit->order) {
         /* Editors end the last line. If it was not ended before, that is not a change. */
         if(b->size && b->data[b->size-1]!='\n' && text[size-1]=='\n') --size;
         if(size) km_buffers_replace(b,text,size);
     }
     if(d) { km_tree_build(d->tree); km_tree_draw(d->tree); }
-    km_free(edit->name); km_free(edit);
+    free_edit(edit);
 }
-static void edit(Data *d, const Item *item, KmClient *c) {
+static void start_edit(Data *d, const Item *item, KmClient *c) {
     const KmBuffer *b=km_buffers_find(item->name);
     if(!b) return;
-    Edit *made=km_alloc(sizeof(*made)); *made=(Edit){km_tree_id(d->tree),km_strdup(b->name),b->order};
-    d->editor=km_editor_open(c,b->data,b->size,edited,made);
-    if(!d->editor) { km_free(made->name); km_free(made); }
+    Edit *edit=km_alloc(sizeof(*edit)); *edit=(Edit){km_tree_id(d->tree),km_strdup(b->name),b->order};
+    d->editor=km_editor_open(c,b->data,b->size,edited,edit);
+    if(d->editor) d->edit=edit; else free_edit(edit);
 }
 static void draw_over(void *data, KmScreen *s) { const Data *d=data; if(d->editor) km_tree_waiting(s,km_editor_pid(d->editor)); }
 
@@ -121,7 +121,7 @@ static bool act(void *data, KmClient *c, KmKey key, const KmMouse *m, unsigned x
     Data *d=data; Item *item=km_tree_current(d->tree); (void)m; (void)x;
     if(!item) return true;
     switch(key) {
-    case 'e': edit(d,item,c); break;
+    case 'e': start_edit(d,item,c); break;
     case 'd': delete_one(d,item,c,key); km_tree_build(d->tree); break;
     case 'D': km_tree_each_tagged(d->tree,delete_one,c,key,false); km_tree_build(d->tree); break;
     case 'P': km_tree_each_tagged(d->tree,paste_one,c,key,false); return true;
@@ -136,7 +136,11 @@ static const char *const help[]={
     KM_CHOOSE_HELP("          e","Open %1 in editor"),KM_CHOOSE_HELP("          f","Enter a filter"),NULL};
 static const KmTreeMenu menu[]={{"Paste",'p'},{"Paste Tagged",'P'},{"",0},{"Tag",'t'},{"Tag All",20},{"Tag None",'T'},{"",0},
     {"Delete",'d'},{"Delete Tagged",'D'},{"",0},{"Cancel",'q'},{NULL,0}};
-static void free_data(void *data) { Data *d=data; km_free(d->format); km_free(d->key_format); km_free(d->command); km_free(d); }
+static void free_data(void *data) {
+    Data *d=data;
+    if(d->editor) { km_editor_cancel(d->editor); free_edit(d->edit); } /* what it writes is lost, as in tmux */
+    km_free(d->format); km_free(d->key_format); km_free(d->command); km_free(d);
+}
 static const KmSortOrder orders[]={KM_SORT_CREATION,KM_SORT_NAME,KM_SORT_SIZE,KM_SORT_NONE};
 static const KmTreeKind kind={.build=build,.free_item=free_item,.free_data=free_data,.draw=draw,.draw_over=draw_over,.search=search,.key_of=key_of,
     .takes_key=takes_key,.act=act,.orders=orders,.help=help,.item_word="buffer",.menu=menu};

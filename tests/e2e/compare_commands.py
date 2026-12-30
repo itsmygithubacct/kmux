@@ -823,6 +823,8 @@ class Side:
         os.makedirs(folder)
         self.env = {"PATH": "/usr/bin:/bin", "LC_CTYPE": "C.UTF-8", "HOME": folder, "TMUX_TMPDIR": folder, "TERM": "xterm-256color",
                     "SHELL": "/bin/sh"}
+        # A build with checks writes what it finds here. Clients leave small things to exit(), as tmux does.
+        self.env["ASAN_OPTIONS"] = self.env["UBSAN_OPTIONS"] = f"detect_leaks=0:log_path={folder}/check"
 
     def clean(self, text):
         """Without what may differ: names of files and terminals, times, process numbers and memory."""
@@ -856,7 +858,10 @@ def main():
         name, (side, binary) = job; s = Side(side, binary, f"{root}/{name}-{side}")
         for line in GROUPS[name].splitlines():
             if line.strip(): s.step(line)
-        subprocess.run([binary, "kill-server"], env=s.env, capture_output=True, timeout=10)
+        subprocess.run([binary, "kill-server"], env=s.env, capture_output=True, timeout=10); time.sleep(0.2)
+        for name in sorted(os.listdir(s.folder)):
+            if name.startswith("check."):
+                with open(f"{s.folder}/{name}", errors="replace") as f: s.log += ["--- memory check"] + f.read().splitlines()[:40]
         return s.log
     jobs = [(name, side) for name in names for side in (("tmux", reference), ("kmux", candidate))]
     # Each has a server and a folder of its own.

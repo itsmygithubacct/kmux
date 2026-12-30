@@ -70,6 +70,7 @@ static int place(const void *x, const void *y, KmSortOrder order) {
 bool km_sort_places_differ(const KmWinlink *a, const KmWinlink *b, KmSortOrder order) { return place(a,b,order)!=0; }
 int km_pane_level(const KmPane *pane) {
     const KmWindow *window=pane->window; int level=0; bool floats=false;
+    if(!window->layout) return 0; /* it is closing */
     size_t count=window->panes.count; uint32_t *ids=km_alloc((count+1)*sizeof(*ids));
     count=km_layout_stack(window->layout,ids,count);
     /* The visible floating panes above it. One that does not float now, because it is tiled, zoomed or

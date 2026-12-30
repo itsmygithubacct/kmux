@@ -99,9 +99,9 @@ KmResult km_cmd_show_buffer(KmCommand *command, KmItem *item) {
     const KmBuffer *buffer=buffer_to_read(item); KmClient *client=item->client; (void)command;
     if(!buffer) return KM_FAILED;
     if(!client || (!client->session && !(client->flags&KM_CLIENT_CONTROL))) return write_buffer(item,buffer,"-");
-    char *text=km_strndup((const char *)buffer->data,buffer->size),*line=text,*end;
+    char *text=km_strndup((const char *)buffer->data,buffer->size);
     if(client->flags&KM_CLIENT_CONTROL) km_item_print(item,"%s",text);
-    else for(;line;line=end) { end=strchr(line,'\n'); if(end) *end++=0; km_client_view(client,line); }
+    else km_client_view(client,text);
     km_free(text);
     return KM_DONE;
 }

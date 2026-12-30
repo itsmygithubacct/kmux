@@ -24,6 +24,8 @@ static bool can_erase(const KmTty *t, const KmCell *c) {
         c->fg==KM_COLOUR_DEFAULT && !c->flags && (c->bg==KM_COLOUR_DEFAULT || km_tty_number(t,KM_TTYC_BCE));
 }
 
+bool km_tty_erases_colour(const KmTty *t) { return km_tty_number(t,KM_TTYC_BCE)!=0; }
+
 /* The size and what is known about the screen. */
 void km_tty_invalidate(KmTty *t) {
     for(size_t i=0;i<(size_t)t->cols*t->rows;++i) { t->shown[i]=plain; t->shown[i].size=UNKNOWN; }
