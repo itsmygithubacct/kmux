@@ -380,6 +380,7 @@ static void received(void *data, KmMessage *m) {
         break;
     case KM_MSG_WAKEUP: case KM_MSG_UNLOCK: km_client_resume(c); break;
     case KM_MSG_FILE_DATA: case KM_MSG_FILE_END: km_files_received(c,m); break;
+    case KM_MSG_LEAVING: { char *why=km_strndup((char *)m->data,m->length); km_client_exit(c,m->value,why); km_free(why); break; }
     default: break;
     }
 }

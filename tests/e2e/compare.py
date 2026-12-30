@@ -5,7 +5,7 @@
 Does the same things with tmux and with kmux and shows where the results differ. An attached client runs
 in a pane of a third server, always the reference, so that its real screen can be read. Only for a VM:
 the programs under test start shells. Exit status: 0 the same, 1 differences."""
-import difflib, os, re, subprocess, sys, tempfile, time
+import difflib, os, re, signal, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 def visible(line, state):
@@ -699,6 +699,21 @@ def copy_buffers(s):
               ["copy-pipe-line", f"cat > {s.folder}/piped", "x"], ["copy-pipe-end-of-line"], ["copy-selection-and-cancel"], ["copy-pipe-and-cancel"], ["append-selection-and-cancel"], ["copy-line-and-cancel"], ["pipe-and-cancel"]):
         s.run("copy-mode"); s.run("send-keys", "-X", "history-top"); s.run("send-keys", "-X", "begin-selection"); s.run("send-keys", "-N", "3", "-X", "cursor-right"); x(s, *c, shot=False); shown(" ".join(c).replace(s.folder, ""))
     s.close()
+
+
+@group
+def signals(s):
+    """What clients say and return when they are told to stop."""
+    s.run("new-session", "-d", "-s", "one", "cat")
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        for words in (["wait-for", "never"], ["-C", "attach-session"]):
+            p = subprocess.Popen([*s.command, *words], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=s.env, cwd=s.folder)
+            time.sleep(0.6); p.send_signal(sig); text = p.communicate(timeout=5)[0].decode(errors="replace")
+            s.note(f"{sig.name} for {words[0]}: {p.returncode}", text.split("\n")[-2] if "\n" in text else text)
+        s.open("attach-session", "-t", "one"); s.settle()
+        for line in s.run("list-clients", "-F", "#{client_pid}", show=False).split(): os.kill(int(line), sig)
+        time.sleep(0.5); s.screen(f"{sig.name} for a client on a terminal")
+    s.run("list-clients"); s.close()
 
 
 def main():
