@@ -126,7 +126,7 @@ KmWinlink *km_session_next(KmSession *s, KmWinlink *from, int step, bool with_al
     return NULL;
 }
 bool km_session_unlink(KmSession *s, KmWinlink *l) {
-    if(s->places.count==1) { km_session_end(s); return true; }
+    if(s->places.count==1) { km_session_end(s); return true; } /* its last window goes with it, after session-closed */
     if(s->current==l) {
         KmWinlink *next=km_session_last(s);
         if(!next) next=km_session_next(s,l,-1,false);

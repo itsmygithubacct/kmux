@@ -6,7 +6,7 @@
 /* Something shown in a pane instead of its program: copy mode, choose modes, the clock. A mode draws in its
  * own screen, pane->mode_screen. The program keeps running behind it. */
 typedef struct KmMode {
-    const char *name,*default_format;
+    const char *name,*default_format; bool hides_border_status; /* while its pane is zoomed */
     bool (*open)(KmPane *, KmItem *, const KmScope *, KmArgs *); /* sets mode_data and mode_screen */
     void (*close)(KmPane *);                      /* frees mode_data; the caller frees the screen */
     void (*resize)(KmPane *, unsigned cols, unsigned rows);
@@ -15,6 +15,8 @@ typedef struct KmMode {
     void (*command)(KmPane *, KmClient *, KmArgs *, const KmMouse *); /* send-keys -X */
     void (*formats)(KmPane *, KmFormat *);
     void (*output)(KmPane *);                     /* the program wrote something */
+    /* Only copy and view mode, for the scroll bar: lines above the view, and all of the history. */
+    void (*history)(KmPane *, unsigned *offset, unsigned *lines);
 } KmMode;
 bool km_mode_open(KmPane *, const KmMode *, KmItem *, const KmScope *, KmArgs *); /* false if it is open already */
 void km_mode_close(KmPane *);                     /* back to the mode below, or the program */

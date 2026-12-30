@@ -22,6 +22,8 @@ static void tick(void *data) {
     int64_t seconds=km_options_number(c->session->options,"status-interval");
     if(seconds) km_timer_start(&c->status_timer,(uint64_t)seconds*1000,tick,c);
 }
+static void next_frame(void *data) { KmClient *c=data; if(c->session && !c->message && !c->prompt) c->redraw_status=true; }
+void km_status_animate(KmClient *c) { if(!km_timer_running(&c->cycle_timer)) km_timer_start(&c->cycle_timer,100,next_frame,c); }
 void km_status_start(KmClient *c) {
     km_timer_stop(&c->status_timer);
     if(c->session && !(c->flags&KM_CLIENT_CONTROL)) tick(c);

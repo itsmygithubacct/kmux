@@ -27,6 +27,8 @@ split_entry={.name="split-window",.alias="splitw",.args={"bB:c:de:EfF:hIkl:m:p:P
     .usage="[-bdefhIklPvWZ] ..."},
 tree_entry={.name="choose-tree",.args={"F:f:GhK:kNO:rst:wyZ",0,1,any_kind},.usage="[-GhkNrswZ] ..."},
 show_entry={.name="show-options",.alias="show",.args={"AgF:Hpqst:vw",0,1,NULL},.usage="[-AgHpqsvw] ..."},
+environment_entry={.name="set-environment",.alias="setenv",.args={"Fhgrt:u",1,2,NULL},.usage="..."},
+window_entry={.name="new-window",.alias="neww",.args={"abc:de:EF:kn:PSt:",0,-1,NULL},.usage="..."},
 window_option_entry={.name="set-window-option",.alias="setw",.args={"aFgoqt:u",1,2,option_kind},.usage="[-aFgoqu] ..."},
 messages_entry={.name="show-messages",.alias="showmsgs",.args={"JTt:",0,0,NULL},.usage="[-JT] [-t target-client]"};
 #undef PANE
@@ -46,7 +48,7 @@ const KmCommandEntry *const km_command_table[]={
     NAME("list-keys","lsk"),NAME("list-panes","lsp"),NAME("list-sessions","ls"),NAME("list-windows","lsw"),
     NAME("load-buffer","loadb"),NAME("lock-client","lockc"),NAME("lock-server","lock"),
     NAME("lock-session","locks"),NAME("move-pane","movep"),NAME("move-window","movew"),
-    NAME("new-pane","newp"),&session_entry,NAME("new-window","neww"),NAME("next-layout","nextl"),
+    NAME("new-pane","newp"),&session_entry,&window_entry,NAME("next-layout","nextl"),
     NAME("next-window","next"),NAME("paste-buffer","pasteb"),NAME("pipe-pane","pipep"),
     NAME("previous-layout","prevl"),NAME("previous-window","prev"),NAME("refresh-client","refresh"),
     NAME("rename-session","rename"),NAME("rename-window","renamew"),NAME("resize-pane","resizep"),
@@ -54,7 +56,7 @@ const KmCommandEntry *const km_command_table[]={
     NAME("rotate-window","rotatew"),NAME("run-shell","run"),NAME("save-buffer","saveb"),
     NAME("select-layout","selectl"),NAME("select-pane","selectp"),NAME("select-window","selectw"),
     NAME("send-keys","send"),NAME("send-prefix",NULL),NAME("server-access",NULL),NAME("set-buffer","setb"),
-    NAME("set-environment","setenv"),NAME("set-hook",NULL),&option_entry,&window_option_entry,
+    &environment_entry,NAME("set-hook",NULL),&option_entry,&window_option_entry,
     NAME("show-buffer","showb"),NAME("show-environment","showenv"),NAME("show-hooks",NULL),&messages_entry,
     &show_entry,NAME("show-prompt-history","showphist"),NAME("show-window-options","showw"),
     NAME("source-file","source"),&split_entry,NAME("start-server","start"),NAME("suspend-client","suspendc"),

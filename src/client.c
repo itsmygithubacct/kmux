@@ -20,15 +20,15 @@ enum { EXIT_WAIT_MS=10000 };
 enum { GONE=KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED|KM_CLIENT_EXITING };
 
 KmClient *km_client_ref(KmClient *c) { ++c->references; return c; }
-static void terminal_close(KmClient *);
+static void terminal_close(KmClient *); static void stop_timers(KmClient *);
 void km_client_unref(KmClient *c) {
     if(!c || --c->references) return;
-    terminal_close(c); km_queue_free(c->queue); km_environ_free(c->environ);
+    stop_timers(c); km_client_forget_questions(c); km_timer_stop(&c->exit_timer); terminal_close(c); km_queue_free(c->queue); km_environ_free(c->environ);
     if(c->in_fd>=0) close(c->in_fd);
     if(c->out_fd>=0) close(c->out_fd);
     for(size_t i=0;i<KM_COUNT(c->status);++i) { km_screen_free(c->status[i]); km_free(c->status_text[i]); km_free(c->status_ranges[i].items); }
     km_strings_free(&c->capabilities); km_strings_free(&c->arguments); km_list_free(&c->files);
-    km_buf_free(&c->part); km_buf_free(&c->out); km_frame_free(c->frame);
+    km_buf_free(&c->part); km_buf_free(&c->out); km_frame_free(c->frame); km_composer_free(&c->composer);
     km_free(c->name); km_free(c->term); km_free(c->ttyname); km_free(c->cwd); km_free(c->features); km_free(c->termios);
     km_free(c->key_table); km_free(c->message); km_free(c->exit_message); km_free(c);
 }
@@ -72,9 +72,10 @@ static void on_theme(void *data, bool dark) {
     km_notify(dark?"client-dark-theme":"client-light-theme",c->session,NULL,NULL,c);
 }
 static void on_clipboard(void *data, char target, const void *bytes, size_t n) { km_client_clipboard(data,target,bytes,n); }
+static void on_palette(void *data, unsigned index, int32_t colour) { km_client_palette(data,index,colour); }
 static void on_features(void *data) { km_client_redraw(data); }
 static const KmTtyHost tty_host={.key=on_key,.paste=on_paste,.size=on_size,.colours=on_colours,.theme=on_theme,
-                                 .clipboard=on_clipboard,.features=on_features};
+                                 .clipboard=on_clipboard,.palette=on_palette,.features=on_features};
 static void on_input(void *data, KmBuf *input) {
     KmClient *c=data;
     if(c->tty && !(c->flags&GONE)) { km_client_ref(c); km_tty_input(c->tty,km_buf_data(input),km_buf_length(input)); km_client_flush(c); km_client_unref(c); }
@@ -96,9 +97,13 @@ static void each_terminal_option(KmClient *c, const char *option, bool features)
         for(const char *p=km_option_item(o,i);matches;++p) {
             if(*p && !(*p==':' && p[1]!=':')) { if(*p==':') ++p; km_buf_add_byte(&word,(uint8_t)*p); continue; }
             const char *text=km_buf_string(&word);
-            if(first) { matches=!fnmatch(text,c->term,0); first=false; }
-            else if(features) km_tty_add_features(c->tty,text);
-            else km_tty_apply(c->tty,text);
+            if(first) {
+                matches=!fnmatch(text,c->term,0); first=false;
+                if(matches && features && *p) { /* all at once: nothing after an unknown name counts */
+                    char *list=km_strdup(p+1); for(char *at=list;*at;++at) if(*at==':') *at=',';
+                    km_tty_add_features(c->tty,list); km_free(list); matches=false;
+                }
+            } else km_tty_apply(c->tty,text);
             km_buf_clear(&word);
             if(!*p) break;
         }
@@ -107,6 +112,13 @@ static void each_terminal_option(KmClient *c, const char *option, bool features)
 }
 void km_client_terminal_options(KmClient *c) {
     if(!c->tty) return;
+    KmTtyOptions *now=km_tty_options(c->tty); const KmOptions *o=c->session?c->session->options:km_server.session_options;
+    const char *inside=km_options_string(km_server.options,"default-terminal"); cc_t erase=c->termios?c->termios->c_cc[VERASE]:0;
+    now->escape_time_ms=(unsigned)km_options_number(km_server.options,"escape-time");
+    now->assume_paste_ms=(unsigned)km_options_number(o,"assume-paste-time");
+    now->erase=erase==_POSIX_VDISABLE?0:erase;
+    now->clear_on_attach=km_options_number(km_server.options,"clear-on-attach")!=0;
+    now->standout_italics=!strcmp(inside,"screen") || !strncmp(inside,"screen-",7);
     each_terminal_option(c,"terminal-features",true); each_terminal_option(c,"terminal-overrides",false);
     const KmOption *keys=km_options_get(km_server.options,"user-keys");
     for(unsigned i=0;i<KM_USER_KEYS;++i) if(c->user_keys&(1ull<<(i%64)) || !i) km_tty_user_key(c->tty,i,NULL);
@@ -140,7 +152,7 @@ bool km_client_open(KmClient *c, char **error) {
     if(c->ttyname && !strcmp(c->ttyname,_PATH_TTY)) { *error=km_printf("can't use %s",c->ttyname); return false; }
     if(!(c->flags&KM_CLIENT_TERMINAL)) { *error=km_strdup("not a terminal"); return false; }
     KmTtyConfig config={.term=c->term,.capabilities=(const char *const *)c->capabilities.items,.features=c->features,
-        .utf8=(c->flags&KM_CLIENT_UTF8)!=0,.escape_time_ms=(unsigned)km_options_number(km_server.options,"escape-time")};
+        .colorterm=km_environ_get(c->environ,"COLORTERM"),.utf8=(c->flags&KM_CLIENT_UTF8)!=0,.escape_time_ms=(unsigned)km_options_number(km_server.options,"escape-time")};
     static const char *const none[]={NULL};
     if(!config.capabilities) config.capabilities=none;
     c->tty=km_tty_new(&config,&tty_host,c,&c->out,error); if(!c->tty) return false;
@@ -182,12 +194,17 @@ void km_client_set_session(KmClient *c, KmSession *s) {
     if(old && old->current) km_pane_focus(old->current->window->active);
     KmWindow *w=s->current->window; w->latest=c; km_windows_fit(); km_pane_focus(w->active);
     km_session_touch(s); s->attached_time=km_time(); s->current->alerts=0;
+    km_client_terminal_options(c);
     if(old!=s) km_notify("client-session-changed",s,NULL,NULL,c);
     km_status_start(c); km_client_redraw(c); km_config_show_errors(s); km_server_check_unattached();
 }
+static void stop_timers(KmClient *c) {
+    KmTimer *all[]={&c->status_timer,&c->repeat_timer,&c->message_timer,&c->click_timer,&c->cycle_timer};
+    for(size_t i=0;i<KM_COUNT(all);++i) km_timer_stop(all[i]);
+}
 static void left_session(KmClient *c) {
-    KmSession *s=c->session; if(!s) return;
-    c->session=NULL; km_timer_stop(&c->status_timer); km_timer_stop(&c->repeat_timer); km_timer_stop(&c->message_timer);
+    KmSession *s=c->session; stop_timers(c); km_client_forget_questions(c); if(!s) return;
+    c->session=NULL;
     if(s->current) km_pane_focus(s->current->window->active);
     for(size_t i=0;i<km_server.windows.count;++i) { KmWindow *w=km_server.windows.items[i]; if(w->latest==c) w->latest=NULL; }
     km_notify("client-detached",s,NULL,NULL,c); km_windows_fit(); km_server_check_unattached();
@@ -379,4 +396,18 @@ void km_clients_before_sleep(void) {
         km_client_flush(c); km_client_unref(c);
     }
     km_list_free(&all);
+}
+
+void km_client_theme_colours(KmClient *c, int32_t colours[KM_THEME_COLOURS]) {
+    const char *choice=km_options_choice(km_server.options,"theme");
+    bool light=!strcmp(choice,"light");
+    if(!light && strcmp(choice,"dark")) light=c->theme==KM_THEME_UNKNOWN?km_colour_is_light(c->bg)==1:c->theme==KM_THEME_LIGHT;
+    if(!strcmp(choice,"terminal")) { for(unsigned i=0;i<KM_THEME_COLOURS;++i) colours[i]=km_colour_theme_terminal(i); return; }
+    KmScope scope=km_scope(c,NULL,NULL,NULL); KmFormat *f=km_format_new(&scope); km_format_no_jobs(f);
+    for(unsigned i=0;i<KM_THEME_COLOURS;++i) {
+        const char *name=km_colour_theme_option(i,light),*value=name?km_options_string(km_server.options,name):NULL;
+        char *text=km_format_expand(f,value?value:""); int32_t colour=km_colour_parse(text); km_free(text);
+        colours[i]=colour==KM_COLOUR_NONE || colour&KM_COLOUR_THEME?KM_COLOUR_DEFAULT:colour;
+    }
+    km_format_free(f);
 }

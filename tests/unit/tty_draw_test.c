@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 /* Random frames, one after the other, drawn on a model of a terminal. After each the model has to
- * show the frame, whatever was sent. The same frames every time: a failure prints its seed. */
-#include "fallback.h"
+ * show the frame, whatever was sent. The same frames every time: a failure prints its seed.
+ * With two arguments, the first seed and how many, it tries others: run that in a VM as well. */
 #include "tty_internal.h"
 #include "terminal.h"
 #include "tty_terms.h"
@@ -148,7 +148,7 @@ static const char *visible(const KmBuf *b) {
 static size_t total,full;
 static bool run(const Type *type, unsigned long seed, int steps) {
     state=seed*7919+1; any(1);
-    unsigned cols=1+any(any(3)?60:200),rows=1+any(any(3)?20:60); if(rows<2) rows=2;
+    unsigned cols=1+any(any(6)?any(3)?60:200:4),rows=1+any(any(3)?20:60); if(rows<2) rows=2;
     KmBuf out={0}; Terminal m={.am=type->am,.xenl=type->xenl,.bce=type->bce,.narrow_emoji=type->narrow_emoji,.wide_emoji=type->wide_emoji};
     KmTtyConfig config={.term="test",.capabilities=type->caps,.features=type->features,.utf8=type->utf8,.escape_time_ms=10};
     KmTty *t=km_tty_new(&config,NULL,NULL,&out,NULL); KmFrame *f=km_frame_new(cols,rows); bool good=true;
@@ -159,7 +159,7 @@ static bool run(const Type *type, unsigned long seed, int steps) {
         if(any(40)==0) { km_tty_invalidate(t); term_garbage(&m,step+1u); }
         if(any(60)==0 && km_tty_has(t,KM_TTYC_SGR0)) { static const char raw[]="\033[3;3H\033[31mx"; km_tty_raw(t,raw,sizeof(raw)-1); km_tty_invalidate(t); }
         if(any(80)==0) {
-            cols=1+any(80); rows=2+any(24); term_free(&m); term_init(&m,cols,rows);
+            cols=1+any(any(6)?80:4); rows=2+any(24); term_free(&m); term_init(&m,cols,rows);
             km_frame_resize(f,cols,rows); random_frame(f); km_tty_resize(t,cols,rows);
         }
         km_tty_draw(t,f);
@@ -177,6 +177,8 @@ int main(int argc, char **argv) {
     for(size_t i=0;i<KM_COUNT(types);++i) if(!fork()) {
         unsigned failed=0;
         for(unsigned long seed=first;seed<first+count && failed<2;++seed) if(!run(&types[i],seed,40)) ++failed;
+        /* These once left half a character in front of a symbol in the last column. */
+        if(argc<2) for(unsigned long seed=5316;seed<=5331;seed+=15) failed+=!run(&types[i],seed,40);
         fprintf(stderr,"# %s: %.2f bytes per cell\n",types[i].name,(double)total/(double)full);
         exit(failed!=0);
     }

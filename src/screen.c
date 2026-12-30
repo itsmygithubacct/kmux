@@ -142,24 +142,28 @@ void km_screen_set_cursor_style(KmScreen *s, int style) {
 void km_screen_move(KmScreen *s, int cx, int cy) { km_draw_move(s,cx,cy,false); }
 void km_screen_put_cell(KmScreen *s, const KmCell *c) { km_draw_cell(s,c); }
 void km_screen_put_text(KmScreen *s, const KmCell *style, const char *text, int max_width) {
-    size_t left=strlen(text),used; unsigned width=0,most=max_width>0?(unsigned)max_width:UINT_MAX; KmCell c;
+    size_t left=strlen(text),used; unsigned width=0,most=max_width>0?(unsigned)max_width:UINT_MAX; KmCell c=*style;
     for(;left;text+=used,left-=used) {
-        used=km_utf8_next_codepoint(text,left,&c);
-        uint8_t byte=(uint8_t)*text; bool ascii=used==1;
-        if(ascii && byte>=0x7F) continue;
-        if(ascii && byte<' ' && byte!='\t') {
+        uint8_t byte=(uint8_t)*text; KmCell now; uint32_t code; used=km_utf8_length(byte);
+        if(used) {
+            if(left<used) return;
+            if(km_utf8_decode(text,used,&code)!=(int)used) continue;
+            km_utf8_next_codepoint(text,used,&now);
+            c.size=now.size; c.width=now.width; memcpy(c.text,now.text,now.size);
+            if(c.width>most-width) {
+                c.text[0]=' '; c.size=c.width=1;
+                for(;width<most;++width) km_draw_cell(s,&c);
+                return;
+            }
+        } else {
+            used=1;
+            if(width==most) return;
+            if(byte==1) c.attr^=KM_ATTR_CHARSET; /* tmux's own mark for line drawing */
             if(byte=='\n') { km_draw_line_feed(s,false,KM_COLOUR_DEFAULT); km_draw_set_cursor(s,0,-1); }
-            continue;
+            if(byte!='\t' && (byte<' ' || byte>=0x7F)) continue;
+            c.text[0]=(char)byte; c.size=c.width=1;
         }
-        if(ascii) { c.text[0]=(char)byte; c.size=c.width=1; }
-        if(c.width>most-width) {
-            KmCell space=*style; space.text[0]=' '; space.size=space.width=1;
-            while(!ascii && width<most) { km_draw_cell(s,&space); ++width; }
-            return;
-        }
-        width+=c.width;
-        c.flags=style->flags; c.attr=style->attr; c.fg=style->fg; c.bg=style->bg; c.us=style->us; c.link=style->link;
-        km_draw_cell(s,&c);
+        width+=c.width; km_draw_cell(s,&c);
     }
 }
 void km_screen_clear(KmScreen *s, unsigned x, unsigned y, unsigned cols, unsigned rows, int32_t bg) {

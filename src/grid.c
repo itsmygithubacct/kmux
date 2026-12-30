@@ -103,13 +103,17 @@ static Line *writable(KmGrid *g, unsigned x, unsigned row, unsigned count) {
     Line *l=grid_line(g,row); line_touch(l); return l;
 }
 void km_grid_set(KmGrid *g, unsigned x, unsigned row, const KmCell *c) {
-    /* A character that gets wider in the last column has its padding outside the grid. tmux
-     * stores that, and it counts when the line is wrapped again. */
-    if(row>=grid_total(g) || x>=g->cols+KM_GRID_SPARE) return;
+    /* Cells can be outside: padding of a character that gets wider in the last column, and
+     * the cursor in an alternate screen that became smaller. tmux stores them, and they
+     * count when the line is wrapped again. */
+    if(row>=grid_total(g) || x>=KM_LINE_CELLS_MAX) return;
     Line *l=grid_line(g,row); line_touch(l); line_set(l,g->cols,x,c);
 }
 void km_grid_set_padding(KmGrid *g, unsigned x, unsigned row, int32_t bg) {
     KmCell c=KM_CELL_DEFAULT; c.size=c.width=0; c.flags=KM_CELL_PADDING; c.bg=bg; km_grid_set(g,x,row,&c);
+}
+void km_grid_expand(KmGrid *g, unsigned row, unsigned cells) {
+    if(row<grid_total(g) && cells<=g->cols) line_expand(grid_line(g,row),g->cols,cells);
 }
 void km_grid_set_ascii(KmGrid *g, unsigned x, unsigned row, const KmCell *style, const char *text, unsigned n) {
     Line *l=writable(g,x,row,n); if(l) line_set_ascii(l,g->cols,x,style,text,n);
@@ -220,11 +224,11 @@ void km_grid_copy_lines(KmGrid *to, unsigned to_row, const KmGrid *from, unsigne
 unsigned km_grid_resize_rows(KmGrid *g, unsigned rows, unsigned cy, bool eat_below) {
     unsigned lost=0;
     rows=limited(rows);
-    if(cy>=g->rows) cy=g->rows-1;
     if(rows<g->rows) {
         unsigned needed=g->rows-rows;
         if(eat_below) {
-            unsigned n=g->rows-1-cy; if(n>needed) n=needed;
+            /* With a cursor below the last line tmux takes all of them. */
+            unsigned n=cy<g->rows?g->rows-1-cy:needed; if(n>needed) n=needed;
             if(n) {
                 /* As if the lines were deleted, which ends a wrapped line above them. */
                 unwrap(g,grid_total(g)-n-1);

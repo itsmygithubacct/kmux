@@ -107,7 +107,7 @@ void km_tty_start(KmTty *t) {
     t->mode=0; t->focus_on=t->extended_on=false; t->cursor_style=KM_CURSOR_DEFAULT;
     t->cursor_shown=true; t->cursor_blinks=t->cursor_bright=false; t->cursor_colour=KM_COLOUR_NONE; t->progress=KM_PROGRESS_HIDDEN;
     km_free(t->title); km_free(t->path); t->title=t->path=NULL;
-    km_tty_forget_screen(t);
+    km_tty_invalidate(t);
     if(t->vt100) {
         /* Tell us when the theme changes, and what it is now. */
         km_buf_add_string(t->out,"\033[?2031h\033[?996n");
@@ -138,8 +138,7 @@ void km_tty_stop(KmTty *t) {
     km_tty_put(t,KM_TTYC_CNORM);
     if(km_tty_has(t,KM_TTYC_KMOUS)) km_buf_add_string(t->out,MOUSE_OFF);
     if(t->paste_on) km_tty_put(t,KM_TTYC_DSBP);
-    km_tty_put(t,KM_TTYC_DSESC); km_tty_put(t,KM_TTYC_DSFCS);
-    if(t->extended_on || strncmp(km_tty_string(t,KM_TTYC_DSEKS),"\033[<",3)) km_tty_put(t,KM_TTYC_DSEKS);
+    km_tty_put(t,KM_TTYC_DSESC); km_tty_put(t,KM_TTYC_DSFCS); km_tty_put(t,KM_TTYC_DSEKS);
     km_tty_put(t,t->options.clear_on_attach?KM_TTYC_RMCUP:KM_TTYC_CLEAR);
     if(t->vt100) km_buf_add_string(t->out,"\033[?2031l");
     t->paste_on=t->focus_on=t->extended_on=false;
@@ -148,8 +147,10 @@ void km_tty_features_changed(KmTty *t) {
     if(t->started) {
         if(!t->paste_on && km_tty_has(t,KM_TTYC_ENBP)) { km_tty_put(t,KM_TTYC_ENBP); t->paste_on=true; }
         km_tty_put(t,KM_TTYC_ENESC);
-        /* The strings may be different now, so the next frame sends them again. */
-        t->focus_on=t->extended_on=false; t->mode=0;
+        /* The strings may be different now, so what is on is turned on again. */
+        if(t->focus_on) km_tty_put(t,KM_TTYC_ENFCS);
+        if(t->extended_on) km_tty_put(t,KM_TTYC_ENEKS);
+        t->mode=KM_MODES_MOUSE; /* like no frame, so the next one sends its own */
         km_free(t->title); km_free(t->path); t->title=t->path=NULL;
     }
     t->keys_changed=true;
@@ -197,8 +198,9 @@ static void update_text(KmTty *t, char **last, const char *s, KmTtyCode code) {
     km_tty_put(t,code); put_text(t,s); km_tty_put(t,KM_TTYC_FSL);
 }
 static void update_mouse(KmTty *t, uint32_t mode) {
-    mode&=KM_MODES_MOUSE;
-    if(mode==(t->mode&KM_MODES_MOUSE) || !km_tty_has(t,KM_TTYC_KMOUS)) return;
+    /* Only the most of what is asked for. */
+    mode&=mode&KM_MODE_MOUSE_ALL?KM_MODE_MOUSE_ALL:mode&KM_MODE_MOUSE_BUTTON?KM_MODE_MOUSE_BUTTON:KM_MODE_MOUSE_STANDARD;
+    if(mode==t->mode || !km_tty_has(t,KM_TTYC_KMOUS)) return;
     /* Terminals keep these bits in different ways, so start from nothing. */
     km_buf_add_string(t->out,"\033[?1006l\033[?1000l\033[?1002l\033[?1003l");
     if(mode) km_buf_add_string(t->out,"\033[?1006h\033[?1000h");

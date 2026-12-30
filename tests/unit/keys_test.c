@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MIT */
 #include "keys.h"
 #include "screen.h"
-#include "fallback.h"
 #include "test.h"
 #include "keys_data.h"
+#include "keys_regress_data.h"
 
 /* The bytes as text, with 0 shown as \377 like in the recorded data. */
 static const char *sent(KmBuf *b) {
@@ -25,8 +25,32 @@ static void check_mouse(KmMouse m, unsigned x, unsigned y, uint32_t mode, const 
     KmBuf b={0}; km_mouse_encode(&b,&m,x,y,mode); check_sent("mouse","",&b,expected); km_buf_free(&b);
 }
 
+/* The first line of what was sent, as cat -tv shows it. */
+static const char *shown(const KmBuf *b) {
+    static char text[128]; size_t n=0;
+    for(size_t i=0;i<km_buf_length(b) && n<sizeof(text)-3;++i) {
+        uint8_t c=km_buf_data(b)[i];
+        if(c=='\n') break;
+        if(c<' ' || c==0x7f) { text[n++]='^'; c^=0x40; }
+        text[n++]=(char)c;
+    }
+    text[n]=0; return text;
+}
+static void test_regress(void) {
+    KmBuf b={0};
+    for(size_t i=0;i<KM_COUNT(regress_keys);++i) {
+        KmKeyTarget target={.mode=regress_keys[i].extended?KM_MODE_KEYS_EXTENDED:0,.backspace=0x7f};
+        KmKey key=km_key_parse(regress_keys[i].key);
+        CHECK(key!=KM_KEY_UNKNOWN); km_buf_clear(&b); CHECK(km_key_encode(&b,key,&target));
+        if(strcmp(shown(&b),regress_keys[i].shown)) fprintf(stderr,"key %s\n",regress_keys[i].key);
+        CHECK_TEXT(shown(&b),regress_keys[i].shown);
+    }
+    km_buf_free(&b);
+}
+
 int main(void) {
     KmBuf b={0};
+    test_regress();
     for(size_t i=0;i<KM_COUNT(key_names);++i) {
         KmKey key=km_key_parse(key_names[i][0]);
         /* bind-key refuses None and Unknown alike. */

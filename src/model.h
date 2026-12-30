@@ -2,6 +2,7 @@
 #ifndef KMUX_MODEL_H
 #define KMUX_MODEL_H
 #include "command.h"
+#include "compose.h"
 #include "environ.h"
 #include "format.h"
 #include "keys.h"
@@ -29,6 +30,7 @@ struct KmPane {
     KmScreen *mode_screen;       /* copy mode and the like, shown instead when not NULL */
     const struct KmMode *mode; void *mode_data; /* top mode, see mode.h */
     struct KmModeSaved *mode_below;
+    struct KmPrompt *prompt;     /* over its last line, from command-prompt -P; prompt.h */
     KmVt *vt; KmPalette palette;
     KmStream *io;                /* the PTY; NULL before the start and after the end */
     pid_t pid; char tty[64];
@@ -53,6 +55,11 @@ struct KmPane {
     KmTimer sync_timer; bool synchronising;       /* no redraw between DECSET 2026 on and off */
     int32_t control_fg,control_bg;
     char *search; bool search_regex;
+    /* Its scroll bar. draw.c works out all but shown for each frame. on: this pane has one; over: it lies on the
+     * pane and hides by itself (pane-scrollbars auto-hide), so only shown says if it is there now. y and rows are
+     * of the slider, from the top of the pane. */
+    struct { bool on,over,shown,hover; unsigned width,pad,y,rows; KmTimer timer; } bar;
+    KmStyleRanges border_ranges;  /* of pane-border-format, set by draw.c; counted from the third cell of the border */
 };
 struct KmWindow {
     uint32_t id; unsigned references; char *name; KmOptions *options;
@@ -90,7 +97,10 @@ enum { KM_CLIENT_CONTROL=1, KM_CLIENT_CONTROL_QUIET=2, /* -CC: no echo */
        /* Control mode, from attach-session -f and refresh-client -f. */
        KM_CLIENT_NO_OUTPUT=0x20000, KM_CLIENT_WAIT_EXIT=0x40000, KM_CLIENT_NEW_LAYOUTS=0x80000,
        KM_CLIENT_PAUSE_AFTER=0x100000 };
+/* A question of a program that this client's terminal has not answered yet. */
+typedef struct { uint32_t pane; bool clipboard; unsigned index; } KmAsked;
 struct KmClient {
+    KmAsked *asked; size_t asked_count;
     uint32_t id; unsigned references; char *name; unsigned flags; KmPeer *peer; pid_t pid; uid_t user; gid_t group;
     char *term,*ttyname,*cwd,*features; KmStrings capabilities; KmEnviron *environ; KmStrings arguments;
     int in_fd,out_fd;            /* the client's own stdin and stdout, until the terminal takes them */
@@ -98,21 +108,25 @@ struct KmClient {
     KmSession *session,*last_session;
     int64_t created,activity_time; uint64_t activity_point; /* as in KmSession */
     unsigned cols,rows,cell_width,cell_height; /* of its terminal */
-    KmTty *tty; KmStream *io; KmBuf out; KmFrame *frame; struct termios *termios;
+    KmTty *tty; KmStream *io; KmBuf out; KmFrame *frame; KmComposer composer; struct termios *termios;
     bool window_sizes;           /* control mode: has asked for the size of a window at least once */
     bool redraw,redraw_status,changed_size,pasting; uint64_t written,discarded;
     int32_t fg,bg;               /* the terminal's own colours, KM_COLOUR_NONE if unknown */
-    KmScreen *status[5]; char *status_text[5]; KmStyleRanges status_ranges[5]; KmCell status_base; KmTimer status_timer;
+    KmScreen *status[5]; char *status_text[5]; KmStyleRanges status_ranges[5]; KmCell status_base; KmTimer status_timer,cycle_timer;
     char *key_table; bool repeating; KmTimer repeat_timer; KmKey last_key; /* key_table NULL: the default one */
     uint64_t table_time;         /* when it was chosen, for prefix-timeout */
     char *message; bool message_ignore_keys,message_ignore_styles; KmTimer message_timer;
     struct KmPrompt *prompt;     /* prompt.h */
     struct KmOverlay *overlay;   /* menu or popup, overlay.h */
     struct KmControl *control;   /* control mode, control.h */
-    KmMouse mouse,click; KmTimer click_timer;
+    KmMouse mouse;
+    struct { KmMouse event; unsigned count,button; int where; uint32_t pane; } click; KmTimer click_timer; /* presses in a row */
     /* A command that follows the mouse until the button is released: mouse.c calls it for every drag instead
      * of making a key. It clears itself to stop. drag_x and drag_y are where the drag began, in the window. */
     void (*drag)(KmClient *, const KmMouse *); uint32_t drag_pane; unsigned drag_x,drag_y; bool dragging;
+    void (*drag_end)(KmClient *, const KmMouse *); /* the button was released; may be NULL */
+    uint32_t mouse_pane;         /* number+1 of the pane where the drag began, 0 for none */
+    bool drag_on_status,drag_slider; int slider_at; /* row in the slider where it was taken, -1 if not */
     unsigned view_x,view_y;      /* offset into a window larger than the terminal */
     KmWindow *view_window;       /* refresh-client -L and so on chose the offset for this one; else it follows the cursor */
     unsigned pause_after;        /* seconds, with KM_CLIENT_PAUSE_AFTER */
@@ -236,6 +250,7 @@ void km_pane_options(KmPane *);                    /* apply options that the par
 KmEnviron *km_environ_for_programs(const KmSession *); /* global and session values, TERM, TMUX; caller frees */
 /* OSC 52 from a program: into a buffer and to the clients' terminals, if set-clipboard allows. */
 void km_pane_clipboard(KmPane *, const char *targets, const void *, size_t);
+void km_pane_clipboard_query(KmPane *, const char *targets, bool bel);
 /* A question from the program that a client's terminal decides, such as the background colour. */
 bool km_pane_answer(KmPane *, const char *what, unsigned index, bool bel);
 char *km_pane_current_command(const KmPane *);     /* from the terminal's foreground process */
@@ -262,7 +277,11 @@ void km_client_redraw_status(KmClient *);
 void km_client_key(KmClient *, KmKey, const KmMouse *); /* typed, or from send-keys -K */
 void km_client_paste(KmClient *, const void *, size_t);
 void km_client_set_table(KmClient *, const char *name); /* NULL for the default, see key-table */
-void km_client_clipboard(KmClient *, char target, const void *, size_t); /* the terminal's answer */
+/* The terminal's answers, for the pane that asked. */
+void km_client_clipboard(KmClient *, char target, const void *, size_t);
+void km_client_palette(KmClient *, unsigned index, int32_t colour);
+void km_client_forget_questions(KmClient *);
+void km_status_animate(KmClient *); /* draw the status line again in 100 ms */
 void km_client_terminal_options(KmClient *);       /* terminal-features, terminal-overrides, user-keys */
 void km_clients_before_sleep(void);                /* draws, and lets those go that leave */
 void km_client_flush(KmClient *);                  /* passes on what the terminal writer produced */
@@ -270,9 +289,16 @@ void km_client_resume(KmClient *);                 /* after a suspend or a lock 
 void km_client_lock(KmClient *);
 void km_client_exec(KmClient *, const char *command); /* replaces the client process */
 const char *km_client_folder(const KmClient *, const KmSession *); /* where a new program starts */
+/* What themered and so on are for this client. */
+void km_client_theme_colours(KmClient *, int32_t colours[KM_THEME_COLOURS]);
 unsigned km_client_status_lines(const KmClient *); /* 0 to 5 */
 unsigned km_client_view_rows(const KmClient *);    /* rows left for the window */
 KmClient *km_client_find(const char *name);        /* name, tty or tty without /dev/ */
+
+KmBorderStatus km_pane_border_status(const KmPane *); /* where the line of this pane is */
+bool km_pane_borderless(const KmPane *);           /* floats without a border */
+bool km_pane_contains(const KmPane *, int x, int y); /* with its borders and scroll bar */
+void km_pane_show_bar(KmPane *);                   /* a scroll bar that hides by itself: show it for a while */
 
 /* mouse.c. Turns a raw event into a key such as MouseDown1Pane, and says what it was on. False if it
  * means nothing. */

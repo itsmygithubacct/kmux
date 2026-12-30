@@ -53,6 +53,7 @@ void km_format_set_flags(KmFormat *, unsigned flags); /* added to what is set */
 void km_format_no_jobs(KmFormat *);
 void km_format_set_kind(KmFormat *, char kind);       /* see KmFormatJob */
 void km_format_set_client(KmFormat *, KmClient *);    /* who asks, if it is not the client in the scope */
+void km_format_set_buffer(KmFormat *, const struct KmBuffer *); /* the one buffer_name and the like are about */
 /* Extra variables for one use, such as hook_pane or buffer_name. Loops inside do not have them. */
 void km_format_add(KmFormat *, const char *name, const char *value, ...) KM_PRINTF(3,4);
 void km_format_add_time(KmFormat *, const char *name, int64_t seconds);

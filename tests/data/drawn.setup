@@ -1,0 +1,7 @@
+# After format.setup: more windows, and colours that show what is the base.
+set -g status-style fg=cyan,bg=blue
+new-window -d -t main:3 -n w3 'sleep 1000'
+new-window -d -t main:4 -n w4 'sleep 1000'
+new-window -d -t main:5 -n w5 'sleep 1000'
+new-window -d -t main:6 -n w6 'sleep 1000'
+new-window -d -t main:7 -n w7 'sleep 1000'

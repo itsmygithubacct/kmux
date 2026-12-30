@@ -96,12 +96,16 @@ static char *tree_mode_format(const View *v) {
         "#{?session_grouped, (group #{session_group}: #{session_group_list}),}#{?session_attached, (attached),}}");
 }
 
-/* ---- The newest buffer */
-static char *buffer_name(const View *v) { const KmBuffer *b=v->given->buffer?v->given->buffer:km_buffers_top(); return b?km_strdup(b->name):NULL; }
-static char *buffer_sample(const View *v) { const KmBuffer *b=v->given->buffer?v->given->buffer:km_buffers_top(); return b?km_buffers_sample(b):NULL; }
-static char *buffer_full(const View *v) { const KmBuffer *b=v->given->buffer?v->given->buffer:km_buffers_top(); return b?km_strndup((const char *)b->data,b->size):NULL; }
-static char *buffer_size(const View *v) { const KmBuffer *b=v->given->buffer?v->given->buffer:km_buffers_top(); return b?km_printf("%zu",b->size):NULL; }
-static char *buffer_created(const View *v) { const KmBuffer *b=v->given->buffer?v->given->buffer:km_buffers_top(); return b?km_printf("%lld",(long long)b->created):NULL; }
+/* ---- Buffers */
+static const KmBuffer *buffer_of(const View *v) { return v->given->buffer?v->given->buffer:km_buffers_top(); }
+static char *buffer_name(const View *v) { const KmBuffer *b=buffer_of(v); return b?km_strdup(b->name):NULL; }
+static char *buffer_sample(const View *v) { const KmBuffer *b=buffer_of(v); return b?km_buffers_sample(b):NULL; }
+static char *buffer_full(const View *v) { const KmBuffer *b=buffer_of(v); return b?km_strndup((const char *)b->data,b->size):NULL; }
+static char *buffer_size(const View *v) { const KmBuffer *b=buffer_of(v); return b?km_printf("%zu",b->size):NULL; }
+static char *buffer_created(const View *v) { const KmBuffer *b=buffer_of(v); return b?km_printf("%lld",(long long)b->created):NULL; }
+
+void km_variables_add_buffer(KmFormat *format, const KmBuffer *buffer) { km_format_set_buffer(format,buffer); }
+
 /* ---- Client */
 static char *client_cell_height(const View *v) { return v->client && v->client->tty?km_printf("%u",v->client->cell_height):NULL; }
 static char *client_cell_width(const View *v) { return v->client && v->client->tty?km_printf("%u",v->client->cell_width):NULL; }
@@ -822,6 +826,6 @@ void km_variables_add_mouse(KmFormat *format, const KmMouse *mouse, const KmClie
 
 void km_variables_init(void) {
     static const KmFormatHost host_functions={.variable=variable,.known=known,.options=options,.environment=environment,.loop=loop,
-        .job=km_format_job,.name_exists=name_exists,.search=search,.terminal=terminal,.attached=attached};
+        .job=km_format_job,.animate=km_status_animate,.name_exists=name_exists,.search=search,.terminal=terminal,.attached=attached};
     km_format_host(&host_functions);
 }

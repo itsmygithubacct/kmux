@@ -41,9 +41,9 @@ KmWindow *km_window_new(unsigned cols, unsigned rows) {
 KmWindow *km_window_ref(KmWindow *w) { ++w->references; return w; }
 void km_window_unref(KmWindow *w) {
     if(!w) return;
-    if(w->references==1) km_notify("window-closed",NULL,w,NULL,NULL);
     if(--w->references) return;
     ++w->references; /* closing panes must not come back here */
+    km_notify("window-closed",NULL,w,NULL,NULL);
     while(w->panes.count) { KmPane *p=km_list_last(&w->panes); --w->panes.count; km_pane_free(p); }
     km_list_remove(&km_server.windows,w);
     km_timer_stop(&w->silence_timer); km_timer_stop(&w->name_timer);
@@ -184,17 +184,6 @@ KmPane *km_window_neighbour(const KmWindow *w, const KmPane *p, int dx, int dy) 
         if(at && beside && (!best || o->active_point>best->active_point)) best=o;
     }
     return best;
-}
-KmPane *km_window_pane_at(const KmWindow *w, int x, int y) {
-    KmPane *tiled=NULL; size_t n=w->layout?km_layout_count(w->layout):0;
-    KmPlace *places=km_alloc((n+1)*sizeof(*places));
-    n=w->layout?km_layout_places(w->layout,km_window_border_status(w),places,n):0;
-    /* Floating panes come first, top one first. Tiled ones own the border to their right and below. */
-    for(size_t i=0;i<n && !tiled;++i) {
-        const KmPlace *at=&places[i]; int extra=at->floating?0:1;
-        if(x>=at->x && y>=at->y && x<at->x+(int)at->cols+extra && y<at->y+(int)at->rows+extra) tiled=pane_in(w,at->pane);
-    }
-    km_free(places); return tiled;
 }
 int km_window_pane_index(const KmWindow *w, const KmPane *p) {
     size_t at=km_list_index(&w->panes,p);

@@ -5,7 +5,8 @@
 #include <limits.h>
 #include <string.h>
 
-enum { STRING_START=32, STRING_LIMIT=1024*1024, STRING_MS=5000, SYNC_MS=1000 };
+enum { PENDING_KEEP=4096, STRING_START=32, STRING_LIMIT=1024*1024, STRING_MS=5000,
+       SYNC_MS=1000 };
 enum { KEYS_EXTENDED=KM_MODE_KEYS_EXTENDED|KM_MODE_KEYS_EXTENDED_2 };
 
 void vt_event(KmVt *vt, KmVtEvent event, int value) { if(vt->host.event) vt->host.event(vt->data,event,value); }
@@ -93,7 +94,7 @@ static void key_mode(KmVt *vt, int value) {
 
 static void put(KmVt *vt) {
     const KmCell *c=&vt->style.cell;
-    if(c->size==1 && c->width==1 && (uint8_t)c->text[0]<0x7F) km_draw_text(vt->screen,c,c->text,1);
+    if(c->size==1 && c->width==1 && (uint8_t)c->text[0]<0x7F) km_draw_text(vt->screen,c,c->text,1,0);
     else km_draw_cell(vt->screen,c);
 }
 static void set_text(KmCell *to, const char *text, uint8_t size, uint8_t width) {
@@ -107,7 +108,7 @@ static void print(KmVt *vt, const char *text, size_t n) {
     end_partial(vt);
     KmCell *c=&vt->style.cell; set_text(c,&text[n-1],1,1);
     c->attr&=(uint16_t)~KM_ATTR_CHARSET; if(lines_active(vt)) c->attr|=KM_ATTR_CHARSET;
-    km_draw_text(vt->screen,c,text,n);
+    km_draw_text(vt->screen,c,text,n,0);
     c->attr&=(uint16_t)~KM_ATTR_CHARSET; vt->last=*c; vt->has_last=true;
 }
 /* The length comes from the first byte, and that many bytes with the top bit set belong
@@ -115,7 +116,7 @@ static void print(KmVt *vt, const char *text, size_t n) {
 static void utf8_byte(KmVt *vt, uint8_t ch) {
     vt->has_last=false;
     if(!vt->partial_size) {
-        vt->partial_size=ch>=0xC2 && ch<=0xDF?2:ch>=0xE0 && ch<=0xEF?3:ch>=0xF0 && ch<=0xF4?4:0; vt->partial_bytes=0;
+        vt->partial_size=km_utf8_length(ch); vt->partial_bytes=0;
         if(!vt->partial_size) { put_replacement(vt); return; }
     }
     vt->partial[vt->partial_bytes++]=(char)ch;
@@ -320,7 +321,10 @@ static void repeat(KmVt *vt, int n) {
     if(!vt->has_last) return;
     KmCell *c=&vt->style.cell; set_text(c,vt->last.text,vt->last.size,vt->last.width);
     c->attr&=(uint16_t)~KM_ATTR_CHARSET; if(lines_active(vt)) c->attr|=KM_ATTR_CHARSET;
-    while(n-->0) put(vt);
+    if(n>0 && c->size==1 && c->width==1) {
+        char *text=km_alloc((size_t)n); memset(text,c->text[0],(size_t)n);
+        km_draw_text(s,c,text,(size_t)n,vt->more); km_free(text);
+    } else while(n-->0) put(vt);
 }
 #define CODE(kind,final) ((unsigned)(kind)<<8|(uint8_t)(final))
 static void csi(KmVt *vt, uint8_t ch) {
@@ -416,7 +420,8 @@ static void go(KmVt *vt, VtState state) {
     vt->state=state;
     switch(state) {
     case VT_GROUND:
-        km_timer_stop(&vt->string_timer); km_buf_free(&vt->pending); vt->pending=(KmBuf){0};
+        km_timer_stop(&vt->string_timer);
+        if(vt->pending.capacity>PENDING_KEEP) km_buf_free(&vt->pending); else km_buf_clear(&vt->pending);
         if(vt->space>STRING_START) { vt->space=STRING_START; vt->string=km_realloc(vt->string,vt->space,1); vt->string[vt->length=0]=0; }
         break;
     case VT_ESC: case VT_CSI: clear_sequence(vt); break;
@@ -513,7 +518,11 @@ void km_vt_feed(KmVt *vt, const void *data, size_t n) {
             /* Long strings go in one piece. */
             if(vt->state==VT_DCS_STRING) while(p<end && *p!=0x1B) ++p;
             else if(vt->state>=VT_OSC) while(p<end && *p>=0x20) ++p;
-            if(p-from<2) sequence_byte(vt,*(p=from));
+            if(p-from<2) {
+                p=from; vt->more=0;
+                if(*p=='b') while(p+1+vt->more<end && p[1+vt->more]>=0x20 && p[1+vt->more]<0x7F) ++vt->more;
+                sequence_byte(vt,*p);
+            }
             else if(vt->state!=VT_IGNORE_STRING) add_string(vt,from,(size_t)(p-from));
             if(p==from) ++p;
         }

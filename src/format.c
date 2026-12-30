@@ -78,6 +78,7 @@ KmFormat *km_format_new(const KmScope *scope) {
     if(scope) { f->scope=*scope; f->client=scope->client; }
     return f;
 }
+void km_format_set_buffer(KmFormat *f, const struct KmBuffer *buffer) { f->scope.buffer=buffer; }
 void km_format_free(KmFormat *f) {
     if(!f) return;
     variables_free(&f->own); variables_free(&f->merged); km_free(f);
@@ -315,13 +316,16 @@ static void want(Wanted *w, const Modifier *m, State *s) {
             break;
         case 'q':
             if(!m->count) w->quote_shell=true;
+            else if(FLAG('s')) w->quote_single=true;
             else if(FLAG('e') || FLAG('h')) w->quote_style=true;
             else if(FLAG('a')) w->quote_argument=true;
-            else if(FLAG('s')) w->quote_single=true;
             break;
         case 'E': w->expand=true; break;
         case 'T': w->expand_time=true; break;
-        case 'N': if(!m->count || FLAG('w')) w->name_exists='w'; else if(FLAG('s') && !w->name_exists) w->name_exists='s'; break;
+        case 'N':
+            if(!m->count || FLAG('w')) w->name_exists='w';
+            else if(FLAG('s') && !w->name_exists) w->name_exists='s';
+            break;
         case 'R': w->repeat=true; break;
         default: {
             const char *kind=strchr(loop_kinds,*m->name);
@@ -367,13 +371,20 @@ static char *time_text(const Wanted *w, int64_t when) {
         case 'd': return km_printf("%lld",(long long)(km_time()-when));
         case 'p': return km_format_pretty_time(when,false);
     }
-    if(!localtime_r(&t,&tm)) return NULL;
-    /* Like ctime(), which is always in English. */
-    return km_strdup(strftime(text,sizeof text,w->time_format?w->time_format:"%a %b %e %H:%M:%S %Y",&tm)?text:"");
+    if(!w->time_format) return km_format_full_time(when);
+    return localtime_r(&t,&tm)?km_strdup(strftime(text,sizeof text,w->time_format,&tm)?text:""):NULL;
 }
 static char *change(char *takes, char *(*f)(const char *)) { char *out=f(takes); km_free(takes); return out; }
-static char *base_name(const char *path) { char *copy=km_strdup(path),*out=km_strdup(basename(copy)); km_free(copy); return out; }
-static char *directory(const char *path) { char *copy=km_strdup(path),*out=km_strdup(dirname(copy)); km_free(copy); return out; }
+static char *base_name(const char *path) {
+    char *copy=km_strdup(path),*out=km_strdup(basename(copy));
+    km_free(copy);
+    return out;
+}
+static char *directory(const char *path) {
+    char *copy=km_strdup(path),*out=km_strdup(dirname(copy));
+    km_free(copy);
+    return out;
+}
 static char *find(const KmFormat *f, const char *name, const Wanted *w) {
     char *text; int64_t when;
     if(!find_raw(f,name,!w->time,&text,&when)) return NULL;
@@ -429,15 +440,23 @@ static void add_neighbour(KmFormat *f, const char *prefix, const Places *all, si
     const KmOptions *options=host->options?host->options(scope,'w'):NULL;
     if(options) km_options_each(options,add_user_option,&n);
 }
+static void say_place(const State *s, char kind, const KmScope *scope) {
+    static const char *const texts[]={"session loop: ","window loop: ","pane loop: ","client loop: "};
+    static const char *const names[][2]={{"session_id"},{"window_index","window_id"},{"pane_id"},{"client_name"}};
+    size_t i=(size_t)(strchr(loop_kinds,kind)-loop_kinds); char *id[2]={0}; bool is_time;
+    if(!logging(s) || !host->variable) return;
+    for(size_t j=0;j<2 && names[i][j];++j) id[j]=host->variable(scope,names[i][j],&is_time);
+    say(s,"%s%s%s%s",texts[i],id[0]?id[0]:"",id[1]?" ":"",id[1]?id[1]:"");
+    km_free(id[0]); km_free(id[1]);
+}
 static char *loop_places(State *s, char kind, const char *flags, const char *text) {
-    static const char *const names[]={"session","window","pane","client"};
     const KmScope *scope=&s->format->scope; Places all={0}; KmBuf out={0}; char *every=NULL,*active=NULL;
     if(kind=='W' && !scope->session) { say(s,"window loop but no session"); return NULL; }
     if(kind=='P' && !scope->winlink && !scope->pane) { say(s,"pane loop but no window"); return NULL; }
     if(kind=='L' || !choose(s,text,&every,&active,false)) every=km_strdup(text);
     if(host->loop) host->loop(scope,kind,flags,place_add,&all);
     for(size_t i=0;i<all.count;++i) {
-        say(s,"%s loop: %zu",names[strchr(loop_kinds,kind)-loop_kinds],i);
+        say_place(s,kind,&all.scopes[i]);
         KmFormat *f=turn(s,&all.scopes[i],i,i+1==all.count);
         if(kind=='W') {
             f->kind='W';
@@ -566,15 +585,27 @@ static char *condition(State *s, const char *text, const Wanted *w) {
         at=comma+1;
     }
 }
+/* A side of a calculation. False if it is not a number. */
+static bool side(State *s, const char *name, const char *text, bool real, double *out) {
+    char *end;
+    *out=strtod(text,&end);
+    if(*end) say(s,"expression %s side is invalid: %s",name,text);
+    if(!real) *out=km_format_whole(*out);
+    return !*end;
+}
 static char *calculate(State *s, const Modifier *m, const char *text) {
-    char *left=NULL,*right=NULL,*why=NULL,*result=NULL; const char *reason;
+    char *left=NULL,*right=NULL,*result=NULL; const char *why; double a,b; int operator=km_format_operator(m->arguments[0]);
     bool real=m->count>=2 && strchr(m->arguments[1],'f'); int64_t digits=real?2:0;
-    if(m->count>=3 && !km_number(m->arguments[2],-MAX_DIGITS,MAX_DIGITS,&digits,&reason))
-        why=km_printf("expression precision %s: %s",reason,m->arguments[2]);
-    else if(!choose(s,text,&left,&right,true)) why=km_strdup("expression syntax error");
-    else result=km_format_calculate(m->arguments[0],left,right,real,(int)digits,&why);
-    if(result) say(s,"expression result is %s",result); else say(s,"%s",why);
-    km_free(left); km_free(right); km_free(why);
+    if(operator<0) say(s,"expression has no valid operator: '%s'",m->arguments[0]);
+    else if(m->count>=3 && !km_number(m->arguments[2],-MAX_DIGITS,MAX_DIGITS,&digits,&why))
+        say(s,"expression precision %s: %s",why,m->arguments[2]);
+    else if(!choose(s,text,&left,&right,true)) say(s,"expression syntax error");
+    else if(side(s,"left",left,real,&a) && side(s,"right",right,real,&b)) {
+        say(s,"expression left side is: %.*f",(int)digits,a); say(s,"expression right side is: %.*f",(int)digits,b);
+        a=km_format_calculate(operator,a,b); result=km_printf("%.*f",(int)digits,real?a:km_format_whole(a));
+        say(s,"expression result is %s",result);
+    }
+    km_free(left); km_free(right);
     return result?result:km_strdup("");
 }
 static char *repeat(State *s, const char *text) {
@@ -634,7 +665,11 @@ static char *name_exists(State *s, char kind, const char *text) {
 static char *search(State *s, const Modifier *m, const char *text) {
     char *pattern=expand(s,text); const char *flags=m->count?m->arguments[0]:""; unsigned line=0;
     if(!s->format->scope.pane) say(s,"search '%s' but no pane",pattern);
-    else if(host->search) line=host->search(&s->format->scope,pattern,strchr(flags,'r'),strchr(flags,'i'));
+    else {
+        bool is_time; char *id=logging(s) && host->variable?host->variable(&s->format->scope,"pane_id",&is_time):NULL;
+        say(s,"search '%s' pane %s",pattern,id?id:""); km_free(id);
+        if(host->search) line=host->search(&s->format->scope,pattern,strchr(flags,'r')!=NULL,strchr(flags,'i')!=NULL);
+    }
     km_free(pattern);
     return km_printf("%u",line);
 }
@@ -710,8 +745,14 @@ static bool replace(State *s, const char *key, size_t n, KmBuf *out) {
             new=w.pad>0?km_utf8_pad(value,(unsigned)w.pad):km_utf8_rpad(value,(unsigned)-w.pad);
             km_free(value); value=new; say(s,"applied padding width %d: %s",(int)w.pad,value);
         }
-        if(w.length) { new=km_printf("%zu",strlen(value)); km_free(value); value=new; say(s,"replacing with length: %s",new); }
-        if(w.width) { new=km_printf("%u",km_styled_width(value)); km_free(value); value=new; say(s,"replacing with width: %s",new); }
+        if(w.length) {
+            new=km_printf("%zu",strlen(value)); km_free(value); value=new;
+            say(s,"replacing with length: %s",value);
+        }
+        if(w.width) {
+            new=km_printf("%u",km_styled_width(value)); km_free(value); value=new;
+            say(s,"replacing with width: %s",value);
+        }
         km_buf_add_string(out,value); say(s,"replaced '%s' with '%s'",copy,value);
     }
     bool good=value!=NULL;
@@ -720,7 +761,10 @@ static bool replace(State *s, const char *key, size_t n, KmBuf *out) {
 }
 static char *job(State *s, const char *command) {
     KmFormat *f=s->format;
-    if(f->flags&KM_FORMAT_NO_JOBS || s->flags&EXPAND_NO_JOBS || !host->job) { say(s,"#() is disabled"); return km_strdup(""); }
+    if(f->flags&KM_FORMAT_NO_JOBS || s->flags&EXPAND_NO_JOBS || !host->job) {
+        say(s,"#() is disabled");
+        return km_strdup("");
+    }
     /* Neither the command nor its output may run others, or change all the time. */
     State inside=*s; inside.flags=EXPAND_NO_JOBS|EXPAND_NO_CYCLE;
     char *expanded=expand(&inside,command);

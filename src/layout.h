@@ -135,6 +135,9 @@ bool km_layout_place(const KmLayout *, uint32_t pane, KmPlace *);
 /* The pane whose right or bottom border is at this position. If a group of panes ends there, one
  * pane of the group. */
 bool km_layout_border_at(const KmLayout *, unsigned x, unsigned y, uint32_t *pane, KmSplit *);
+/* Whether exactly two tiled panes are visible, and how they are split. Their border can be half in the
+ * colour of each. */
+bool km_layout_two_panes(const KmLayout *, KmSplit *);
 /* Dragging the border at from with the mouse. A corner moves both borders. True if there was
  * something to resize. */
 bool km_layout_drag(KmLayout *, unsigned from_x, unsigned from_y, unsigned x, unsigned y);

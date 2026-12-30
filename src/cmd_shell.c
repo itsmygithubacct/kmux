@@ -26,8 +26,8 @@ static KmResult source_done(KmItem *item, void *data) {
     Source *source=data;
     --*depth_of(source->client);
     for(size_t i=0;i<source->errors.count;++i) {
-        if(item->client && item->client->flags&KM_CLIENT_CONTROL) km_control_notice(item->client,"%%config-error %s",source->errors.items[i]);
-        else km_item_print(item,"%s",source->errors.items[i]);
+        KmClient *client=item->client; const char *text=source->errors.items[i];
+        if(client && client->control) km_control_notice(client,"%%config-error %s",text); else km_item_print(item,"%s",text);
     }
     source_free(source);
     return KM_DONE;

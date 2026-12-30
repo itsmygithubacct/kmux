@@ -668,6 +668,16 @@ bool km_layout_border_at(const KmLayout *l, unsigned x, unsigned y, uint32_t *pa
     *pane=c->slot->pane;
     return true;
 }
+bool km_layout_two_panes(const KmLayout *l, KmSplit *split) {
+    size_t count=0;
+    for(size_t i=0;i<l->count;++i) {
+        const Cell *c=l->order[i]->cell;
+        if(!c || c->floating) continue;
+        if(++count>2 || !c->parent) return false;
+        *split=cell_split(c->parent);
+    }
+    return count==2;
+}
 bool km_layout_drag(KmLayout *l, unsigned from_x, unsigned from_y, unsigned x, unsigned y) {
     static const int offsets[][2]={{0,0},{0,1},{1,0},{0,-1},{-1,0}};
     Cell *cells[KM_COUNT(offsets)]; size_t count=0; bool resized=false;

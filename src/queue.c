@@ -5,6 +5,7 @@
 #include "control.h"
 #include "events.h"
 #include "utf8.h"
+#include "variables.h"
 #include <ctype.h>
 #include <pwd.h>
 #include <stdio.h>
@@ -68,6 +69,10 @@ static KmItem *callback_item(const char *name, KmResult (*run)(KmItem *, void *)
 }
 void km_queue_append_callback(KmClient *c, const char *name, KmResult (*run)(KmItem *, void *), void *data) {
     KmQueue *q=queue_of(c); KmState *s=state_new(NULL); add(q,end_of(q),callback_item(name,run,data,s)); state_unref(s);
+}
+void km_queue_append_key(KmClient *c, KmResult (*run)(KmItem *, void *), bool (*offer)(KmItem *, void *), void *data) {
+    KmQueue *q=queue_of(c); KmState *s=state_new(NULL); KmItem *i=callback_item("key",run,data,s);
+    i->offer=offer; add(q,end_of(q),i); state_unref(s);
 }
 /* Several inserts after the same item must run in the order they were made. */
 static KmItem **after(KmItem *item) { KmItem *at=item->inserted?item->inserted:item; return &at->next; }
@@ -150,6 +155,16 @@ static void remove_item(KmQueue *q, KmItem *i) {
     if(*p) *p=i->next;
     item_free(i);
 }
+/* Gives the next key to the prompt that this item waits for. False if there is none. */
+static bool offer_key(KmQueue *q, KmItem *waiting) {
+    if(!waiting->takes_keys) return false;
+    for(KmItem *i=waiting->next;i && !i->waiting;i=i->next) {
+        bool (*offer)(KmItem *, void *)=i->offer; if(!offer) continue;
+        i->offer=NULL; if(offer(i,i->data)) remove_item(q,i);
+        return true;
+    }
+    return false;
+}
 static unsigned run_queue(KmQueue *q) {
     unsigned done=0; KmItem *i;
     if(q->active) return 0; /* called from inside a command */
@@ -167,7 +182,7 @@ static unsigned run_queue(KmQueue *q) {
             if(result==KM_WAIT) i->waiting=!i->continued;
             ++done;
         }
-        if(i->waiting) break;
+        if(i->waiting) { if(offer_key(q,i)) { ++done; continue; } break; }
         remove_item(q,i);
     }
     q->running=NULL; q->active=false;
@@ -215,6 +230,10 @@ void km_item_error(KmItem *i, const char *format, ...) {
 KmFormat *km_item_format(KmItem *i, const KmScope *scope) {
     KmScope full=*scope; full.asker=i->client; KmFormat *f=km_format_new(&full);
     if(i->state->formats) km_format_merge(f,i->state->formats);
+    if(i->mouse.valid) { /* merged, so that loops have them too */
+        KmFormat *mouse=km_format_new(NULL); km_variables_add_mouse(mouse,&i->mouse,i->client);
+        km_format_merge(f,mouse); km_format_free(mouse);
+    }
     if(i->command) km_format_add(f,"command","%s",i->command->entry->name);
     return f;
 }

@@ -63,7 +63,10 @@ static void on_event(void *data, KmVtEvent event, int value) {
         /* A program that never ends its update must not freeze the picture. */
         p->synchronising=true; km_timer_start(&p->sync_timer,1000,sync_ended,p); break;
     case KM_VT_SYNC_END: km_timer_stop(&p->sync_timer); p->synchronising=false; break;
-    case KM_VT_ALTERNATE: case KM_VT_COLOURS: case KM_VT_MODES: case KM_VT_PROMPT:
+    case KM_VT_ALTERNATE: /* a pane on the alternate screen has no scroll bar, so its size changes */
+        if(!strcmp(km_options_choice(w->options,"pane-scrollbars"),"on")) km_window_apply_layout(w);
+        break;
+    case KM_VT_COLOURS: case KM_VT_MODES: case KM_VT_PROMPT:
     case KM_VT_COMMAND_START: case KM_VT_COMMAND_END: case KM_VT_PROGRESS: break;
     }
     (void)value;
@@ -87,9 +90,10 @@ static void on_passthrough(void *data, const void *bytes, size_t n) {
         if(seen || (all && km_window_place_in(p->window,c->session))) km_tty_raw(c->tty,bytes,n);
     }
 }
+static void on_clipboard_query(void *data, const char *targets, bool bel) { km_pane_clipboard_query(data,targets,bel); }
 static bool on_query(void *data, const char *what, unsigned index, bool bel) { return km_pane_answer(data,what,index,bel); }
 static const KmVtHost host={.reply=on_reply,.event=on_event,.rename=on_rename,.clipboard=on_clipboard,
-                            .passthrough=on_passthrough,.query=on_query};
+                            .passthrough=on_passthrough,.query=on_query,.clipboard_query=on_clipboard_query};
 
 static void feed(void *data, KmBuf *input) {
     KmPane *p=data; size_t n=km_buf_length(input); const uint8_t *bytes=km_buf_data(input);
@@ -178,7 +182,8 @@ void km_pane_free(KmPane *p) {
         if(item->client && !item->client->session) item->client->exit_status=128+SIGHUP;
         km_item_continue(item);
     }
-    km_mode_close_all(p); km_server_reaped_cancel(p); km_timer_stop(&p->sync_timer);
+    km_mode_close_all(p); km_server_reaped_cancel(p); km_timer_stop(&p->sync_timer); km_timer_stop(&p->bar.timer);
+    km_style_ranges_free(&p->border_ranges);
     /* Closing the PTY sends SIGHUP to its foreground programs. */
     km_stream_free(p->io); km_stream_free(p->pipe); km_vt_free(p->vt); km_screen_free(p->screen);
     km_palette_free(&p->palette); km_options_free(p->options); km_strings_free(&p->command);
@@ -193,7 +198,8 @@ void km_pane_options(KmPane *p) {
     o->allow_title=km_options_number(p->options,"allow-set-title")!=0;
     o->allow_alternate=km_options_number(p->options,"alternate-screen")!=0;
     o->allow_passthrough=strcmp(km_options_choice(p->options,"allow-passthrough"),"off")!=0;
-    o->extended_keys=strcmp(km_options_choice(km_server.options,"extended-keys"),"off")!=0;
+    const char *extended=km_options_choice(km_server.options,"extended-keys");
+    o->extended_keys=!strcmp(extended,"off")?0:!strcmp(extended,"always")?2:1;
     o->buffer_limit=(unsigned)km_options_number(km_server.options,"input-buffer-size");
     o->cell_width=p->window->cell_width; o->cell_height=p->window->cell_height;
     const KmOption *colours=km_options_get(p->options,"pane-colours"); int32_t table[256]; bool any=false;

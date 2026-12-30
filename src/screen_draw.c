@@ -11,6 +11,7 @@ static unsigned row(const KmScreen *s) { return row_of(s,s->cy); }
 
 void km_draw_set_cursor(KmScreen *s, int64_t cx, int64_t cy) {
     /* The column after the last one means that the next character wraps. */
+    if(cx==s->cx && cy==s->cy) return; /* it stays outside if it is there */
     if(cx>=0) s->cx=cx>s->cols?s->cols-1:(unsigned)cx;
     if(cy>=0) s->cy=cy>s->rows-1?s->rows-1:(unsigned)cy;
     ++s->revision;
@@ -178,7 +179,7 @@ static void break_padding(KmScreen *s, unsigned x) {
         break_cell(s,x);
     }
 }
-static void put_run(KmScreen *s, const KmCell *style, const char *text, unsigned n) {
+static void put_run(KmScreen *s, const KmCell *style, const char *text, unsigned n, unsigned expected) {
     if(s->cx) {
         KmCell c; unsigned x=s->cx;
         for(;;--x) {
@@ -188,10 +189,10 @@ static void put_run(KmScreen *s, const KmCell *style, const char *text, unsigned
         }
         if(x!=s->cx && (c.width>1 || (c.flags&KM_CELL_PADDING))) break_cell(s,x);
     }
-    km_grid_set_ascii(s->grid,s->cx,row(s),style,text,n);
+    km_grid_expand(s->grid,row(s),s->cx+expected); km_grid_set_ascii(s->grid,s->cx,row(s),style,text,n);
     s->cx+=n; break_padding(s,s->cx);
 }
-void km_draw_text(KmScreen *s, const KmCell *style, const char *text, size_t n) {
+void km_draw_text(KmScreen *s, const KmCell *style, const char *text, size_t n, size_t more) {
     ++s->revision;
     if((s->mode&KM_MODE_INSERT) || !(s->mode&KM_MODE_WRAP) || (style->attr&KM_ATTR_CHARSET)) {
         KmCell c=*style; c.size=c.width=1;
@@ -201,7 +202,8 @@ void km_draw_text(KmScreen *s, const KmCell *style, const char *text, size_t n) 
     while(n) {
         if(s->cx>=s->cols) { km_draw_line_feed(s,true,KM_COLOUR_DEFAULT); s->cx=0; }
         unsigned part=n<s->cols-s->cx?(unsigned)n:s->cols-s->cx;
-        put_run(s,style,text,part); text+=part; n-=part;
+        size_t rest=n-part+more; unsigned room=s->cols-s->cx-part;
+        put_run(s,style,text,part,part+(rest<room?(unsigned)rest:room)); text+=part; n-=part;
     }
 }
 /* Join a combining character to the one before the cursor. Returns true if that is all
@@ -219,7 +221,9 @@ static bool combine(KmScreen *s, const KmCell *c) {
     case KM_COMBINE_ADDED: km_grid_set(s->grid,s->cx-n,row(s),&last); return true;
     case KM_COMBINE_WIDER:
         km_grid_set(s->grid,s->cx-1,row(s),&last); km_grid_set_padding(s->grid,s->cx,row(s),last.bg);
-        km_draw_set_cursor(s,s->cx+1,-1); return true;
+        /* tmux only moves the cursor if all of the character can be seen. */
+        if(s->cx<s->cols) km_draw_set_cursor(s,s->cx+1,-1);
+        return true;
     }
     return false;
 }
