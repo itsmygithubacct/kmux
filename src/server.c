@@ -143,7 +143,7 @@ static void end_unattached(void) {
 }
 void km_server_kill(void) {
     if(km_server.exiting) return;
-    km_server.exiting=true;
+    km_server.exiting=true; km_waits_end(NULL);
     for(size_t i=km_server.clients.count;i-->0;) {
         KmClient *c=km_server.clients.items[i];
         if(c->flags&KM_CLIENT_SUSPENDED) km_client_lost(c);

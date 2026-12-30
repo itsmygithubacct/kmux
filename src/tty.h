@@ -53,6 +53,7 @@ void km_tty_invalidate(KmTty *);    /* the next draw repaints everything */
 void km_tty_input(KmTty *, const void *, size_t);
 void km_tty_bell(KmTty *);
 void km_tty_clipboard(KmTty *, const char *targets, const void *, size_t);
+void km_tty_clipboard_query(KmTty *);  /* asks what is in it; the answer goes to the host */
 void km_tty_raw(KmTty *, const void *, size_t); /* passthrough; the next draw restores the cursor */
 /* Questions. The answers arrive through the host. */
 void km_tty_ask_size(KmTty *);      /* if the client does not know its pixel size */
