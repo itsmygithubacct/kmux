@@ -29,7 +29,7 @@ struct KmPane {
     KmScreen *screen;            /* what the program draws */
     KmScreen *mode_screen;       /* copy mode and the like, shown instead when not NULL */
     const struct KmMode *mode; void *mode_data; /* top mode, see mode.h */
-    struct KmModeSaved *mode_below;
+    struct KmModeSaved *mode_below; bool mode_kills; /* opened with -k: the pane goes when the mode ends */
     struct KmPrompt *prompt;     /* over its last line, from command-prompt -P; prompt.h */
     KmVt *vt; KmPalette palette;
     KmStream *io;                /* the PTY; NULL before the start and after the end */
@@ -52,7 +52,7 @@ struct KmPane {
     bool command_running,unseen; /* unseen: output arrived while a mode hid it */
     uint64_t output_count;       /* reads that brought output */
     KmItem *waiter;              /* split-window -W: continue it when the program ends */
-    KmTimer sync_timer; bool synchronising;       /* no redraw between DECSET 2026 on and off */
+    bool synchronising;       /* no redraw between DECSET 2026 on and off */
     int32_t control_fg,control_bg;
     char *search; bool search_regex;
     /* Its scroll bar. draw.c works out all but shown for each frame. on: this pane has one; over: it lies on the
@@ -215,6 +215,7 @@ KmBorderStatus km_window_border_status(const KmWindow *);
 void km_window_default_size(KmClient *, KmSession *, unsigned *cols, unsigned *rows, unsigned *cell_width, unsigned *cell_height);
 /* Sizes every window that follows its clients. Call after a client or an option changed. */
 void km_windows_fit(void);
+void km_windows_fit_now(void);   /* for refresh-client -C: control clients hear about each window, changed or not */
 KmWinlink *km_window_place_in(const KmWindow *, const KmSession *);
 
 /* pane.c */

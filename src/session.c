@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #define _GNU_SOURCE
+#include "events.h"
 #include "model.h"
 #include "queue.h"
 #include "utf8.h"
@@ -57,12 +58,17 @@ KmSession *km_session_new(const char *name, const char *cwd, KmEnviron *environ,
 void km_session_touch(KmSession *s) { s->activity_time=km_time(); s->activity_point=km_activity_next(); }
 void km_session_rename(KmSession *s, const char *clean) {
     km_list_remove(&km_server.sessions,s);
+    KmFormat *names=km_event_details(); km_format_add(names,"hook_old_name","%s",s->name); km_format_add(names,"hook_new_name","%s",clean);
     char *copy=km_strdup(clean); km_free(s->name); s->name=copy; insert_by_name(s);
-    km_session_redraw(s); km_notify("session-renamed",s,NULL,NULL,NULL);
+    km_session_redraw(s); km_notify_with("session-renamed",s,NULL,NULL,NULL,names);
 }
 static void free_place(KmWinlink *l) {
     if(km_server.marked_place==l) { km_server.marked_place=NULL; km_server.marked=NULL; }
     km_list_remove(&l->window->places,l); km_window_unref(l->window); km_free(l);
+}
+static void group_changed(const char *event, const KmGroup *g, KmSession *s) {
+    KmFormat *f=km_event_details(); km_format_add(f,"hook_group","%s",g->name); km_format_add(f,"hook_group_size","%zu",g->sessions.count);
+    km_notify_with(event,s,NULL,NULL,NULL,f);
 }
 void km_session_destroy(KmSession *s, bool notify) {
     if(s->destroyed) return;
@@ -72,7 +78,7 @@ void km_session_destroy(KmSession *s, bool notify) {
         KmClient *c=km_server.clients.items[i]; if(c->last_session==s) c->last_session=NULL;
     }
     if(s->group) {
-        KmGroup *g=s->group; s->group=NULL; km_list_remove(&g->sessions,s);
+        KmGroup *g=s->group; group_changed("session-removed-from-group",g,s); s->group=NULL; km_list_remove(&g->sessions,s);
         if(!g->sessions.count) { km_list_remove(&km_server.groups,g); km_list_free(&g->sessions); km_free(g->name); km_free(g); }
     }
     s->current=NULL;
@@ -113,7 +119,10 @@ bool km_session_select(KmSession *s, KmWinlink *l) {
     /* Choosing it counts as activity, so if nobody sees the session it can be marked again. */
     km_window_clear_alerts(l->window); km_window_alert(l->window,KM_ALERT_ACTIVITY);
     km_session_touch(s); km_windows_fit(); km_session_redraw(s);
-    km_notify("session-window-changed",s,l->window,NULL,NULL);
+    KmFormat *windows=km_event_details();
+    km_event_window(windows,"new_window",l->window); km_format_add(windows,"hook_new_window_index","%d",l->index);
+    if(old) { km_event_window(windows,"old_window",old->window); km_format_add(windows,"hook_old_window_index","%d",old->index); }
+    km_notify_with("session-window-changed",s,l->window,NULL,NULL,windows);
     return true;
 }
 KmWinlink *km_session_next(KmSession *s, KmWinlink *from, int step, bool with_alert) {
@@ -187,7 +196,7 @@ KmGroup *km_group_new(const char *name) {
 }
 void km_group_add(KmGroup *g, KmSession *s) {
     if(s->group==g) return;
-    s->group=g; km_list_add(&g->sessions,s);
+    s->group=g; km_list_add(&g->sessions,s); group_changed("session-added-to-group",g,s);
 }
 static void copy_places(KmSession *from, KmSession *to) {
     int current=to->current?to->current->index:-1; KmList old=to->places,last=to->last;

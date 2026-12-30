@@ -128,12 +128,13 @@ static void read_widths(void) {
 void km_server_option_changed(KmOptions *options, const char *name) {
     static const struct { const char *start; unsigned what; } effects[]={
         {"status",1},{"window-size",1},{"aggressive-resize",1},{"default-size",1},{"pane-border",2},{"pane-scrollbars",2},
-        {"pane-colours",4},{"allow-",4},{"alternate-screen",4},{"extended-keys",4},{"input-buffer-size",4},
+        {"pane-colours",4},{"allow-",4},{"alternate-screen",4},{"extended-keys",4},{"scroll-on-clear",4},{"cursor-style",4},{"input-buffer-size",4},
         {"terminal-",8},{"default-terminal",8},{"escape-time",8},{"assume-paste-time",8},{"clear-on-attach",8},{"user-keys",8},{"monitor-silence",16},{"automatic-rename",32}};
     unsigned what=0; (void)options;
     for(size_t i=0;i<KM_COUNT(effects);++i) if(!strncmp(name,effects[i].start,strlen(effects[i].start))) what|=effects[i].what;
     if(!strcmp(name,"buffer-limit")) km_buffers_set_limit((unsigned)km_options_number(km_server.options,name));
     if(!strcmp(name,"codepoint-widths")) read_widths();
+    if(!strcmp(name,"variation-selector-always-wide")) km_utf8_set_selector_wide(km_options_number(km_server.options,name)!=0);
     if(!strcmp(name,"key-table")) for(size_t i=0;i<km_server.clients.count;++i) km_client_set_table(km_server.clients.items[i],NULL);
     for(size_t i=0;i<km_server.windows.count;++i) {
         KmWindow *w=km_server.windows.items[i];
