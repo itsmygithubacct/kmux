@@ -18,6 +18,7 @@ size_t km_stream_pending(const KmStream *); /* bytes not yet written */
 uint64_t km_stream_written(const KmStream *);
 void km_stream_discard(KmStream *);         /* forget queued output */
 void km_stream_pause(KmStream *, bool);     /* stop reading, for back pressure */
+void km_stream_drain(KmStream *);           /* read what is there now, without waiting */
 bool km_stream_closed(const KmStream *);
 int km_stream_fd(const KmStream *);         /* the input side, -1 after it closed */
 #endif
