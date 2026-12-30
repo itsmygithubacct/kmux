@@ -142,12 +142,15 @@ static void terminal_start(KmClient *c) {
     raw.c_lflag&=~(tcflag_t)(IEXTEN|ICANON|ECHO|ECHOE|ECHONL|ECHOCTL|ECHOPRT|ECHOKE|ISIG);
     raw.c_cc[VMIN]=1; raw.c_cc[VTIME]=0;
     km_nonblock(fd); if(!tcsetattr(fd,TCSANOW,&raw)) tcflush(fd,TCOFLUSH);
+    km_stream_pause(c->io,false);
     read_size(c); km_tty_resize(c->tty,c->cols,c->rows); km_tty_start(c->tty); if(c->ask_size) km_tty_ask_size(c->tty);
     km_client_flush(c); c->started=true; km_client_redraw(c);
 }
 static void terminal_stop(KmClient *c) {
     if(!c->started) return;
     c->started=false; int fd=km_stream_fd(c->io); if(fd<0) return;
+    /* What is typed now is for the lock command or the shell. */
+    km_stream_pause(c->io,true);
     km_buf_clear(&c->out); km_tty_stop(c->tty); km_client_flush(c);
     /* The client's shell writes next. A terminal that does not read is given up on. */
     if(!km_stream_flush(c->io,250)) km_stream_discard(c->io);
