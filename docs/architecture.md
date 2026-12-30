@@ -58,7 +58,7 @@ then takes the place of the old one.
 
 `choose-tree`, `choose-client`, `choose-buffer`, `customize-mode` and `switch-mode` replace what a pane shows. Each
 is a `KmMode`; `cmd_choose.c` opens them. The first four share `tree.c`, which has the lines, keys, tags, search,
-filter, questions and help, and `tree_draw.c`, which has what they draw with. A `KmTreeKind` says what is different:
+filter, questions, menus and help, and `tree_draw.c`, which has what they draw with. A `KmTreeKind` says what is different:
 `build` adds the lines, `draw` makes the preview and `act` gets the keys the list has no use for.
 
 - The list is built again whenever something changes. A line is known by its tag, so tags must stay the same for the
