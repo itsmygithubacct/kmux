@@ -140,7 +140,7 @@ void km_client_draw(KmClient *c) {
     s->border=option_cell(w->options,"pane-border-style",&scope); s->inside=fill(w,true); s->outside=fill(w,false);
     s->pane_status=border_text; s->data=&d;
     const char *bars=km_options_choice(w->options,"pane-scrollbars");
-    s->mouse=km_options_number(options,"mouse")!=0;
+    s->mouse=km_options_number(options,"mouse")!=0; s->plain_bold=km_tty_has_capability(c->tty,"Nobr");
     s->mouse_moves=km_options_number(options,"focus-follows-mouse") || !strcmp(bars,"modal") || !strcmp(bars,"auto-hide");
     km_client_theme_colours(c,d.theme); s->theme=d.theme; s->default_fg=own_colour(c,true); s->default_bg=own_colour(c,false);
     if(s->focus) for(size_t i=0;i<s->pane_count;++i) if(d.shown[i].screen->mode&KM_MODE_MOUSE_ALL) s->mouse_moves=true;

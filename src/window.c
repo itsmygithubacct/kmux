@@ -132,7 +132,7 @@ void km_window_apply_layout(KmWindow *w) {
     layout_rules(w); follow_order(w);
     size_t n=km_layout_count(w->layout); KmPlace *places=km_alloc((n+1)*sizeof(*places));
     n=km_layout_places(w->layout,km_window_border_status(w),places,n);
-    for(size_t i=0;i<w->panes.count;++i) ((KmPane *)w->panes.items[i])->visible=false;
+    for(size_t i=0;i<w->panes.count;++i) { KmPane *p=w->panes.items[i]; p->visible=p->floating=false; }
     for(size_t i=0;i<n;++i) {
         KmPane *p=pane_in(w,places[i].pane); if(!p) continue;
         p->visible=true; km_pane_place(p,places[i].x,places[i].y,places[i].cols,places[i].rows,places[i].floating);
