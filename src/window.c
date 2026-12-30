@@ -33,7 +33,7 @@ static KmList alert_windows; static KmTimer alert_timer;
 
 KmWindow *km_window_new(unsigned cols, unsigned rows) {
     KmWindow *w=km_alloc(sizeof(*w));
-    w->id=next_window++; w->references=1; w->name=km_strdup("");
+    w->id=next_window++; w->references=1; w->name=km_strdup(""); w->cell_width=16; w->cell_height=32; /* until a terminal tells */
     w->options=km_options_new(km_server.window_options);
     w->cols=cols; w->rows=rows; w->manual_cols=cols; w->manual_rows=rows; w->layout_index=-1;
     w->created=km_time(); km_list_add(&km_server.windows,w);

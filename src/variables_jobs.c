@@ -37,13 +37,17 @@ static void on_done(void *data, KmBuf *rest, int status) {
     if(km_buf_length(rest) || !entry->printed) set_output(entry,(const char *)(km_buf_length(rest)?km_buf_data(rest):(uint8_t *)""),km_buf_length(rest));
     redraw(entry); entry->status=false;
 }
+static bool has_client(uint32_t id) {
+    for(size_t i=0;i<km_server.clients.count;++i) if(((const KmClient *)km_server.clients.items[i])->id==id) return true;
+    return false;
+}
 static void tidy(int64_t now) {
     static int64_t last;
     if(now-last<60) return;
     last=now;
     for(size_t i=entries.count;i;--i) {
         Entry *entry=entries.items[i-1];
-        if(now-entry->started<=KEEP_SECONDS) continue;
+        if(now-entry->started<=KEEP_SECONDS && (entry->job || !entry->client || has_client(entry->client))) continue;
         km_list_remove(&entries,entry); km_job_free(entry->job);
         km_free(entry->command); km_free(entry->expanded); km_free(entry->output); km_free(entry);
     }
