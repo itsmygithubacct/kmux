@@ -53,6 +53,7 @@ void km_tty_invalidate(KmTty *);    /* the next draw repaints everything */
 /* Images. A large one is sent in pieces, with other output in between: while km_tty_sending() call km_tty_send() when
  * the last piece has gone. It returns true if the next draw has something new to show. */
 void km_tty_cell_size(KmTty *, unsigned width, unsigned height); /* pixels, 0 if unknown */
+unsigned km_tty_shows(const KmTty *); /* KM_SHOWS_* of compose.h */
 bool km_tty_sending(const KmTty *);
 bool km_tty_send(KmTty *);
 void km_tty_forget_images(KmTty *); /* sends them again, for refresh-client */

@@ -36,6 +36,7 @@ KmFrame *km_frame_new(unsigned cols, unsigned rows);
 void km_frame_resize(KmFrame *, unsigned cols, unsigned rows); /* clears */
 void km_frame_clear(KmFrame *);                                /* everything but the size */
 void km_frame_free(KmFrame *);
+KmFrameImage *km_frame_add_image(KmFrame *);
 uint32_t km_frame_link(KmFrame *, const char *uri, const char *id); /* a value for KmCell.link */
 static inline KmCell *km_frame_cell(KmFrame *f, unsigned x, unsigned y) { return &f->cells[(size_t)y*f->cols+x]; }
 #endif

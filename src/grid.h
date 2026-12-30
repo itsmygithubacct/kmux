@@ -77,6 +77,8 @@ void km_grid_copy_lines(KmGrid *to, unsigned to_row, const KmGrid *from, unsigne
 
 /* cx and row follow one position, and may be NULL. */
 void km_grid_reflow(KmGrid *, unsigned cols, unsigned *cx, unsigned *row);
+/* The same, and count more rows, in rising order, become the ones with the text that started there. */
+void km_grid_reflow_rows(KmGrid *, unsigned cols, unsigned *cx, unsigned *row, unsigned *rows, size_t count);
 void km_grid_set_cols(KmGrid *, unsigned cols);   /* leaves the lines as they are */
 /* Without wrapping anything again. Fewer rows drop blank lines at the bottom, then move
  * lines into history. */

@@ -56,6 +56,7 @@ void km_vt_send_clipboard(KmVt *, char target, const void *, size_t, bool bel); 
 void km_vt_wait_palette(KmVt *, unsigned index, bool bel);
 void km_vt_wait_clipboard(KmVt *, bool bel);
 void km_vt_answer(KmVt *, const char *text);   /* any other, in its turn */
+int32_t km_vt_background(const KmVt *);         /* of cells that become empty */
 void km_vt_answer_palette(KmVt *, unsigned index, int32_t colour);
 void km_vt_answer_clipboard(KmVt *, char target, const void *, size_t);
 void km_vt_cancel_waiting(KmVt *);             /* the client has gone */
