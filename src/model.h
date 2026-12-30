@@ -191,6 +191,7 @@ void km_window_set_name(KmWindow *, const char *, bool fixed);
 void km_window_resize(KmWindow *, unsigned cols, unsigned rows);
 void km_window_apply_layout(KmWindow *);           /* after a layout change: moves and resizes panes */
 bool km_window_select_pane(KmWindow *, KmPane *);  /* false if it was active already */
+bool km_window_focus_pane(KmWindow *, KmPane *);   /* the same, but a floating pane also comes to the front */
 KmPane *km_window_pane_at(const KmWindow *, int x, int y);
 int km_window_pane_index(const KmWindow *, const KmPane *);
 KmPane *km_window_neighbour(const KmWindow *, const KmPane *, int dx, int dy);
