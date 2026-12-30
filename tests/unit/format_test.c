@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include "cases.h"
 #include "formats.h"
+#include "style.h"
 #include <locale.h>
 #include <time.h>
 
@@ -96,6 +97,17 @@ static void test_missing_objects(void) {
     CHECK(!km_format_true(NULL)); CHECK(!km_format_true("0")); CHECK(!km_format_true("")); CHECK(km_format_true("00"));
     CHECK_TEXT(km_format_skip("a#{b,c}#,,d",","),",d"); CHECK(km_format_skip("abc",",")==NULL);
 }
+static void test_in_options(void) {
+    KmStyle style; KmScope scope=world_scope(0,0,0),other=world_scope(1,3,4); char *why;
+    CHECK(km_options_set(world.session_all,"status-style","fg=#{?#{==:#{session_name},main},red,blue}#,bold",false,&why));
+    CHECK(km_options_style(world.sessions[0].options,"status-style",&scope,&style)); CHECK_INT(style.cell.fg,1);
+    CHECK_INT(style.cell.attr,KM_ATTR_BRIGHT);
+    CHECK(km_options_style(world.sessions[1].options,"status-style",&other,&style)); CHECK_INT(style.cell.fg,4);
+    KmFormat *f=km_format_new(&scope); km_format_add(f,"mine","green");
+    CHECK(km_options_set(world.session_all,"message-style","bg=#{mine}",false,&why));
+    CHECK(km_options_style_format(world.session_all,"message-style",f,&style)); CHECK_INT(style.cell.bg,2);
+    km_format_free(f);
+}
 /* No text may take long, or take much memory, or read outside of itself. */
 static void test_hostile(void) {
     static const char *const parts[]={"#{","}","#","[","]","#[","S:","W:","P:","E:","T:","@again","@s","@styled","@wide",",","?",":",";","/","|",
@@ -127,7 +139,7 @@ int main(void) {
     world_make("data/format.setup"); format=km_format_new(&scope);
     run_cases("data/format.txt",run_plain); run_cases("data/format_time.txt",run_time);
     run_cases("data/format_log.txt",run_log);
-    test_each(); test_jobs(); test_cycle(); test_now(); test_missing_objects(); test_hostile(); test_variables();
+    test_each(); test_jobs(); test_cycle(); test_now(); test_missing_objects(); test_in_options(); test_hostile(); test_variables();
     km_format_free(format); world_free();
     return test_result();
 }

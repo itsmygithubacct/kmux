@@ -1,6 +1,6 @@
 # Lines with styles in them, 40 columns wide, recorded from tmux 3.8a by tests/record.py: what they look like and
 # which ranges the mouse finds.
-#! draw
+#! draw format.setup drawn.setup
 abc	\x1b[36m\x1b[44mabc\n,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 #[fg=red]abc#[default]def	\x1b[31m\x1b[44mabc\x1b[36mdef\n,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 #[fg=red,bg=blue,bold]abc#[nobold]def#[fg=default]g	\x1b[1m\x1b[31m\x1b[44mabc\x1b[0m\x1b[31m\x1b[44mdef\x1b[36mg\n,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

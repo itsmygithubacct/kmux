@@ -4,11 +4,15 @@
 
 A data file has one case on each line: the input, a tab, and what tmux printed. Both use \\n, \\t,
 \\\\ and \\xNN, and \\z is nothing. To add cases, append lines with only the input, run this and review the difference.
-Lines that start with "# " are comments, "#!" says which guest function below handles the file.
+Lines that start with "# " are comments, "#!" says which guest function below handles the file,
+and names files with commands to run first.
 
 tmux starts only in a virtual machine. The runner is a command that takes --script FILE and
 --extra NAME=PATH, starts the script in a guest and prints "VM evidence: DIR", where DIR/results is
 what the guest left in /out.
+
+To see how kmux itself does, copy tests/data, run this on the copy with --all and kmux as the --reference, and
+compare the two directories.
 """
 import argparse, pathlib, re, shlex, subprocess, sys, tempfile
 
@@ -97,7 +101,7 @@ def escape(data):
 
 def record(path, args):
     lines = path.read_text().splitlines()
-    mode = next(line[2:].strip() for line in lines if line.startswith('#!'))
+    mode, *setups = next(line[2:].split() for line in lines if line.startswith('#!'))
     wanted = [i for i, line in enumerate(lines)
               if line and not line.startswith(('# ', '#!')) and (args.all or '\t' not in line)]
     if not wanted:
@@ -108,8 +112,7 @@ def record(path, args):
         for i in wanted:
             (work / 'cases' / f'{i:05}').write_bytes(unescape(lines[i].split('\t')[0]))
         (work / 'mode').write_text(mode + '\n')
-        setup = path.with_suffix('.setup')
-        (work / 'setup').write_bytes(setup.read_bytes() if setup.exists() else b'')
+        (work / 'setup').write_text(''.join((path.parent / name).read_text() for name in setups))
         (work / 'guest.sh').write_text(GUEST)
         command = shlex.split(args.runner) + ['--script', str(work / 'guest.sh'),
             '--extra', f'cases={work}/cases', '--extra', f'mode={work}/mode', '--extra', f'setup={work}/setup',
