@@ -4,7 +4,7 @@ A terminal multiplexer in C, made for [Kilix](https://github.com/itsmygithubacct
 It is a reimplementation of tmux. The goal is to behave like tmux 3.8a, and then
 to add support for Kilix features.
 
-**There is no code yet.** This repository only has its licence and this page.
+**kmux is at the start and cannot be used yet.** [How kmux is built](docs/architecture.md) describes the design.
 
 ## Using it in place of tmux
 
