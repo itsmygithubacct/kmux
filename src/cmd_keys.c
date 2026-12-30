@@ -154,10 +154,13 @@ KmResult km_cmd_send_keys(KmCommand *command, KmItem *item) {
     if(client && client->flags&KM_CLIENT_READONLY && !km_args_has(args,'X')) {
         km_item_error(item,"client is read-only"); return KM_FAILED;
     }
-    if(km_args_has(args,'N') && !repeat_count(item,args,&times)) return KM_FAILED;
-    if(km_args_has(args,'X')) {
-        if(!pane->mode || !pane->mode->command) { km_item_error(item,"not in a mode"); return KM_FAILED; }
-        pane->mode->command(pane,client,command->args,item->mouse.valid?&item->mouse:NULL);
+    bool x=km_args_has(args,'X'),repeats=km_args_has(args,'N');
+    if(repeats && !repeat_count(item,args,&times)) return KM_FAILED;
+    if((x || (repeats && !count && pane->mode)) && (!pane->mode || !pane->mode->command)) { km_item_error(item,"not in a mode"); return KM_FAILED; }
+    if(repeats && pane->mode && (x || !count) && pane->mode->repeat) pane->mode->repeat(pane,(unsigned)times);
+    if(x) {
+        KmScope scope=km_target_scope(item);
+        pane->mode->command(pane,&scope,command->args,item->mouse.valid?&item->mouse:NULL);
         return KM_DONE;
     }
     if(km_args_has(args,'M')) return send_mouse(item);

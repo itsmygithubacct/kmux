@@ -4,6 +4,7 @@
 #include "bindings.h"
 #include "buffers.h"
 #include "config.h"
+#include "mode.h"
 #include "model.h"
 #include "queue.h"
 #include "utf8.h"
@@ -130,7 +131,7 @@ void km_server_option_changed(KmOptions *options, const char *name) {
         {"status",1},{"window-size",1},{"aggressive-resize",1},{"default-size",1},{"pane-border",2},{"pane-scrollbars",2},
         {"pane-colours",4},{"allow-",4},{"alternate-screen",4},{"extended-keys",4},{"scroll-on-clear",4},{"cursor-style",4},{"input-buffer-size",4},
         {"terminal-",8},{"default-terminal",8},{"escape-time",8},{"assume-paste-time",8},{"clear-on-attach",8},{"user-keys",8},{"monitor-silence",16},{"automatic-rename",32}};
-    unsigned what=0; (void)options;
+    unsigned what=0; bool styles=*name=='@' || !strcmp(name,"window-style") || !strcmp(name,"window-active-style"); (void)options;
     for(size_t i=0;i<KM_COUNT(effects);++i) if(!strncmp(name,effects[i].start,strlen(effects[i].start))) what|=effects[i].what;
     if(!strcmp(name,"buffer-limit")) km_buffers_set_limit((unsigned)km_options_number(km_server.options,name));
     if(!strcmp(name,"codepoint-widths")) read_widths();
@@ -141,6 +142,7 @@ void km_server_option_changed(KmOptions *options, const char *name) {
         if(what&2) km_window_apply_layout(w);
         if(what&16) km_window_watch_silence(w);
         if(what&32) km_window_check_name(w);
+        for(size_t n=0;styles && n<w->panes.count;++n) { KmPane *p=w->panes.items[n]; if(p->mode && p->mode->style_changed) p->mode->style_changed(p); }
         if(what&4) for(size_t n=0;n<w->panes.count;++n) km_pane_options(w->panes.items[n]);
     }
     for(size_t i=0;i<km_server.clients.count;++i) {
