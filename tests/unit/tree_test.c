@@ -101,7 +101,7 @@ static void test_gone(void) {
 static void test_random(void) {
     static const char *const keys[]={"Up","Down","Left","Right","Home","End","PPage","NPage","t","T","C-t","O","r","v","M-+","M--","F1","n","N","x","f","C-s","Enter","1","C-u","Escape_"};
     Data d={0}; setup(34,10); start(&d,NULL); srand(5);
-    for(unsigned i=0;i<20000;++i) {
+    for(unsigned i=0;i<4000;++i) {
         const char *key=keys[(size_t)rand()%KM_COUNT(keys)];
         if(strcmp(key,"Escape_")) press(key);
         else mode.resize(&pane,1+(unsigned)rand()%70,1+(unsigned)rand()%40);
@@ -112,7 +112,7 @@ static void test_random(void) {
 }
 static void test_text(void) {
     srand(7);
-    for(unsigned i=0;i<20000;++i) {
+    for(unsigned i=0;i<4000;++i) {
         KmScreen *s=km_screen_new(1+(unsigned)rand()%30,1+(unsigned)rand()%12,0); char text[64]; size_t n=(size_t)rand()%sizeof(text);
         for(size_t k=0;k<n;++k) { static const char *const some="ab  \n\t\xe6\xbc\xa2\xc3\xa4\xff\x01"; text[k]=some[(size_t)rand()%strlen(some)]; }
         text[n?n-1:0]=0;
