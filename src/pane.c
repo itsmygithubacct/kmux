@@ -94,7 +94,7 @@ static const KmVtHost host={.reply=on_reply,.event=on_event,.rename=on_rename,.c
 static void feed(void *data, KmBuf *input) {
     KmPane *p=data; size_t n=km_buf_length(input); const uint8_t *bytes=km_buf_data(input);
     if(!n) return;
-    if(p->pipe) km_stream_write(p->pipe,bytes,n);
+    if(p->pipe && p->pipe_out) km_stream_write(p->pipe,bytes,n);
     for(size_t i=0;i<km_server.clients.count;++i) {
         KmClient *c=km_server.clients.items[i]; if(c->control && c->session) km_control_output(c,p,bytes,n);
     }
@@ -109,6 +109,24 @@ static void finish_if_ended(KmPane *p) {
     if(p->waiter && !p->reaped) return;
     if(p->pipe && km_stream_pending(p->pipe)) return;
     km_pane_close(p);
+}
+/* pipe-pane. */
+static void pipe_read(void *data, KmBuf *input) {
+    KmPane *p=data;
+    if(p->io) km_stream_write(p->io,km_buf_data(input),km_buf_length(input));
+    km_buf_consume(input,km_buf_length(input));
+}
+static void pipe_ignore(void *data, KmBuf *input) { (void)data; km_buf_consume(input,km_buf_length(input)); }
+static void pipe_drained(void *data) { finish_if_ended(data); }
+static void pipe_closed(void *data, int error) { (void)error; km_pane_set_pipe(data,-1,false,false); }
+bool km_pane_set_pipe(KmPane *p, int fd, bool in, bool out) {
+    static const KmStreamCallbacks takes={.read=pipe_read,.drained=pipe_drained,.closed=pipe_closed},
+                                   only_gives={.read=pipe_ignore,.drained=pipe_drained,.closed=pipe_closed};
+    uint32_t id=p->id;
+    km_stream_free(p->pipe); p->pipe=NULL; p->pipe_out=out;
+    if(fd>=0) { p->pipe=km_stream_new(fd,fd,in?&takes:&only_gives,p); return true; }
+    finish_if_ended(p);
+    return km_pane_by_id(id)==p;
 }
 static void hung_up(void *data, int error) { KmPane *p=data; (void)error; p->closed=true; finish_if_ended(p); }
 static const KmStreamCallbacks stream_callbacks={.read=feed,.closed=hung_up};
@@ -328,11 +346,16 @@ KmWinlink *km_spawn_window(const KmSpawn *how, char **error) {
 KmPane *km_spawn_pane(const KmSpawn *how, char **error) {
     KmWindow *w=how->place->window; KmPane *beside=how->beside?how->beside:w->active;
     bool zoomed=km_window_unzoom(w); unsigned id=next_pane;
-    if(how->floating) {
+    if(how->floating && !how->cols) {
+        if(!km_layout_split_floating(w->layout,beside->id,id,how->split,how->split_flags,how->borderless,w->modal?w->modal->id:KM_PANE_NONE)) {
+            *error=km_strdup("no space for a new pane");
+            if(zoomed) km_window_zoom(w,w->active);
+            return NULL;
+        }
+    } else if(how->floating) {
         KmPlace place={id,how->x,how->y,how->cols,how->rows,true};
         km_layout_add_floating(w->layout,beside->id,&place,how->split_flags,w->modal?w->modal->id:KM_PANE_NONE);
-    }
-    else if(!km_layout_split(w->layout,beside->id,id,how->split,how->size,how->split_flags)) {
+    } else if(!km_layout_split(w->layout,beside->id,id,how->split,how->size,how->split_flags)) {
         *error=km_strdup(beside->floating?"can't split a floating pane":"no space for a new pane");
         if(zoomed) km_window_zoom(w,w->active);
         return NULL;
