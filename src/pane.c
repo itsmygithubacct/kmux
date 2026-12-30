@@ -175,7 +175,7 @@ void km_panes_tell_theme(void) {
 static void redraw_output(KmPane *p) {
     for(size_t i=0;i<km_server.clients.count;++i) {
         KmClient *c=km_server.clients.items[i];
-        if(c->session && c->session->current && c->session->current->window==p->window && !km_client_frozen(c)) km_client_redraw(c);
+        if(c->session && c->session->current && c->session->current->window==p->window && !km_client_frozen(c)) km_client_redraw_output(c);
     }
 }
 static void feed(void *data, KmBuf *input) {

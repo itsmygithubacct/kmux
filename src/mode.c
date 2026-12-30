@@ -31,7 +31,7 @@ static void leave(KmPane *p) {
 }
 bool km_mode_open(KmPane *p, const KmMode *mode, KmItem *item, const KmScope *target, KmArgs *args) {
     if(p->mode==mode) return false;
-    /* -k ends the pane when the mode closes, not when another takes its place: the pane is needed for that one. */
+    /* It is replaced, so its -k does not count: the new mode needs the pane. tmux frees the pane here and goes on using it. */
     if(p->mode && p->mode->no_stack) { p->mode_kills=false; km_mode_close(p); }
     const char *before=p->mode?p->mode->name:NULL;
     Saved *below=NULL,*previous=NULL;

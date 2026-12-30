@@ -33,7 +33,7 @@ void km_client_unref(KmClient *c) {
     if(c->out_fd>=0) close(c->out_fd);
     for(size_t i=0;i<KM_COUNT(c->status);++i) { km_screen_free(c->status[i]); km_free(c->status_text[i]); km_free(c->status_ranges[i].items); }
     km_strings_free(&c->capabilities); km_strings_free(&c->arguments); km_list_free(&c->files);
-    km_buf_free(&c->part); km_buf_free(&c->out); km_frame_free(c->frame); km_composer_free(&c->composer);
+    km_buf_free(&c->part); km_buf_free(&c->out); km_frame_free(c->frame); km_composer_free(&c->composer); km_client_drawn_free(c);
     km_free(c->name); km_free(c->term); km_free(c->ttyname); km_free(c->cwd); km_free(c->features); km_free(c->termios);
     km_free(c->key_table); km_free(c->message); km_free(c->exit_message); km_free(c);
 }
@@ -282,6 +282,7 @@ const char *km_client_folder(const KmClient *c, const KmSession *s) {
 }
 void km_client_redraw(KmClient *c) { c->redraw=c->redraw_status=true; }
 void km_client_redraw_status(KmClient *c) { c->redraw_status=true; }
+void km_client_redraw_output(KmClient *c) { c->redraw_output=true; }
 
 /* Its first messages say who it is and what it wants. */
 static KmResult command_done(KmItem *i, void *data) {
@@ -407,11 +408,11 @@ void km_clients_before_sleep(void) {
     for(size_t i=0;i<all.count;++i) {
         KmClient *c=all.items[i];
         if(c->flags&KM_CLIENT_EXITING) finish_exit(c);
-        else if(c->session && c->started && !km_stream_pending(c->io) && km_tty_send(c->tty)) c->redraw=true; /* all of an image is there */
-        if(!(c->flags&KM_CLIENT_EXITING) && c->session && c->started && (c->redraw || c->redraw_status)) {
+        else if(c->session && c->started && !km_stream_pending(c->io) && km_tty_send(c->tty)) c->redraw_output=true; /* all of an image is there */
+        if(!(c->flags&KM_CLIENT_EXITING) && c->session && c->started && (c->redraw || c->redraw_status || c->redraw_output)) {
             /* A terminal that has not taken the last frame gets no new one: it would only fall
              * further behind. drained() is not needed; its write wakes the loop. */
-            if(!km_stream_pending(c->io)) { km_client_draw(c); c->redraw=c->redraw_status=false; }
+            if(!km_stream_pending(c->io)) { km_client_draw(c); c->redraw=c->redraw_status=c->redraw_output=false; }
         }
         km_client_flush(c); km_client_unref(c);
     }

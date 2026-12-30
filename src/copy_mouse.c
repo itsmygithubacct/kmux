@@ -105,6 +105,7 @@ void km_copy_scroll_to_mouse(KmPane *p, KmClient *client, const KmMouse *m, bool
     if(held<0 || at<=top+held) row=0;
     else if(at-held>top+(int64_t)height-(int64_t)p->bar.rows) row=(int64_t)height-(int64_t)p->bar.rows;
     else row=at-top-held;
+    if(row<0) row=0; /* the pane got smaller than the slider was */
     unsigned history=copy_history(c),wanted=(unsigned)((float)row*((float)(history+height)/(float)height));
     copy_slide(c,(int64_t)copy_top(c)-(int64_t)wanted);
     if(leave && !c->oy && !c->selected) { km_mode_close(p); return; }
