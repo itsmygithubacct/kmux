@@ -14,6 +14,7 @@ void km_variables_each(const KmScope *, void (*)(void *, const char *name, const
 bool km_mouse_position(const KmPane *, const KmMouse *, bool last, unsigned *x, unsigned *y); /* false if outside */
 char *km_grid_word_at(const KmGrid *, unsigned x, unsigned row);  /* NULL on a separator */
 char *km_grid_line_at(const KmGrid *, unsigned row);
+char *km_link_at(const KmScreen *, unsigned x, unsigned row);       /* the address of an OSC 8 link */
 
 /* variables_jobs.c */
 char *km_format_job(const KmScope *, const KmFormatJob *);
