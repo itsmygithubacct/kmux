@@ -292,6 +292,20 @@ static char *split(const char *text, char **key) {
     *key=key_clean(raw); km_free(raw);
     return *key?km_strndup(text,(size_t)(open-text)):NULL;
 }
+static int compare_names(const void *a, const void *b) { return strcmp(*(const char *const *)a,*(const char *const *)b); }
+bool km_options_may_have(const char *text) {
+    /* The table is not sorted, so the names are sorted here the first time. */
+    static const char **names; static size_t count;
+    if(!names) {
+        while(km_option_spellings[count][0]) ++count;
+        names=km_alloc((km_option_count+count)*sizeof *names);
+        for(size_t i=0;i<count;++i) names[i]=km_option_spellings[i][0];
+        for(size_t i=0;i<km_option_count;++i) names[count++]=km_option_table[i].name;
+        qsort(names,count,sizeof *names,compare_names);
+    }
+    if(*text=='@' || strchr(text,'[')) return true;
+    return bsearch(&text,names,count,sizeof *names,compare_names)!=NULL;
+}
 char *km_options_text(const KmOptions *options, const char *text) {
     char *key,*name=split(text,&key),*result=NULL;
     const KmOption *o=name?km_options_get(options,name):NULL;

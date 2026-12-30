@@ -13,7 +13,7 @@ import fcntl, glob, os, re, select, shutil, signal, socket, struct, subprocess, 
 from random import Random
 import data
 
-HANG = 30  # seconds without an answer that count as a hang; the machine is busy and the build slow
+HANG = 30  # seconds of the server's processor time without an answer that count as a hang, or three times as many by the clock
 
 class Fault(Exception): pass
 
@@ -41,7 +41,7 @@ def faults(text):
 
 class Round:
     def __init__(self, binary, seed, leaks=True, hang=HANG):
-        self.binary, self.hang, self.count = binary, hang, 0; self.folder = tempfile.mkdtemp(prefix="stress."); self.token = os.path.basename(self.folder)
+        self.binary, self.hang, self.count = binary, hang, 0; self.place, self.slowest = "", 0; self.folder = tempfile.mkdtemp(prefix="stress."); self.token = os.path.basename(self.folder)
         for i, content in enumerate(data.files(Random(f"data {seed}"))): open(f"{self.folder}/{i}", "wb").write(content)
         self.env = {"PATH": "/usr/bin:/bin", "LC_CTYPE": "C.UTF-8", "HOME": self.folder, "TMUX_TMPDIR": self.folder, "TERM": "xterm-256color", "PS1": "$ ", "SHELL": "/bin/sh", "D": self.folder, "K": self.folder + "/k", "STRESS": self.token,
                     **{k: v for k, v in os.environ.items() if k.startswith("GCOV_")}}  # a build that counts which lines ran
@@ -57,13 +57,24 @@ class Round:
         self.count += 1; plain = self.binary + "-plain"; binary = plain if self.count % 8 != 1 and os.path.exists(plain) else self.binary
         return subprocess.Popen([binary, "-f/dev/null", *[a.replace("\0", "") for a in args]], env=env or self.env, cwd=self.folder, **how)
 
+    def cpu(self):
+        try: return sum(map(int, open(f"/proc/{self.server}/stat").read().rsplit(")", 1)[1].split()[11:13])) / os.sysconf("SC_CLK_TCK")
+        except (OSError, AttributeError): return 0
+
+    def patience(self):
+        """Tells whether to wait longer. A busy machine and a slow build are no hang, so it counts what the server used."""
+        cpu, begin = self.cpu(), time.time()
+        return lambda: self.cpu() - cpu < self.hang and time.time() - begin < 3 * self.hang
+
     def ask(self, *args):
         """The status and output of a command that must come to an end."""
-        p = self.spawn(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); os.set_blocking(p.stdout.fileno(), False); end, out = time.time() + self.hang, b""
-        while time.time() < end:
+        p = self.spawn(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); os.set_blocking(p.stdout.fileno(), False); waits, out, cpu = self.patience(), b"", self.cpu()
+        while waits():
             self.pump(0.01, p.stdout); new = p.stdout.read()
             if new: out += new
-            elif new == b"": p.wait(); p.stdout.close(); return p.returncode, out.decode(errors="replace")
+            elif new == b"":
+                p.wait(); p.stdout.close(); self.slowest = max(self.slowest, self.cpu() - cpu)
+                return p.returncode, out.decode(errors="replace")
         p.kill(); p.wait(); p.stdout.close()
         return "TIMEOUT", out.decode(errors="replace")
 
@@ -153,11 +164,18 @@ class Round:
             elif kind == "close": self.close(a[0])
             self.pump(0.01)
 
+    def stop(self):
+        """Ends a server that does not answer, so that its report says where it was. The report can lack a stack; with the
+        place of the program in memory addr2line finds the function."""
+        for line in open(f"/proc/{self.server}/maps"):
+            if " r-xp " in line and "kmux" in line: self.place = f"program: {line.strip()}, {self.cpu():.0f} s of processor time\n"; break
+        os.kill(self.server, signal.SIGABRT); time.sleep(3)
+
     def check(self):
         if not self.alive(): raise Fault("the server has gone")
         status, out = self.ask("list-panes", "-a", "-F", "#{window_id} #{window_width} #{window_height} #{pane_id} #{pane_active} #{pane_left} #{pane_top} #{pane_width} #{pane_height} #{pane_floating_flag} #{window_zoomed_flag} #{window_panes}")
         if status == "TIMEOUT":
-            if self.alive(): os.kill(self.server, signal.SIGABRT); time.sleep(3); raise Fault("hang")
+            if self.alive(): self.stop(); raise Fault("hang")
         if status == 1 and out.strip() in ("no current target", "no server running"): return  # no sessions are left
         if status: raise Fault("the server has gone" if not self.alive() else f"list-panes failed: {status} {out[:200]}")
         windows = {}
@@ -178,7 +196,7 @@ class Round:
     def reports(self):
         out = {}
         for path in glob.glob(self.folder + "/check.*"):
-            text = open(path, errors="replace").read(); pid = int(path.rsplit(".", 1)[1])
+            pid = int(path.rsplit(".", 1)[1]); text = open(path, errors="replace").read() + (self.place if pid == self.server else "")
             # Only the server must free everything. The first client is also started with that check.
             for name in faults(text) or ["other: " + text.strip()[:100]]:
                 if not (pid != self.server and name.startswith("leak")): out[("" if pid == self.server else "client: ") + name] = text
@@ -199,9 +217,9 @@ class Round:
     def finish(self):
         """kill-server, while the clients are in whatever state they are in."""
         status, out = self.ask("kill-server")
-        end = time.time() + self.hang
-        while self.alive() and time.time() < end: self.pump(0.02)
-        if self.alive(): os.kill(self.server, signal.SIGABRT); time.sleep(3); raise Fault("does not end after kill-server")
+        waits = self.patience()
+        while self.alive() and waits(): self.pump(0.02)
+        if self.alive(): self.stop(); raise Fault("does not end after kill-server")
         for path in glob.glob(self.folder + "/kmux-*/default"):
             for kind in (socket.SOCK_SEQPACKET, socket.SOCK_STREAM):
                 s = socket.socket(socket.AF_UNIX, kind)
@@ -233,6 +251,7 @@ def play(binary, seed, steps, leaks=True, hang=HANG):
             if r.wrote(): time.sleep(0.5); break
             if not r.alive(): raise Fault("the server has gone")
         else: r.check(); r.finish()
+        if r.slowest > 5: print(f"seed {seed}: an answer took {r.slowest:.1f} s of processor time", flush=True)
     except Fault as e: found[str(e)] = ""
     finally:
         reports = r.reports()

@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: MIT */
+/* The marks that give row and column of a placeholder. The protocol fixes them: combining characters of class 230
+ * without a decomposition, that nothing is composed with, as of Unicode 6. */
+#include "image.h"
+
+static const struct { uint32_t first; unsigned count; } runs[]={
+    {0x305,1},{0x30d,2},{0x310,1},{0x312,1},{0x33d,3},{0x346,1},{0x34a,3},{0x350,3},{0x357,1},{0x35b,1},{0x363,13},
+    {0x483,5},{0x592,4},{0x597,3},{0x59c,6},{0x5a8,2},{0x5ab,2},{0x5af,1},{0x5c4,1},{0x610,8},{0x657,5},{0x65d,2},
+    {0x6d6,7},{0x6df,4},{0x6e4,1},{0x6e7,2},{0x6eb,2},{0x730,1},{0x732,2},{0x735,2},{0x73a,1},{0x73d,1},{0x73f,3},
+    {0x743,1},{0x745,1},{0x747,1},{0x749,2},{0x7eb,7},{0x7f3,1},{0x816,4},{0x81b,9},{0x825,3},{0x829,5},{0x951,1},
+    {0x953,2},{0xf82,2},{0xf86,2},{0x135d,3},{0x17dd,1},{0x193a,1},{0x1a17,1},{0x1a75,8},{0x1b6b,1},{0x1b6d,7},
+    {0x1cd0,3},{0x1cda,2},{0x1ce0,1},{0x1dc0,2},{0x1dc3,7},{0x1dcb,2},{0x1dd1,22},{0x1dfe,1},{0x20d0,2},{0x20d4,4},
+    {0x20db,2},{0x20e1,1},{0x20e7,1},{0x20e9,1},{0x20f0,1},{0x2cef,3},{0x2de0,32},{0xa66f,1},{0xa67c,2},{0xa6f0,2},
+    {0xa8e0,18},{0xaab0,1},{0xaab2,2},{0xaab7,2},{0xaabe,2},{0xaac1,1},{0xfe20,7},{0x10a0f,1},{0x10a38,1},{0x1d185,5},
+    {0x1d1aa,4},{0x1d242,3},
+};
+uint32_t km_holder_mark(unsigned number) {
+    for(size_t i=0;i<KM_COUNT(runs);++i) { if(number<runs[i].count) return runs[i].first+number; number-=runs[i].count; }
+    return 0;
+}
+int km_holder_number(uint32_t mark) {
+    unsigned before=0;
+    for(size_t i=0;i<KM_COUNT(runs) && mark>=runs[i].first;++i) {
+        if(mark<runs[i].first+runs[i].count) return (int)(before+mark-runs[i].first);
+        before+=runs[i].count;
+    }
+    return -1;
+}

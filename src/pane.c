@@ -20,6 +20,7 @@
 #include "control.h"
 #include "editor.h"
 #include "events.h"
+#include "graphics.h"
 #include "mode.h"
 #include "model.h"
 #include "program.h"
@@ -123,7 +124,8 @@ static void on_passthrough(void *data, const void *bytes, size_t n) {
 }
 static void on_clipboard_query(void *data, const char *targets, bool bel) { km_pane_clipboard_query(data,targets,bel); }
 static bool on_query(void *data, const char *what, unsigned index, bool bel) { return km_pane_answer(data,what,index,bel); }
-static const KmVtHost host={.reply=on_reply,.event=on_event,.rename=on_rename,.clipboard=on_clipboard,
+static void on_graphics(void *data, char kind, const void *bytes, size_t n) { km_pane_graphics(data,kind,bytes,n); }
+static const KmVtHost host={.reply=on_reply,.graphics=on_graphics,.event=on_event,.rename=on_rename,.clipboard=on_clipboard,
                             .passthrough=on_passthrough,.query=on_query,.clipboard_query=on_clipboard_query};
 
 /* Colours and theme. window-active-style gives what it has, window-style the rest, then the program's own colours. */

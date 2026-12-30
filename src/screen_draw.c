@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "screen_draw.h"
 #include "colour.h"
+#include "image_screen.h"
 #include "utf8.h"
 #include <string.h>
 
@@ -42,18 +43,25 @@ void km_draw_backspace(KmScreen *s) {
 
 /* ---- scrolling ---- */
 
-static void scroll(KmScreen *s, int32_t bg) { km_grid_scroll_region(s->grid,s->top,s->bottom,bg,true); }
+static void scroll(KmScreen *s, int32_t bg) {
+    km_images_scroll(s,s->top,s->bottom,1); km_grid_scroll_region(s->grid,s->top,s->bottom,bg,true);
+}
 void km_draw_line_feed(KmScreen *s, bool wrapped, int32_t bg) {
     if(wrapped) km_grid_set_line_flags(s->grid,row(s),km_grid_line_flags(s->grid,row(s))|KM_LINE_WRAPPED);
-    if(s->cy==s->bottom) scroll(s,bg);
+    if(s->cy==s->bottom) {
+        if(s->bottom==s->rows-1) km_images_scroll_sixels(s,1); else km_images_touch_lines(s,s->top,s->bottom-s->top);
+        scroll(s,bg);
+    }
     else if(s->cy<s->rows-1) ++s->cy;
     ++s->revision;
 }
 void km_draw_scroll_up(KmScreen *s, unsigned n, int32_t bg) {
-    for(n=count_of(n,s->bottom-s->top+1);n;--n) scroll(s,bg);
+    n=count_of(n,s->bottom-s->top+1); km_images_scroll_sixels(s,n);
+    for(;n;--n) scroll(s,bg);
     ++s->revision;
 }
 static void scroll_down(KmScreen *s, int32_t bg) {
+    km_images_touch_all(s); km_images_scroll(s,s->top,s->bottom,-1);
     km_grid_move_lines(s->grid,row_of(s,s->top)+1,row_of(s,s->top),s->bottom-s->top,bg);
 }
 void km_draw_scroll_down(KmScreen *s, unsigned n, int32_t bg) {
@@ -82,16 +90,18 @@ static void insert_cells(KmScreen *s, unsigned n, int32_t bg) {
 }
 void km_draw_insert_cells(KmScreen *s, unsigned n, int32_t bg) {
     if(s->cx>=s->cols) return;
+    km_images_touch_lines(s,s->cy,1);
     insert_cells(s,count_of(n,s->cols-s->cx),bg); ++s->revision;
 }
 void km_draw_delete_cells(KmScreen *s, unsigned n, int32_t bg) {
     if(s->cx>=s->cols) return;
-    n=count_of(n,s->cols-s->cx);
+    km_images_touch_lines(s,s->cy,1); n=count_of(n,s->cols-s->cx);
     if(n<s->cols-s->cx) km_grid_move_cells(s->grid,row(s),s->cx,s->cx+n,s->cols-s->cx-n,bg);
     km_grid_clear(s->grid,s->cols-n,row(s),n,1,bg); ++s->revision;
 }
 void km_draw_erase_cells(KmScreen *s, unsigned n, int32_t bg) {
     if(s->cx>=s->cols) return;
+    km_images_touch_lines(s,s->cy,1);
     km_grid_clear(s->grid,s->cx,row(s),count_of(n,s->cols-s->cx),1,bg); ++s->revision;
 }
 /* Clears what a move inside the region did not. If the move did it all, tmux still ends a
@@ -103,14 +113,14 @@ static void clear_after_move(KmScreen *s, unsigned n, unsigned moved, int32_t bg
 }
 void km_draw_insert_lines(KmScreen *s, unsigned n, int32_t bg) {
     bool region=s->cy>=s->top && s->cy<=s->bottom; unsigned below=(region?s->bottom+1:s->rows)-s->cy;
-    n=count_of(n,below); unsigned moved=below-n;
+    n=count_of(n,below); unsigned moved=below-n; km_images_touch_lines(s,s->cy,s->rows-s->cy);
     km_grid_move_lines(s->grid,row(s)+n,row(s),moved,bg);
     if(region) clear_after_move(s,n,moved,bg);
     ++s->revision;
 }
 void km_draw_delete_lines(KmScreen *s, unsigned n, int32_t bg) {
     bool region=s->cy>=s->top && s->cy<=s->bottom; unsigned below=(region?s->bottom+1:s->rows)-s->cy;
-    n=count_of(n,below); unsigned moved=below-n;
+    n=count_of(n,below); unsigned moved=below-n; km_images_touch_lines(s,s->cy,s->rows-s->cy);
     km_grid_move_lines(s->grid,row(s),row(s)+n,moved,bg);
     if(region) clear_after_move(s,n,moved,bg); else clear_rows(s,s->rows-n,n,bg);
     ++s->revision;
@@ -121,7 +131,7 @@ void km_draw_delete_lines(KmScreen *s, unsigned n, int32_t bg) {
 void km_draw_erase_line(KmScreen *s, int32_t bg) {
     unsigned y=row(s);
     if(!km_grid_line_size(s->grid,y) && km_colour_is_default(bg)) return;
-    unsigned marks=km_grid_line_flags(s->grid,y)&KM_LINE_MARKS; KmLineMarks where=km_grid_line_marks(s->grid,y);
+    km_images_touch_lines(s,s->cy,1); unsigned marks=km_grid_line_flags(s->grid,y)&KM_LINE_MARKS; KmLineMarks where=km_grid_line_marks(s->grid,y);
     clear_rows(s,s->cy,1,bg);
     /* Shells mark the prompt first and erase the line after that. */
     if(marks) { km_grid_set_line_flags(s->grid,y,km_grid_line_flags(s->grid,y)|marks); km_grid_set_line_marks(s->grid,y,where); }
@@ -130,18 +140,20 @@ void km_draw_erase_line(KmScreen *s, int32_t bg) {
 void km_draw_erase_line_after(KmScreen *s, int32_t bg) {
     if(!s->cx) { km_draw_erase_line(s,bg); return; }
     if(s->cx>=s->cols || (s->cx>=km_grid_line_size(s->grid,row(s)) && km_colour_is_default(bg))) return;
-    km_grid_clear(s->grid,s->cx,row(s),s->cols-s->cx,1,bg); ++s->revision;
+    km_images_touch_lines(s,s->cy,1); km_grid_clear(s->grid,s->cx,row(s),s->cols-s->cx,1,bg); ++s->revision;
 }
 void km_draw_erase_line_before(KmScreen *s, int32_t bg) {
     if(s->cx>=s->cols-1) { km_draw_erase_line(s,bg); return; }
-    km_grid_clear(s->grid,0,row(s),s->cx+1,1,bg); ++s->revision;
+    km_images_touch_lines(s,s->cy,1); km_grid_clear(s->grid,0,row(s),s->cx+1,1,bg); ++s->revision;
 }
 void km_draw_erase_screen(KmScreen *s, int32_t bg, bool into_history) {
+    km_images_touch_all(s); km_images_clear(s,false);
     if(into_history && km_grid_keeps_history(s->grid)) km_grid_clear_into_history(s->grid,bg);
     else clear_rows(s,0,s->rows,bg);
     ++s->revision;
 }
 void km_draw_erase_screen_after(KmScreen *s, int32_t bg, bool into_history) {
+    km_images_touch_lines(s,s->cy,s->rows-s->cy);
     if(!s->cx && !s->cy && into_history && km_grid_keeps_history(s->grid)) km_grid_clear_into_history(s->grid,bg);
     else {
         if(s->cx<s->cols) km_grid_clear(s->grid,s->cx,row(s),s->cols-s->cx,1,bg);
@@ -150,11 +162,12 @@ void km_draw_erase_screen_after(KmScreen *s, int32_t bg, bool into_history) {
     ++s->revision;
 }
 void km_draw_erase_screen_before(KmScreen *s, int32_t bg) {
+    km_images_touch_lines(s,0,s->cy-1); /* in the first row this wraps around, and tmux drops all */
     clear_rows(s,0,s->cy,bg);
     km_grid_clear(s->grid,0,row(s),s->cx>=s->cols?s->cols:s->cx+1,1,bg); ++s->revision;
 }
 void km_draw_alignment_test(KmScreen *s) {
-    KmCell c=KM_CELL_DEFAULT; c.text[0]='E';
+    KmCell c=KM_CELL_DEFAULT; c.text[0]='E'; km_images_touch_all(s);
     for(unsigned y=0;y<s->rows;++y) for(unsigned x=0;x<s->cols;++x) km_grid_set(s->grid,x,row_of(s,y),&c);
     km_draw_set_cursor(s,0,0); s->top=0; s->bottom=s->rows-1;
 }
@@ -180,6 +193,7 @@ static void break_padding(KmScreen *s, unsigned x) {
     }
 }
 static void put_run(KmScreen *s, const KmCell *style, const char *text, unsigned n, unsigned expected) {
+    km_images_touch(s,s->cx,s->cy,n,1);
     if(s->cx) {
         KmCell c; unsigned x=s->cx;
         for(;;--x) {

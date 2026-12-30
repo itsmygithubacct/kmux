@@ -14,7 +14,7 @@ void km_frame_clear(KmFrame *f) {
     const KmCell blank=KM_CELL_DEFAULT; size_t count=(size_t)f->cols*f->rows; KmFrame old=*f;
     km_frame_clear_links(f);
     *f=(KmFrame){.cols=old.cols,.rows=old.rows,.cells=old.cells,.row=old.row,.changed=old.changed,.wrapped=old.wrapped,.kept=old.kept,.cursor_colour=KM_COLOUR_NONE};
-    f->links=old.links;
+    f->links=old.links; f->images=old.images; f->image_capacity=old.image_capacity;
     for(size_t i=0;i<count;++i) f->cells[i]=blank;
     for(unsigned y=0;y<f->rows;++y) { f->row[y]=f->cells+(size_t)y*f->cols; f->wrapped[y]=f->kept[y]=false; }
     km_frame_change_all(f);
@@ -49,7 +49,13 @@ KmFrame *km_frame_new(unsigned cols, unsigned rows) {
 }
 void km_frame_free(KmFrame *f) {
     if(!f) return;
-    km_frame_clear_links(f); km_free(f->cells); km_free(f->row); km_free(f->changed); km_free(f->wrapped); km_free(f->kept); km_free(f->links); km_free(f);
+    km_frame_clear_links(f); km_free(f->cells); km_free(f->row); km_free(f->changed); km_free(f->wrapped); km_free(f->kept); km_free(f->links); km_free(f->images); km_free(f);
+}
+KmFrameImage *km_frame_add_image(KmFrame *f) {
+    if(f->image_count==f->image_capacity) {
+        f->image_capacity=f->image_capacity?f->image_capacity*2:16; f->images=km_realloc(f->images,f->image_capacity,sizeof(*f->images));
+    }
+    KmFrameImage *i=&f->images[f->image_count++]; *i=(KmFrameImage){0}; return i;
 }
 uint32_t km_frame_link(KmFrame *f, const char *uri, const char *id) {
     /* Neighbouring cells usually share a link. */

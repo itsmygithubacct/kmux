@@ -115,6 +115,7 @@ static void draw_text(const Drawing *d, unsigned y) {
     }
 }
 void copy_draw(Copy *c) {
+    copy_stay_inside(c);
     KmScope scope=km_scope(NULL,NULL,NULL,c->pane); KmFormat *f=km_format_new(&scope); KmScreen *s=c->screen;
     Drawing d={.copy=c,.screen=s,.width=copy_numbers_width(c),.marks=copy_marks(c)}; const KmCell blank=KM_CELL_DEFAULT;
     d.content=d.width?content(c,d.width):s->cols;

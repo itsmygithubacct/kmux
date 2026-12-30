@@ -17,9 +17,9 @@ typedef enum { KM_PIXELS_RGB=24, KM_PIXELS_RGBA=32, KM_PIXELS_PNG=100 } KmPixels
  * terminal that has seen all up to one serial number only needs what is later. */
 typedef enum { KM_STEP_ROOT, KM_STEP_FRAME, KM_STEP_COMPOSE, KM_STEP_REMOVE } KmImageStepKind;
 typedef struct {
-    KmImageStepKind kind;
+    KmImageStepKind kind; bool fresh; /* fresh: it makes a new frame, the last one */
     uint64_t created,serial;        /* serial grows when data is replaced; who has seen created must change it */
-    KmBlob *data; KmPixels format; bool compressed;
+    KmBlob *data; KmPixels format; bool compressed; size_t size; /* of a PNG when it is not compressed */
     unsigned x,y,width,height;      /* of the data in the frame, in pixels; for COMPOSE of both rectangles */
     unsigned frame,base;            /* counted from 1. base: 0 is the background colour; for COMPOSE the source */
     unsigned from_x,from_y;         /* COMPOSE: in the source */
@@ -33,6 +33,7 @@ typedef struct KmImage {
     bool gone;                      /* its screen has dropped it: it is never placed again, and the data is freed */
     uint32_t id,number;             /* what the program calls it, 0 for nothing */
     unsigned width,height;          /* pixels */
+    unsigned placed;                /* how often it is on its screen */
     KmImageStep *steps; size_t step_count,bytes;
     int32_t *gaps; unsigned frames; /* gaps of all frames, the first one too */
     unsigned current,state,loops;   /* of the animation: c, s and v of a=a; 0 for not given */
@@ -63,5 +64,11 @@ typedef struct {
     unsigned x,y,cols,rows;         /* of the client */
     unsigned from_x,from_y;         /* the first cell of the placement that is seen */
     bool holders;                   /* shown by placeholder characters (KM_CELL_IMAGE), so without a position */
+    unsigned pane;                  /* which one it is from, as they are stacked now */
 } KmFrameImage;
+
+/* The placeholder character, and the marks after it that stand for the numbers of row and column. */
+enum { KM_HOLDER=0x10EEEE, KM_HOLDER_MARKS=297 };
+uint32_t km_holder_mark(unsigned number);
+int km_holder_number(uint32_t mark);            /* -1 if it is none */
 #endif

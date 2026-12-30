@@ -79,7 +79,7 @@ static void test_start_stop(void) {
     KmTty *t=open_with("xterm",xterm_caps,"cstyle,ccolour,osc7,progressbar,extkeys",NULL,NULL,NULL); KmFrame *f=km_frame_new(20,4);
     draw(t,f); CHECK_TEXT(sent(),""); km_tty_bell(t); CHECK_TEXT(sent(),"");
     km_tty_start(t);
-    CHECK_TEXT(sent(),"^[?1049h^[H^[2J^[?1h^=^[?12l^[?25h^[?1000l^[?1002l^[?1003l^[?1006l^[?1005l^[?2004h^[?2031h^[?996n^[c^[>c^[>q^[?2026$p^]10;?^\\^]11;?^\\");
+    CHECK_TEXT(sent(),"^[?1049h^[H^[2J^[?1h^=^[?12l^[?25h^[?1000l^[?1002l^[?1003l^[?1006l^[?1005l^[?2004h^[?2031h^[?996n^_Gi=1048575,s=1,v=1,a=q,t=d,f=24;AAAA^\\^[c^[>c^[>q^[?2026$p^]10;?^\\^]11;?^\\");
     f->cursor_visible=true; f->mode=KM_MODE_MOUSE_BUTTON|KM_MODE_FOCUSON|KM_MODE_KEYS_EXTENDED; f->title="a\033]b\302\234é"; f->path="file:///x"; f->progress=KM_PROGRESS_NORMAL; f->progress_value=40;
     f->cursor_style=KM_CURSOR_BAR; f->cursor_blinking=true; f->cursor_colour=KM_RGB(1,2,255);
     draw(t,f); const char *s=sent(),*first="^[?1006l^[?1000l^[?1002l^[?1003l^[?1006h^[?1000h^[?1002h^[?1004h^[>4;2m^]0;a]bé\\007^]7;file:///x\\007^]9;4;1;40^\\";
