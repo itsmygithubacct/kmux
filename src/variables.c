@@ -608,16 +608,20 @@ static char *neighbour(const char *name) {
     const KmOption *option=*name=='@'?km_options_get_only(place->window->options,name):NULL;
     return option?km_option_text(option,NULL,true):NULL;
 }
-/* A mode adds its variables to a format, so ask one that has nothing else. */
+/* A mode adds its variables to a format, so ask one that has nothing else. The name must be exactly one of them: it
+   can also be a whole expression, as a condition is looked up as a name first. */
+typedef struct { const char *name; char *value; } Search;
+static void match(void *data, const char *name, const char *value) {
+    Search *search=data;
+    if(!search->value && !strcmp(search->name,name)) search->value=km_strdup(value);
+}
 static char *mode_variable(KmPane *pane, const char *name) {
     static bool busy;
     if(busy || !pane || !pane->mode || !pane->mode->formats) return NULL;
-    KmFormat *format=km_format_new(NULL); char *text=km_printf("#{%s}",name);
-    busy=true; pane->mode->formats(pane,format);
-    char *value=km_format_expand(format,text); busy=false;
-    km_format_free(format); km_free(text);
-    if(!*value) { km_free(value); value=NULL; }
-    return value;
+    KmFormat *format=km_format_new(NULL); Search search={.name=name};
+    busy=true; pane->mode->formats(pane,format); km_format_each(format,match,&search); busy=false;
+    km_format_free(format);
+    return search.value;
 }
 static char *variable(const KmScope *scope, const char *name, bool *is_time) {
     size_t low=0,high=KM_COUNT(variables); View v=view_of(scope);
