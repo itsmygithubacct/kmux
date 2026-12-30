@@ -38,6 +38,9 @@ size_t km_grid_bytes(const KmGrid *);            /* memory in use, for #{history
  * bottom, dropped at the top, and how often everything was arranged anew. */
 typedef struct { unsigned added,collected,generation; } KmGridCounters;
 KmGridCounters km_grid_counters(const KmGrid *);
+/* Brings a copy up to date with only what is new. since is from the time of the copy. False if they do not fit
+ * together any more, because one was resized or cleared: copy again. */
+bool km_grid_follow(KmGrid *copy, const KmGrid *from, KmGridCounters since);
 
 void km_grid_get(const KmGrid *, unsigned x, unsigned row, KmCell *);
 void km_grid_set(KmGrid *, unsigned x, unsigned row, const KmCell *);
@@ -91,6 +94,9 @@ enum { KM_TEXT_ESCAPES=1,   /* SGR and OSC 8 (-e) */
        KM_TEXT_EMPTY_CELLS=16 }; /* include cells never written (without -T and -J) */
 char *km_grid_text(const KmGrid *, const KmLinks *, unsigned x, unsigned row, unsigned cols,
                    unsigned flags, KmCell *last);
+/* For searching: adds the text of the cells from x up to end. Cells never written are spaces, a tab is one tab
+ * character. True if every cell gave one printable ASCII character, so that columns and bytes are the same. */
+bool km_grid_add_text(const KmGrid *, unsigned x, unsigned row, unsigned end, KmBuf *);
 /* Every line and cell in the format of capture-pane -R. */
 char *km_grid_dump(const KmGrid *, const KmLinks *);
 #endif
