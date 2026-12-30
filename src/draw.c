@@ -144,6 +144,17 @@ static int32_t own_colour(const KmClient *c, bool foreground) {
     return foreground==(c->theme==KM_THEME_DARK)?7:0;
 }
 
+/* Shape and colour that the options give to a cursor for which the program has not chosen them. */
+static void default_cursor(const Picture *d, KmFrame *f) {
+    const KmClient *c=d->client; const KmPane *p=c->session->current->window->active; KmOptions *options=km_server.window_options; const KmScreen *s=d->scene.focus?d->scene.focus->screen:NULL;
+    if(!f->cursor_visible || (d->scene.focus && !c->overlay)) return; /* prompts have options of their own */
+    if(!s) { s=km_pane_shown(p); if(!p->mode) options=p->options; else if(!p->mode->history) return; }
+    if(s->cursor_colour==KM_COLOUR_NONE) { KmStyle style; km_options_style(options,"cursor-colour",NULL,&style); f->cursor_colour=style.cell.fg; }
+    if(s->cursor_style!=KM_CURSOR_DEFAULT) return;
+    static const KmCursorStyle shapes[]={KM_CURSOR_DEFAULT,KM_CURSOR_BLOCK,KM_CURSOR_BLOCK,KM_CURSOR_UNDERLINE,KM_CURSOR_UNDERLINE,KM_CURSOR_BAR,KM_CURSOR_BAR};
+    int64_t shape=km_options_number(options,"cursor-style"); if(shape<0 || (size_t)shape>=KM_COUNT(shapes)) shape=0;
+    f->cursor_style=shapes[shape]; if(!(s->mode&KM_MODE_CURSOR_BLINKING_SET)) f->cursor_blinking=shape%2==1;
+}
 void km_client_draw(KmClient *c) {
     KmWindow *w=c->session->current->window; KmOptions *options=c->session->options; if(!w->active || !w->layout) return;
     if(!c->frame) c->frame=km_frame_new(c->cols,c->rows);
@@ -164,7 +175,7 @@ void km_client_draw(KmClient *c) {
     km_client_theme_colours(c,d.theme); s->theme=d.theme; s->default_fg=own_colour(c,true); s->default_bg=own_colour(c,false);
     /* With a prompt the panes still say if all movement is wanted. */
     if(s->focus && !w->menu && !c->overlay) for(size_t i=0;i<s->pane_count;++i) if(d.shown[i].screen->mode&KM_MODE_MOUSE_ALL) s->mouse_moves=true;
-    km_compose(&c->composer,s,f);
+    km_compose(&c->composer,s,f); default_cursor(&d,f);
     if(c->message) f->cursor_visible=false;
     /* Under a message or prompt that freezes the panes only the status lines change, until all is drawn again. */
     bool frozen=km_client_frozen(c) && !c->redraw; int row=km_status_row(c);
