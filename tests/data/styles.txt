@@ -1,0 +1,165 @@
+#! commands
+# Which styles are right; the others are errors.
+set -g status-style "default"	\z
+set -g status-style "DEFAULT"	\z
+set -g status-style "none"	\z
+set -g status-style "ignore"	\z
+set -g status-style "noignore"	\z
+set -g status-style "push-default"	\z
+set -g status-style "pop-default"	\z
+set -g status-style "set-default"	\z
+set -g status-style "nolist"	\z
+set -g status-style "list="	invalid style: list=\n
+set -g status-style "list=on"	\z
+set -g status-style "list=off"	invalid style: list=off\n
+set -g status-style "list=FOCUS"	\z
+set -g status-style "list=left-marker"	\z
+set -g status-style "list=right-marker"	\z
+set -g status-style "list=x"	invalid style: list=x\n
+set -g status-style "norange"	\z
+set -g status-style "range"	invalid style: range\n
+set -g status-style "range="	invalid style: range=\n
+set -g status-style "range=left"	\z
+set -g status-style "range=left|x"	invalid style: range=left|x\n
+set -g status-style "range=left|"	invalid style: range=left|\n
+set -g status-style "range=RIGHT"	\z
+set -g status-style "range=pane"	invalid style: range=pane\n
+set -g status-style "range=pane|"	invalid style: range=pane|\n
+set -g status-style "range=pane|1"	invalid style: range=pane|1\n
+set -g status-style "range=pane|%"	invalid style: range=pane|%\n
+set -g status-style "range=pane|%1"	\z
+set -g status-style "range=pane|%x"	invalid style: range=pane|%x\n
+set -g status-style "range=window|1"	\z
+set -g status-style "range=window|@1"	invalid style: range=window|@1\n
+set -g status-style "range=window|4294967295"	\z
+set -g status-style "range=window|4294967296"	invalid style: range=window|4294967296\n
+set -g status-style "range=session|1"	invalid style: range=session|1\n
+set -g status-style "range=session|\\$1"	\z
+set -g status-style "range=session|\\$"	invalid style: range=session|$\n
+set -g status-style "range=user"	invalid style: range=user\n
+set -g status-style "range=user|"	invalid style: range=user|\n
+set -g status-style "range=user|abc"	\z
+set -g status-style "range=user|abcdefghijklmnopqrstuvwxyz"	\z
+set -g status-style "range=control"	invalid style: range=control\n
+set -g status-style "range=control|0"	\z
+set -g status-style "range=control|9"	\z
+set -g status-style "range=control|10"	invalid style: range=control|10\n
+set -g status-style "range=foo"	\z
+set -g status-style "range=foo|x"	\z
+set -g status-style "range=foo|"	invalid style: range=foo|\n
+set -g status-style "noalign"	\z
+set -g status-style "align="	invalid style: align=\n
+set -g status-style "align=left"	\z
+set -g status-style "align=centre"	\z
+set -g status-style "align=center"	invalid style: align=center\n
+set -g status-style "align=right"	\z
+set -g status-style "align=absolute-centre"	\z
+set -g status-style "align=x"	invalid style: align=x\n
+set -g status-style "fill="	invalid style: fill=\n
+set -g status-style "fill=red"	\z
+set -g status-style "fill=x"	invalid style: fill=x\n
+set -g status-style "fill=default"	\z
+set -g status-style "dim="	invalid style: dim=\n
+set -g status-style "dim=0"	\z
+set -g status-style "dim=100"	\z
+set -g status-style "dim=101"	invalid style: dim=101\n
+set -g status-style "dim=50%"	\z
+set -g status-style "dim=50%%"	invalid style: dim=50%%\n
+set -g status-style "dim=%"	invalid style: dim=%\n
+set -g status-style "dim=-1"	invalid style: dim=-1\n
+set -g status-style "dim=x"	invalid style: dim=x\n
+set -g status-style "fg="	invalid style: fg=\n
+set -g status-style "fg=red"	\z
+set -g status-style "FG=red"	\z
+set -g status-style "Bg=BLUE"	\z
+set -g status-style "xg=red"	invalid style: xg=red\n
+set -g status-style "g=red"	invalid style: g=red\n
+set -g status-style "fg=x"	invalid style: fg=x\n
+set -g status-style "bg=colour1"	\z
+set -g status-style "bg=colour256"	invalid style: bg=colour256\n
+set -g status-style "bg=color12"	\z
+set -g status-style "us=red"	\z
+set -g status-style "us="	invalid style: us=\n
+set -g status-style "us=x"	invalid style: us=x\n
+set -g status-style "bold"	\z
+set -g status-style "bright"	\z
+set -g status-style "dim"	\z
+set -g status-style "blink"	\z
+set -g status-style "bold|dim"	\z
+set -g status-style "bold,dim"	\z
+set -g status-style "none|bold"	invalid style: none|bold\n
+set -g status-style "nobold"	\z
+set -g status-style "nobright"	\z
+set -g status-style "nofoo"	invalid style: nofoo\n
+set -g status-style "no"	invalid style: no\n
+set -g status-style "noattr"	\z
+set -g status-style "nolink"	\z
+set -g status-style "NOLINK"	invalid style: NOLINK\n
+set -g status-style "nobold|dim"	\z
+set -g status-style "underscore"	\z
+set -g status-style "double-underscore"	\z
+set -g status-style "curly-underscore"	\z
+set -g status-style "dotted-underscore"	\z
+set -g status-style "dashed-underscore"	\z
+set -g status-style "italics"	\z
+set -g status-style "strikethrough"	\z
+set -g status-style "overline"	\z
+set -g status-style "reverse"	\z
+set -g status-style "hidden"	\z
+set -g status-style "acs"	\z
+set -g status-style "width="	invalid style: width=\n
+set -g status-style "width=1"	\z
+set -g status-style "width=100%"	\z
+set -g status-style "width=101%"	invalid style: width=101%\n
+set -g status-style "width=%"	invalid style: width=%\n
+set -g status-style "width=1x"	invalid style: width=1x\n
+set -g status-style "width=-1"	invalid style: width=-1\n
+set -g status-style "width=4294967295"	\z
+set -g status-style "width=4294967296"	invalid style: width=4294967296\n
+set -g status-style "pad=0"	\z
+set -g status-style "pad="	invalid style: pad=\n
+set -g status-style "pad=x"	invalid style: pad=x\n
+set -g status-style "pad=5"	\z
+set -g status-style "link="	\z
+set -g status-style "link=http://x"	\z
+set -g status-style "LINK=x"	\z
+set -g status-style "link"	invalid style: link\n
+set -g status-style "fg=red,,bg=blue"	\z
+set -g status-style ",,"	\z
+set -g status-style "fg=default"	\z
+set -g status-style "bg=terminal"	\z
+set -g status-style "fg=#123456"	\z
+set -g status-style "fg=#12345"	invalid style: fg=#12345\n
+set -g status-style "fg=themegreen"	\z
+set -g status-style "foo"	invalid style: foo\n
+set -g status-style "foo=bar"	invalid style: foo=bar\n
+set -g status-style "fg=red;bg=blue"	invalid style: fg=red;bg=blue\n
+set -g status-style "noreverse,reverse"	\z
+set -g status-style "noitalics|bold"	\z
+set -g status-style "nounderscore"	\z
+set -g status-style "noNone"	\z
+set -g status-style "nonone"	\z
+set -g status-style "noacs"	\z
+set -g status-style "nodefault"	\z
+set -g status-style "fg=0"	\z
+set -g status-style "fg=8"	invalid style: fg=8\n
+set -g status-style "fg=9"	invalid style: fg=9\n
+set -g status-style "fg=90"	\z
+set -g status-style "fg=97"	\z
+set -g status-style "fg=255"	invalid style: fg=255\n
+set -g status-style "fg=256"	invalid style: fg=256\n
+set -g status-style "bg=-1"	invalid style: bg=-1\n
+set -g status-style "fg=brightblack"	\z
+set -g status-style "fg=rgb:11/22/33"	invalid style: fg=rgb:11/22/33\n
+set -g status-style "fg=Gray50"	\z
+set -g status-style "fg=grey"	\z
+set -g status-style "blue"	invalid style: blue\n
+set -g status-style "fg=red bg=blue"	\z
+set -g status-style "fg=red\nbg=blue"	\z
+set -g status-style " fg=red "	\z
+set -g status-style "fg=red,bold,xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"	invalid style: fg=red,bold,xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+set -g status-style "link=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"	\z
+set -g status-style "link=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"	\z
+set -g status-style "link=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"	invalid style: link=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n
+set -g status-style ""	\z
+set -g status-style "fg=light\\\\ blue"	invalid style: fg=light\\ blue\n

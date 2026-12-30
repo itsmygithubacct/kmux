@@ -3,7 +3,7 @@
 """Fill in the expected results in tests/data/*.txt from the real tmux 3.8a.
 
 A data file has one case on each line: the input, a tab, and what tmux printed. Both use \\n, \\t,
-\\\\ and \\xNN. To add cases, append lines with only the input, run this and review the difference.
+\\\\ and \\xNN, and \\z is nothing. To add cases, append lines with only the input, run this and review the difference.
 Lines that start with # are comments, "#!" says which guest function below handles the file.
 
 tmux starts only in a virtual machine. The runner is a command that takes --script FILE and
@@ -36,14 +36,11 @@ prepare_format() {
 do_format() { clean timeout 10 ./tmux -Lf lsw -t main -F "$(cat "$2"; echo x)" 2>&1 | sed -z 's/x\n$//'; }
 prepare_time() { prepare_format; }
 do_time() { clean timeout 10 ./tmux -Lf display -t main -p "$(cat "$2"; echo x)" 2>&1 | sed -z 's/x\n$//'; }
-# Tmux commands, one on each line, in a server of their own; all output.
+# Commands on lines, in a server of their own; all they print, then all errors.
 do_commands() {
-    clean timeout 10 ./tmux -Lc$1 -f/dev/null new -d -s main -n win -x 80 -y 24 'sleep 1000'
-    while IFS= read -r line || [ -n "$line" ]; do
-        eval "set -- \"\$1\" \"\$2\" $line"
-        (shift 2; clean timeout 10 ./tmux -Lc$n "$@" 2>&1) || :
-    done <"$2"
-    clean ./tmux -Lc$n kill-server || :
+    mkdir -p "c$1"; cp "$2" "c$1/c"
+    (cd "c$1"; clean timeout 10 ../tmux -Lc$1 -f/dev/null new -d -s main -n win 'sleep 1000'
+     clean timeout 10 ../tmux -Lc$1 source c 2>e; cat e; clean ../tmux -Lc$1 kill-server) || :
 }
 mode=$(cat $in/mode)
 type prepare_$mode >/dev/null 2>&1 && prepare_$mode
@@ -62,6 +59,8 @@ def unescape(text):
     return re.sub(r'\\(x[0-9a-fA-F]{2}|.)', one, raw).encode('latin-1')
 
 def escape(data):
+    if not data:
+        return '\\z' # so that no line ends with a tab
     try:
         text = data.decode()
     except UnicodeDecodeError:

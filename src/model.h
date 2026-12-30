@@ -28,12 +28,15 @@ struct KmPane {
     KmScreen *screen;            /* what the program draws */
     KmScreen *mode_screen;       /* copy mode and the like, shown instead when not NULL */
     const struct KmMode *mode; void *mode_data; /* top mode, see mode.h */
+    struct KmModeSaved *mode_below;
     KmVt *vt; KmPalette palette;
     KmStream *io;                /* the PTY; NULL before the start and after the end */
     pid_t pid; char tty[64];
     KmStrings command;           /* the words it was started with; empty for the default shell */
     char *shell,*start_path;
-    bool dead,empty,input_off,marked,style_changed; int exit_status; /* as from waitpid() */
+    bool dead;                   /* ended, and kept by remain-on-exit */
+    bool closed,reaped;          /* the PTY hung up; waitpid() gave exit_status. Both: it has ended */
+    bool empty,input_off,focused,style_changed; int exit_status;
     int64_t dead_time,activity_time;
     uint64_t output_bytes;       /* all output so far; control clients count from it */
     KmStream *pipe; pid_t pipe_pid; bool pipe_in; /* pipe-pane */
@@ -59,7 +62,9 @@ struct KmWindow {
     KmLayout *unzoomed;          /* the real layout while one pane fills the window */
     unsigned cols,rows,manual_cols,manual_rows; unsigned cell_width,cell_height; /* pixels, 0 if unknown */
     KmList places;               /* KmWinlink */
-    int64_t created,activity_time; uint64_t activity_point; /* as in KmSession */ bool activity,bell,silence; KmTimer silence_timer,name_timer;
+    int64_t created,activity_time; uint64_t activity_point; /* as in KmSession */
+    unsigned alerting; /* KM_ALERT_* not seen yet */
+    KmTimer silence_timer,name_timer;
     bool fixed_name;             /* set by the user, so automatic-rename leaves it alone */
     KmPane *modal;               /* new-pane -O: no other pane can be active */
     KmClient *latest;            /* who used it last, for window-size latest; cleared when that client goes */
@@ -90,13 +95,16 @@ struct KmClient {
     uint32_t id; unsigned references; char *name; unsigned flags; KmPeer *peer; pid_t pid; uid_t user;
     char *term,*ttyname,*cwd,*features; KmStrings capabilities; KmEnviron *environ; KmStrings arguments;
     int in_fd,out_fd;            /* the client's own stdin and stdout, until the terminal takes them */
+    int old_status_flags; KmBuf part; bool identified; /* of the start; part: a text that comes in pieces */
     KmSession *session,*last_session;
     int64_t created,activity_time; uint64_t activity_point; /* as in KmSession */
     unsigned cols,rows,cell_width,cell_height; /* of its terminal */
     KmTty *tty; KmStream *io; KmBuf out; KmFrame *frame; struct termios *termios;
-    bool redraw,redraw_status,changed_size; uint64_t written,discarded;
-    KmScreen *status[5]; KmStyleRanges status_ranges[5]; unsigned status_lines; KmTimer status_timer;
-    char *key_table; bool repeating; KmTimer repeat_timer; KmKey last_key;
+    bool redraw,redraw_status,changed_size,pasting; uint64_t written,discarded;
+    int32_t fg,bg;               /* the terminal's own colours, KM_COLOUR_NONE if unknown */
+    KmScreen *status[5]; char *status_text[5]; KmStyleRanges status_ranges[5]; KmCell status_base; KmTimer status_timer;
+    char *key_table; bool repeating; KmTimer repeat_timer; KmKey last_key; /* key_table NULL: the default one */
+    uint64_t table_time;         /* when it was chosen, for prefix-timeout */
     char *message; bool message_ignore_keys,message_ignore_styles; KmTimer message_timer;
     struct KmPrompt *prompt;     /* prompt.h */
     struct KmOverlay *overlay;   /* menu or popup, overlay.h */
@@ -107,7 +115,9 @@ struct KmClient {
     unsigned pause_after;        /* seconds, with KM_CLIENT_PAUSE_AFTER */
     enum { KM_THEME_UNKNOWN, KM_THEME_DARK, KM_THEME_LIGHT } theme;
     unsigned source_depth;       /* nested source-file commands */
-    int exit_status; char *exit_message; bool attached_sent;
+    int exit_status; char *exit_message; bool attached; /* has shown a session */
+    bool started,exit_sent;      /* the terminal is ours now; the last message is sent */
+    uint64_t user_keys;
     KmList files;                /* reads and writes the client does for the server, file.h */
     struct KmQueue *queue;
 };
@@ -123,7 +133,7 @@ typedef struct {
     KmPane *marked; KmWinlink *marked_place;
     uint32_t next_session;       /* number of the next new session */
     KmStrings config_files; bool config_required,config_done; KmStrings config_errors; int log_level;
-    KmStrings messages;          /* for show-messages, "time: text" */
+    KmStrings messages;          /* for show-messages, "SECONDS text", oldest first */
 } KmServer;
 extern KmServer km_server;
 static inline uint64_t km_activity_next(void) { extern uint64_t km_activity_last; return ++km_activity_last; }
@@ -142,6 +152,7 @@ void km_session_rename(KmSession *, const char *clean);
 KmWinlink *km_session_place(const KmSession *, int index);
 KmWinlink *km_session_link(KmSession *, KmWindow *, int index /* -1 for the next free one */, char **error);
 bool km_session_unlink(KmSession *, KmWinlink *);  /* true if the session was destroyed */
+void km_session_end(KmSession *);                  /* moves or detaches its clients, then destroys it */
 bool km_session_select(KmSession *, KmWinlink *);  /* false if it was current already */
 KmWinlink *km_session_next(KmSession *, KmWinlink *from, int step, bool with_alert);
 KmWinlink *km_session_last(const KmSession *);
@@ -165,10 +176,18 @@ KmPane *km_window_pane_at(const KmWindow *, int x, int y);
 int km_window_pane_index(const KmWindow *, const KmPane *);
 KmPane *km_window_neighbour(const KmWindow *, const KmPane *, int dx, int dy);
 void km_window_remove_pane(KmWindow *, KmPane *);  /* the window goes when the last pane does */
+void km_window_close(KmWindow *);                  /* unlinks it everywhere */
+KmPane *km_window_zoomed_pane(const KmWindow *);   /* NULL if not zoomed */
 void km_window_zoom(KmWindow *, KmPane *);
 bool km_window_unzoom(KmWindow *);
-bool km_window_has_alerts(const KmWindow *);
-void km_window_alert(KmWindow *, unsigned alert);
+void km_window_alert(KmWindow *, unsigned alert);  /* follows monitor-*, *-action and visual-* */
+void km_window_clear_alerts(KmWindow *);
+void km_window_watch_silence(KmWindow *);          /* starts monitor-silence again */
+char *km_window_name_from(const char *command);    /* "vim" for "exec /usr/bin/vim -R x" */
+void km_window_check_name(KmWindow *);             /* automatic-rename, soon */
+KmBorderStatus km_window_border_status(const KmWindow *);
+/* The size for a new window, from window-size and default-size. */
+void km_window_default_size(KmClient *, KmSession *, unsigned *cols, unsigned *rows, unsigned *cell_width, unsigned *cell_height);
 /* Sizes every window that follows its clients. Call after a client or an option changed. */
 void km_windows_fit(void);
 KmWinlink *km_window_place_in(const KmWindow *, const KmSession *);
@@ -178,7 +197,9 @@ typedef struct {
     KmSession *session; KmWinlink *place; KmPane *beside; /* what it is created for */
     const char *const *command; unsigned command_count;   /* 0 uses default-command */
     const char *cwd,*name; const KmEnviron *environ;      /* may be NULL */
-    KmSplit split; int size; unsigned split_flags; bool empty,detached,zoom; int index;
+    KmSplit split; int size; unsigned split_flags; bool empty,detached,zoom,kill; int index;
+    bool floating,over_zoom,modal; int x,y; /* new-pane */
+    unsigned cols,rows;          /* of a floating pane; for a window 0 means window-size decides */
     KmClient *client;
 } KmSpawn;
 KmWinlink *km_spawn_window(const KmSpawn *, char **error);
@@ -191,7 +212,15 @@ void km_pane_place(KmPane *, int x, int y, unsigned cols, unsigned rows, bool fl
 /* To the mode or the program. False if the key cannot be sent to a program. */
 bool km_pane_key(KmPane *, KmClient *, KmKey, const KmMouse *);
 void km_pane_write(KmPane *, const void *, size_t); /* as if typed; follows synchronize-panes */
+void km_pane_focus(KmPane *);                      /* tells the program if it gained or lost focus; NULL is fine */
 void km_pane_exited(KmPane *, int status);
+void km_pane_close(KmPane *);                      /* the program is gone: remove the pane or keep it dead */
+void km_pane_options(KmPane *);                    /* apply options that the parser and palette use */
+KmEnviron *km_environ_for_programs(const KmSession *); /* global and session values, TERM, TMUX; caller frees */
+/* OSC 52 from a program: into a buffer and to the clients' terminals, if set-clipboard allows. */
+void km_pane_clipboard(KmPane *, const char *targets, const void *, size_t);
+/* A question from the program that a client's terminal decides, such as the background colour. */
+bool km_pane_answer(KmPane *, const char *what, unsigned index, bool bel);
 char *km_pane_current_command(const KmPane *);     /* from the terminal's foreground process */
 char *km_pane_current_path(const KmPane *);
 
@@ -208,10 +237,35 @@ void km_client_suspend(KmClient *);
 void km_client_output(KmClient *, int stream, const void *, size_t); /* its stdout or stderr */
 void km_client_message(KmClient *, int delay_ms /* -1 uses display-time */, const char *text);
 void km_client_clear_message(KmClient *);
+void km_client_view(KmClient *, const char *line); /* output of a command, in a pager over the pane */
 void km_client_redraw(KmClient *);
 void km_client_redraw_status(KmClient *);
-void km_client_key(KmClient *, KmKey, const KmMouse *);
+void km_client_key(KmClient *, KmKey, const KmMouse *); /* typed, or from send-keys -K */
+void km_client_paste(KmClient *, const void *, size_t);
+void km_client_set_table(KmClient *, const char *name); /* NULL for the default, see key-table */
+void km_client_clipboard(KmClient *, char target, const void *, size_t); /* the terminal's answer */
+void km_client_terminal_options(KmClient *);       /* terminal-features, terminal-overrides, user-keys */
+void km_clients_before_sleep(void);                /* draws, and lets those go that leave */
+void km_client_flush(KmClient *);                  /* passes on what the terminal writer produced */
+void km_client_resume(KmClient *);                 /* after a suspend or a lock */
+void km_client_lock(KmClient *);
+void km_client_exec(KmClient *, const char *command); /* replaces the client process */
+const char *km_client_folder(const KmClient *, const KmSession *); /* where a new program starts */
+unsigned km_client_status_lines(const KmClient *); /* 0 to 5 */
+unsigned km_client_view_rows(const KmClient *);    /* rows left for the window */
 KmClient *km_client_find(const char *name);        /* name, tty or tty without /dev/ */
+
+/* mouse.c. Turns a raw event into a key such as MouseDown1Pane, and says what it was on. False if it
+ * means nothing. */
+bool km_client_mouse(KmClient *, KmKey *, KmMouse *);
+
+/* status.c */
+void km_status_start(KmClient *);                  /* now and each status-interval */
+void km_status_update(KmClient *);                 /* expands and draws the lines again */
+KmScreen *km_status_message(KmClient *, unsigned *row); /* one line, NULL if there is no message; caller frees */
+int km_status_row(const KmClient *);               /* first row on the terminal, -1 if there is none */
+/* draw.c */
+void km_client_draw(KmClient *);
 
 /* Redraw everyone who shows it. The drawing itself happens before the loop sleeps. */
 void km_session_redraw(KmSession *);
@@ -219,10 +273,17 @@ void km_window_redraw(KmWindow *);
 void km_window_redraw_status(KmWindow *);
 void km_pane_redraw(KmPane *);
 
+/* control.c, see also control.h */
+void km_control_output(KmClient *, KmPane *, const void *, size_t);
+
 /* server.c */
 _Noreturn void km_server_run(int listener, char *socket_path, bool foreground);
 void km_server_check_exit(void);  /* stops when exit-empty or exit-unattached say so */
 void km_server_kill(void);
+bool km_server_user_allowed(uid_t);
+void km_server_allow_user(uid_t, bool);            /* server-access */
+void km_commands_init(void);                       /* hosts for formats and buffers; before the configuration */
+void km_server_check_unattached(void); /* destroy-unattached */
 void km_server_reaped(pid_t, void (*)(void *, int status), void *data); /* call when it exits */
 void km_server_reaped_cancel(void *data);
 void km_server_add_message(const char *, ...) KM_PRINTF(1,2);
