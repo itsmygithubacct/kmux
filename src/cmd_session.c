@@ -281,8 +281,8 @@ KmResult km_cmd_switch_client(KmCommand *command, KmItem *item) {
         if(!item->client) return KM_DONE;
         KmWindow *window=target.winlink?target.winlink->window:NULL;
         if(window && target.pane && target.pane!=window->active) {
-            if((window->modal && target.pane!=window->modal) || target.pane->visible) km_window_select_pane(window,target.pane);
-            else { KmZoom zoom=km_zoom_push(window,false,km_args_has(args,'Z')); km_window_select_pane(window,target.pane); km_zoom_pop(&zoom); }
+            if((window->modal && target.pane!=window->modal) || target.pane->visible) km_window_focus_pane(window,target.pane);
+            else { KmZoom zoom=km_zoom_push(window,false,km_args_has(args,'Z')); km_window_focus_pane(window,target.pane); km_zoom_pop(&zoom); }
         }
         if(target.winlink) {
             km_session_select(session,target.winlink);

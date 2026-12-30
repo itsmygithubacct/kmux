@@ -89,7 +89,7 @@ static void drag_floating(KmClient *client, const KmMouse *mouse) {
 static KmResult follow_mouse(KmItem *item) {
     KmClient *client=item->client; KmScope at;
     if(!km_target_from_mouse(&item->mouse,true,&at) || !client || client->session!=at.session) return KM_DONE;
-    if(at.pane->floating) { km_window_select_pane(at.pane->window,at.pane); client->drag_pane=at.pane->id; client->drag=drag_floating; }
+    if(at.pane->floating) { km_window_focus_pane(at.pane->window,at.pane); client->drag_pane=at.pane->id; client->drag=drag_floating; }
     else client->drag=drag_border;
     client->drag(client,&item->mouse);
     return KM_DONE;

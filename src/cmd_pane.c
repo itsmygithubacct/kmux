@@ -190,7 +190,7 @@ static void set_input(KmPane *pane, bool off) {
 static bool choose(KmItem *item, KmPane *pane) {
     KmWindow *window=pane->window; bool visible=(window->modal && pane!=window->modal) || pane->visible,keep=km_args_has(item->command->args,'Z');
     KmZoom zoom={0}; if(!visible) zoom=km_zoom_push(window,false,keep);
-    bool changed=km_window_select_pane(window,pane);
+    bool changed=km_window_focus_pane(window,pane);
     if(!visible) km_zoom_pop(&zoom);
     if(changed) { KmScope now=km_scope(NULL,item->target.session,item->target.winlink,pane); km_item_set_current(item,&now); }
     km_window_redraw(window); km_window_redraw_status(window);
@@ -217,7 +217,7 @@ static KmResult mark(KmItem *item) {
     km_notify_with("marked-pane-changed",NULL,about->window,about,NULL,f);
     if(before) { before->style_changed=true; km_window_redraw(before->window); km_window_redraw_status(before->window); }
     if(now) { now->style_changed=true; km_window_redraw(now->window); km_window_redraw_status(now->window); }
-    if(pane->floating) km_window_select_pane(pane->window,pane);
+    if(pane->floating) km_window_focus_pane(pane->window,pane);
     return KM_DONE;
 }
 KmResult km_cmd_select_pane(KmCommand *command, KmItem *item) {

@@ -64,17 +64,18 @@ static int place(const void *x, const void *y, KmSortOrder order) {
     return either(result,strcmp(aw->name,bw->name));
 }
 int km_pane_level(const KmPane *pane) {
-    const KmWindow *window=pane->window; int level=0;
+    const KmWindow *window=pane->window; int level=0; bool floats=false;
     size_t count=window->panes.count; uint32_t *ids=km_alloc((count+1)*sizeof(*ids));
     count=km_layout_stack(window->layout,ids,count);
-    /* Floating panes come first, from the top. All tiled ones are at the same level below. */
-    for(size_t i=0;i<count && ids[i]!=pane->id;++i) {
-        KmPlace place;
-        if(!km_layout_place(window->layout,ids[i],&place) || !place.floating) break;
-        ++level;
+    /* The visible floating panes above it. One that does not float now, because it is tiled, zoomed or
+     * hidden, is a level below those. */
+    for(size_t i=0;i<count;++i) {
+        KmPlace place; floats=km_layout_place(window->layout,ids[i],&place) && place.floating;
+        if(ids[i]==pane->id) break;
+        if(floats) ++level;
     }
     km_free(ids);
-    return level;
+    return floats?level:level+1;
 }
 static const char *title(const KmPane *pane) { return km_pane_shown(pane)->title; }
 static int pane(const void *x, const void *y, KmSortOrder order) {

@@ -17,5 +17,5 @@ KmList km_sorted_sessions(const KmSort *);          /* KmSession */
 KmList km_sorted_places(const KmSession * /* NULL: all */, const KmSort *); /* KmWinlink */
 KmList km_sorted_panes(const KmSession *, const KmWindow *, const KmSort *); /* KmPane; both NULL: all */
 KmList km_sorted_bindings(const char *table /* NULL: all */, const KmSort *); /* KmBinding */
-int km_pane_level(const KmPane *);                  /* 0 is the top; tiled panes share the last one */
+int km_pane_level(const KmPane *);                  /* 0 is the top */
 #endif

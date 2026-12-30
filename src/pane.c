@@ -408,7 +408,7 @@ KmPane *km_spawn_pane(const KmSpawn *how, char **error) {
     KmPane *p=pane_new(w,w->cols,w->rows,(unsigned)km_options_number(how->session->options,"history-limit"));
     km_list_add(&w->panes,p); p->over_zoom=how->over_zoom; km_window_apply_layout(w); /* which puts it in order */
     if(!start(p,how,false,error)) { km_window_remove_pane(w,p); return NULL; }
-    if(how->modal) { w->modal=NULL; km_window_select_pane(w,p); w->modal=p; }
+    if(how->modal) { w->modal=NULL; km_window_focus_pane(w,p); w->modal=p; }
     else if(!how->detached && !w->modal) km_window_select_pane(w,p);
     if(how->zoom || (zoomed && how->floating && how->over_zoom)) km_window_zoom(w,how->floating && w->last.count?w->last.items[0]:p);
     created(p,how,how->session,false); km_window_redraw(w); km_notify("window-layout-changed",NULL,w,NULL,NULL);
