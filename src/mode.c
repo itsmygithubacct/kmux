@@ -8,9 +8,10 @@
 typedef struct KmModeSaved { struct KmModeSaved *below; const KmMode *mode; void *data; KmScreen *screen; bool kills; } Saved;
 
 static void changed(KmPane *p, const char *before, bool entered) {
+    /* The pane has left its window and is being freed: nobody hears of it, and the window may be going too. */
+    if(km_list_index(&p->window->panes,p)==p->window->panes.count) return;
     p->style_changed=true;
-    /* Scroll bars can come and go with a mode. But if the pane has left its window, both are being freed. */
-    if(p->window->layout && km_list_index(&p->window->panes,p)<p->window->panes.count) km_window_apply_layout(p->window);
+    if(p->window->layout) km_window_apply_layout(p->window); /* scroll bars can come and go with a mode */
     km_pane_redraw(p); km_window_redraw_status(p->window);
     for(int i=0;i<2;++i) {
         KmFormat *f=km_event_details();
