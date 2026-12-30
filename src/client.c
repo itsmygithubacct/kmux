@@ -380,3 +380,17 @@ void km_clients_before_sleep(void) {
     }
     km_list_free(&all);
 }
+
+void km_client_theme_colours(KmClient *c, int32_t colours[KM_THEME_COLOURS]) {
+    const char *choice=km_options_choice(km_server.options,"theme");
+    bool light=!strcmp(choice,"light");
+    if(!light && strcmp(choice,"dark")) light=c->theme==KM_THEME_UNKNOWN?km_colour_is_light(c->bg)==1:c->theme==KM_THEME_LIGHT;
+    if(!strcmp(choice,"terminal")) { for(unsigned i=0;i<KM_THEME_COLOURS;++i) colours[i]=km_colour_theme_terminal(i); return; }
+    KmScope scope=km_scope(c,NULL,NULL,NULL); KmFormat *f=km_format_new(&scope); km_format_no_jobs(f);
+    for(unsigned i=0;i<KM_THEME_COLOURS;++i) {
+        const char *name=km_colour_theme_option(i,light),*value=name?km_options_string(km_server.options,name):NULL;
+        char *text=km_format_expand(f,value?value:""); int32_t colour=km_colour_parse(text); km_free(text);
+        colours[i]=colour==KM_COLOUR_NONE || colour&KM_COLOUR_THEME?KM_COLOUR_DEFAULT:colour;
+    }
+    km_format_free(f);
+}

@@ -256,6 +256,8 @@ void km_client_resume(KmClient *);                 /* after a suspend or a lock 
 void km_client_lock(KmClient *);
 void km_client_exec(KmClient *, const char *command); /* replaces the client process */
 const char *km_client_folder(const KmClient *, const KmSession *); /* where a new program starts */
+/* What themered and so on are for this client. */
+void km_client_theme_colours(KmClient *, int32_t colours[KM_THEME_COLOURS]);
 unsigned km_client_status_lines(const KmClient *); /* 0 to 5 */
 unsigned km_client_view_rows(const KmClient *);    /* rows left for the window */
 KmClient *km_client_find(const char *name);        /* name, tty or tty without /dev/ */

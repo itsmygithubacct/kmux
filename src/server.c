@@ -213,5 +213,6 @@ _Noreturn void km_server_run(int fd, char *path, bool foreground) {
     km_signals_watch(watched,KM_COUNT(watched),on_signal);
     listen_on(fd); km_loop_before_sleep(before_sleep);
     int result=km_loop_run(); if(result<0) km_log("poll failed: %s",strerror(errno));
-    unlink(path); exit(result<0);
+    /* The socket stays, as with tmux: "no server running" instead of a missing file. */
+    exit(result<0);
 }
