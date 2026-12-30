@@ -48,7 +48,8 @@ Each step looks only at what can have changed:
   again, and lines that moved are moved in the frame. Anything else that differs makes a complete frame. So a new field of
   `KmScene` that changes the picture has to be compared in `compose_same.c`.
 - The frame marks the rows that changed (`changed`, `km_frame_scroll()`), and `tty_draw.c` looks at no others. Whoever
-  writes cells into a frame sets the marks.
+  writes cells into a frame sets the marks. For each row it also keeps where the text ends (`shown_ends`, `wanted_ends`),
+  and does not compare the blanks after that. Whoever writes to `shown` sets the end, or `cols` if it is not known.
 - `km_client_redraw_output()` is for what programs write: `draw.c` then uses the borders, fill, titles and status lines it
   has. `km_client_redraw()` and `km_client_redraw_status()` expand their formats and styles again, as in tmux. While a
   program writes a lot, its clients are drawn every 10 ms, and at once after a short piece of output.
