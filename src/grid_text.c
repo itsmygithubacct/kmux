@@ -60,6 +60,8 @@ char *km_grid_text(const KmGrid *g, const KmLinks *links, unsigned x, unsigned r
     KmBuf out={0},codes={0}; bool linked=false;
     unsigned end=flags&KM_TEXT_EMPTY_CELLS?km_grid_line_size(g,row):km_grid_line_cells(g,row);
     if(x<end && cols<end-x) end=x+cols;
+    /* Most lines of a long history are plain, and can be copied whole. */
+    if(x<end && grid_line(g,row)->flags&LINE_PACKED && !(flags&(KM_TEXT_ESCAPES|KM_TEXT_OCTAL))) { km_grid_add_text(g,x,row,end,&out); x=end; }
     for(;x<end;++x) {
         KmCell c; km_grid_get(g,x,row,&c);
         if(c.flags&KM_CELL_PADDING) continue;
