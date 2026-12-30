@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: MIT */
+#ifndef KMUX_QUEUE_H
+#define KMUX_QUEUE_H
+#include "command.h"
+#include "model.h"
+
+/* Commands wait in a queue and run one at a time: one queue for each client and one for
+ * the server itself (configuration, hooks, timers). A command that has to wait returns
+ * KM_WAIT, and its queue stands still until km_item_continue(). */
+typedef struct KmQueue KmQueue;
+typedef struct KmState KmState; /* shared by the commands of one binding, hook or line */
+
+struct KmItem {
+    KmClient *client;            /* who asked; NULL for the server */
+    KmClient *target_client;     /* from -c or -t of commands that take a client */
+    KmCommand *command;
+    KmScope source,target;       /* from -s and -t, as the command's entry asks */
+    KmMouse mouse; KmKey key;    /* what started it, if a key did */
+    KmState *state; KmCommandList *list; unsigned group; bool waiting; void *data;
+    KmResult (*callback)(struct KmItem *, void *); const char *name;
+    struct KmQueue *queue; struct KmItem *next; uint64_t number; int64_t time; bool from_control;
+};
+typedef struct {                 /* where a list comes from; all may be zero */
+    KmScope scope;               /* current target; empty: found from the client */
+    KmKey key; KmMouse mouse; bool from_control,no_hooks; KmFormat *formats; /* copied from */
+} KmOrigin;
+KmQueue *km_queue_new(KmClient *);
+void km_queue_free(KmQueue *);
+void km_queue_append(KmClient * /* NULL: the server */, KmCommandList *, const KmOrigin *);
+void km_queue_append_callback(KmClient *, const char *name, KmResult (*)(KmItem *, void *), void *);
+void km_queue_insert(KmItem *after, KmCommandList *, const KmOrigin *); /* NULL origin: the same state */
+void km_queue_insert_callback(KmItem *after, const char *name, KmResult (*)(KmItem *, void *), void *);
+void km_item_continue(KmItem *);
+void km_queues_run(void);        /* called by the server before it sleeps */
+KmItem *km_queue_running(KmClient *);
+
+/* Text for whoever asked: the client's stdout, a control reply, the message line or a pager in the
+ * pane, whichever fits. error also makes the client exit with 1. */
+void km_item_print(KmItem *, const char *, ...) KM_PRINTF(2,3);
+void km_item_error(KmItem *, const char *, ...) KM_PRINTF(2,3);
+KmFormat *km_item_format(KmItem *, const KmScope *);  /* with the variables of a hook or mouse event */
+KmScope km_item_current(KmItem *);    /* the default target */
+bool km_item_is_hook(const KmItem *);
+
+/* target.c. Finds what -t means, following tmux's rules and with its error texts. text NULL means the
+ * default. Reports the error itself, unless flags has KM_FIND_QUIET. */
+bool km_target_find(KmItem *, const char *text, KmTargetType, unsigned flags, KmScope *out);
+KmClient *km_target_client(KmItem *, const char *text, bool quiet);
+/* The best session or client if there is no other hint. */
+bool km_target_best(KmClient *, unsigned flags, KmScope *out);
+/* The index in "session:7" for commands that make a window. *index is -1 if none was given. */
+bool km_target_window_index(KmItem *, const char *text, KmScope *out, int *index);
+#endif
