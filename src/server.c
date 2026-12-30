@@ -4,6 +4,7 @@
 #include "bindings.h"
 #include "buffers.h"
 #include "config.h"
+#include "jobs.h"
 #include "mode.h"
 #include "model.h"
 #include "prompt.h"
@@ -186,17 +187,21 @@ void km_server_kill(void) {
     }
     while(km_server.sessions.count) km_session_destroy(km_list_last(&km_server.sessions),true);
 }
-static bool finished(void) {
+/* Nothing is left to do, but clients can still be on their way out. */
+static bool nothing_left(void) {
     if(!km_server.config_done && !km_server.exiting) return false;
     if(!km_server.exiting) {
         if(!km_options_number(km_server.options,"exit-empty")) return false;
         if(!km_options_number(km_server.options,"exit-unattached") && km_server.sessions.count) return false;
     }
-    return !km_server.clients.count; /* those that are left are on their way out */
+    for(size_t i=0;i<km_server.clients.count;++i) if(((KmClient *)km_server.clients.items[i])->session) return false;
+    return true;
 }
-void km_server_check_exit(void) { if(finished()) km_loop_stop(); }
+/* As in tmux, what run-shell and the like started may finish first. */
+void km_server_check_exit(void) { if(nothing_left() && !km_server.clients.count && !km_jobs_running()) km_loop_stop(); }
 static void before_sleep(void) {
     km_queues_run(); end_unattached(); km_queues_run();
+    if(nothing_left()) { km_waits_end(NULL); km_queues_run(); } /* nobody else can continue them */
     km_clients_before_sleep(); mark_socket(); km_server_check_exit();
 }
 static void on_signal(int signal) {
@@ -247,7 +252,7 @@ _Noreturn void km_server_run(int fd, char *path, bool foreground) {
     km_signals_watch(watched,KM_COUNT(watched),on_signal);
     listen_on(fd); km_loop_before_sleep(before_sleep);
     int result=km_loop_run(); if(result<0) km_log("poll failed: %s",strerror(errno));
-    km_prompt_history_save();
+    km_jobs_stop_all(); km_prompt_history_save();
     /* The socket stays, as with tmux: "no server running" instead of a missing file. */
     exit(result<0);
 }
