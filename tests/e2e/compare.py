@@ -55,8 +55,8 @@ class Side:
         text = re.sub(r"\bkmux-(\d+)", r"tmux-\1", text)
         text = re.sub(r"(usage: |^|err: )kmux\b", r"\1tmux", text, flags=re.M)
         text = re.sub(r"[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4}", "DATE", text)
-        text = re.sub(r"/dev/pts/\d+", "TTY", text)
-        return text
+        # The number of a terminal can have one digit or two, which moves what is behind it.
+        return "\n".join(re.sub(r"([ ─])\1+", r"\1", re.sub(r"/dev/pts/\d+", "TTY", l)) if "/dev/pts/" in l else l for l in text.split("\n"))
 
     def note(self, title, text): self.log += [f"--- {title}"] + self.clean(text).splitlines()
 
@@ -396,7 +396,7 @@ def find_window(s):
 
 def prompt_setup(s, *options, cols=80, rows=24, pane="cat"):
     s.run("new-session", "-d", "-s", "one", "-x", str(cols), "-y", str(rows), pane, show=False)
-    for o in ("escape-time 0", "status-keys emacs", *options): s.run("set", "-g", *o.split(" ", 1), show=False)
+    for o in ("escape-time 0", "status-keys emacs", "display-time 0", *options): s.run("set", "-g", *o.split(" ", 1), show=False)
     s.open("attach-session", cols=cols, rows=rows); s.settle()
 
 def result(s, title): s.settle(); s.note(title, s.run("show", "-gqv", "@r", show=False))
@@ -587,6 +587,119 @@ def tree_moves(s):
 def list_status_top(s):
     list_setup(s, ("set", "-g", "status-position", "top"), ("set", "-g", "mode-style", "bg=red"), ("set", "-g", "tree-mode-border-style", "fg=blue"), ("set", "-g", "tree-mode-selection-style", "bold,bg=green"))
     s.run("choose-tree", "-w"); s.screen("choose-tree", styles=True); s.keys("C-s"); s.screen("search at the top", styles=True); s.keys("Escape"); s.keys("F1"); s.screen("help", styles=True); s.keys("q"); s.keys("t"); s.screen("tagged", styles=True); s.close()
+
+COPY = " ".join(f"{n}=#{{{n}}}" for n in ("pane_mode", "scroll_position", "copy_cursor_x", "copy_cursor_y", "selection_start_x", "selection_start_y", "selection_end_x", "selection_end_y",
+                                         "selection_active", "selection_present", "search_present", "search_count", "search_match", "copy_cursor_word", "refresh_active"))
+def copy_setup(s, *options, cols=60, rows=16, flags=()):
+    """A client on a pane with some history: words, a wrapped line, wide characters, tabs, colours and an empty line."""
+    with open(s.folder + "/text", "w") as f:
+        for i in range(1, 9):
+            f.write(f"line {i} foo(bar) [baz]\n\033[31mred {i}\033[0m \033[7minverse\033[0m plain\ttab\n\u6f22\u5b57 {i} \u65e5\u672c\u8a9e foo\n\n" + f"{i} wraps around " * 6 + "end\n")
+    s.run("new-session", "-d", "-x", str(cols), "-y", str(rows), f"cat {s.folder}/text; exec cat", show=False)
+    for o in options: s.run("set", "-g", *o.split(" ", 1), show=False)
+    # The usual format has the time of day in it.
+    s.run("set", "-g", "copy-mode-position-format", "#[align=right]#{?copy_line_numbers,n,}[#{copy_position}/#{copy_position_limit}]#{?search_present, (#{search_count}#{?search_count_partial,+,} results),}", show=False)
+    s.open("attach-session", cols=cols, rows=rows); s.settle(); s.run("copy-mode", *flags)
+def x(s, *command, shot=True, state=True):
+    s.run("send-keys", "-X", *command, show=False)
+    if shot: s.screen("-X " + " ".join(command), styles=True)
+    if state: s.run("display-message", "-p", COPY)
+def sgr(s, *events):
+    """Mouse events: (button, x, y) for a press or motion, (button, x, y, 'm') for a release."""
+    for b, cx, cy, *end in events: s.keys("-l", f"\033[<{b};{cx};{cy}{end[0] if end else 'M'}")
+
+@group
+def copy_drawn(s):
+    copy_setup(s); s.screen("open", styles=True)
+    for c in (["cursor-up"], ["history-top"], ["begin-selection"], ["cursor-down"], ["cursor-right"], ["end-of-line"], ["next-word"], ["rectangle-toggle"], ["cursor-down"], ["other-end"], ["clear-selection"], ["rectangle-off"],
+              ["select-line"], ["cursor-down"], ["clear-selection"], ["select-word"], ["clear-selection"], ["toggle-position"], ["toggle-position"], ["set-mark"], ["cursor-down"], ["jump-to-mark"], ["page-down"]): x(s, *c)
+    s.run("resize-window", "-x", "40", "-y", "10"); s.screen("smaller", styles=True); s.run("display-message", "-p", COPY); s.run("resize-window", "-x", "70", "-y", "20"); s.screen("larger", styles=True); s.run("display-message", "-p", COPY)
+    x(s, "cancel"); s.close()
+
+@group
+def copy_searched(s):
+    copy_setup(s, "mode-keys vi")
+    for c in (["search-backward", "foo"], ["search-again"], ["search-reverse"], ["search-forward", "[a-z]+ [0-9]"], ["search-again"], ["cursor-down"], ["page-up"], ["search-backward-text", "wraps around"], ["search-again"], ["search-forward", "\u672c"],
+              ["search-backward", "n\tt"], ["search-backward", "tab$"], ["search-forward", "nothing at all"], ["search-backward-incremental", "=r"], ["search-backward-incremental", "=re"], ["search-backward-incremental", "-re"], ["search-backward-incremental", "=red 3"]): x(s, *c)
+    s.run("set", "-g", "mode-keys", "emacs"); x(s, "search-forward", "line"); x(s, "search-again"); x(s, "cursor-left"); s.close()
+
+@group
+def copy_numbers(s):
+    copy_setup(s, "copy-mode-line-numbers default"); s.screen("default", styles=True)
+    for kind in ("absolute", "relative", "hybrid", "default"):
+        s.run("set", "-g", "copy-mode-line-numbers", kind); x(s, "middle-line"); x(s, "cursor-up"); x(s, "page-up"); s.run("display-message", "-p", "#{copy_position} #{copy_position_limit} #{copy_line_numbers}")
+    x(s, "begin-selection"); x(s, "cursor-down"); x(s, "end-of-line"); x(s, "rectangle-toggle"); x(s, "clear-selection"); x(s, "search-backward", "foo"); x(s, "goto-line", "3"); s.run("set", "-g", "copy-mode-line-numbers", "absolute"); x(s, "goto-line", "3")
+    x(s, "line-numbers-off"); s.run("set", "-g", "copy-mode-line-numbers", "off"); x(s, "line-numbers-on"); x(s, "line-numbers-toggle"); x(s, "line-numbers-toggle"); s.run("resize-window", "-x", "5", "-y", "8"); s.screen("narrow", styles=True); x(s, "end-of-line"); s.close()
+
+@group
+def copy_styles(s):
+    copy_setup(s, "mode-keys vi")
+    for o in ("copy-mode-selection-style fg=red,bg=default,underscore", "copy-mode-match-style bg=blue", "copy-mode-current-match-style bg=green,fg=black", "copy-mode-mark-style bg=yellow", "copy-mode-position-style fg=cyan,bold",
+              "copy-mode-current-line-style bg=colour236", "copy-mode-line-number-style fg=blue", "copy-mode-current-line-number-style fg=yellow", "copy-mode-line-numbers hybrid"): s.run("set", "-g", *o.split(" ", 1))
+    s.screen("styles", styles=True); x(s, "search-backward", "foo"); x(s, "set-mark"); x(s, "begin-selection"); x(s, "previous-word"); x(s, "cursor-up")
+    s.run("set", "-g", "copy-mode-position-format", "#[align=left]left #[align=right]#{scroll_position} right"); s.screen("format", styles=True); s.run("set", "-g", "copy-mode-position-format", ""); s.screen("no format", styles=True)
+    s.run("set", "-g", "copy-mode-selection-style", "noattr,bg=red"); s.screen("noattr", styles=True); s.close()
+
+@group
+def copy_keys(s):
+    for keys, lists in (("emacs", ["Up", "C-a", "M-f", "C-Space", "M-f", "C-n", "C-e", "M-w", "M-<", "C-s", "l", "i", "Enter", "n", "N", "C-g", "f", "b", ";", ",", "g", "7", "Enter", "R", "M->", "C-r", "foo", "Enter", "PPage", "M-m", "C-Up", "C-l", "C-l", "3", "Up", "Escape"]),
+                        ("vi", ["k", "0", "w", "e", "b", "v", "j", "$", "Escape", "V", "j", "o", "Enter", "g", "G", "g", "/", "foo", "Enter", "n", "N", "*", "#", "?", "red", "Enter", "f", "b", ";", ",", "t", "z", "%", "{", "}", "H", "M", "L", "5", "j", "C-u", "C-d", "C-v", "l", "l", "y", ":", "9", "Enter", "X", "M-x", "z", "P", "q"])):
+        copy_setup(s, "mode-keys " + keys)
+        for key in lists:
+            s.keys("-l", key) if len(key) == 3 and key.islower() else s.keys(key)
+            if s.run("display-message", "-p", "#{pane_in_mode}", show=False).strip() == "0": s.run("copy-mode")
+            s.screen(f"{keys} {key}", styles=True); s.run("display-message", "-p", COPY)
+        s.run("list-buffers"); s.close(); time.sleep(0.4)
+
+@group
+def copy_mouse(s):
+    copy_setup(s, "mouse on"); s.run("send-keys", "-X", "cancel"); shot = lambda t: (s.screen(t, styles=True), s.run("display-message", "-p", COPY), s.run("list-buffers"))
+    sgr(s, (64, 5, 5)); shot("wheel up"); sgr(s, (64, 5, 5), (65, 5, 5)); shot("wheel again"); sgr(s, (65, 5, 5), (65, 5, 5), (65, 5, 5)); shot("wheel out")
+    sgr(s, (0, 6, 3), (32, 7, 3), (32, 20, 5)); shot("drag"); sgr(s, (0, 20, 5, "m")); shot("released")
+    sgr(s, (64, 5, 5), (0, 10, 6), (0, 10, 6, "m")); shot("click"); sgr(s, (0, 10, 6), (0, 10, 6, "m"), (0, 10, 6)); time.sleep(0.5); shot("double"); s.settle()
+    s.run("send-keys", "-X", "cancel"); s.run("copy-mode"); s.run("bind-key", "-n", "MouseDown3Pane", "display-message", "-p", "#{mouse_word}|#{mouse_line}|#{mouse_x},#{mouse_y}"); s.run("send-keys", "-X", "page-up"); sgr(s, (2, 8, 4), (2, 8, 4, "m")); s.screen("words under the mouse"); s.close()
+
+@group
+def copy_bars(s):
+    copy_setup(s, "mouse on", "pane-scrollbars on"); s.screen("open", styles=True); x(s, "history-top"); x(s, "halfpage-down"); x(s, "cancel")
+    sgr(s, (0, 60, 3)); s.screen("above the slider", styles=True); sgr(s, (0, 60, 3, "m")); s.run("display-message", "-p", COPY)
+    sgr(s, (0, 60, 12), (32, 60, 9), (32, 60, 4)); s.screen("dragged", styles=True); s.run("display-message", "-p", COPY); sgr(s, (32, 60, 1), (32, 60, 15), (0, 60, 15, "m")); s.screen("to the end", styles=True); s.run("display-message", "-p", COPY)
+    s.run("set", "-g", "pane-scrollbars", "modal"); s.screen("modal", styles=True); s.run("copy-mode"); s.screen("modal in the mode", styles=True); s.close()
+
+@group
+def copy_opened(s):
+    copy_setup(s, flags=("-u",)); s.screen("-u"); s.run("display-message", "-p", COPY); s.run("copy-mode", "-d"); s.run("display-message", "-p", COPY); s.run("copy-mode", "-ed"); s.run("display-message", "-p", COPY)
+    for flags in (["-H"], ["-e"], ["-eu"], ["-S"], ["-M"], ["-q"], ["-uH"]):
+        s.run("copy-mode", *flags); s.screen("copy-mode " + " ".join(flags), styles=True); s.run("display-message", "-p", COPY + " #{pane_in_mode}"); s.run("send-keys", "-X", "scroll-down"); s.run("display-message", "-p", "#{pane_mode}"); s.run("copy-mode", "-q")
+    s.run("split-window", "-h", "printf 'other pane\\nwith text\\n\\n\\n'; exec cat"); s.settle(); s.run("copy-mode", "-s", "0"); s.screen("another pane", styles=True); s.run("display-message", "-p", COPY); x(s, "page-up"); x(s, "refresh-on")
+    s.run("copy-mode", "-t", "0", "-s", "1"); s.screen("the other way", styles=True); s.run("display-message", "-p", "-t", "0", COPY); s.run("kill-pane", "-t", "0"); s.screen("source gone"); x(s, "history-top"); x(s, "cancel")
+    s.run("choose-tree"); s.run("copy-mode"); s.run("display-message", "-p", "#{pane_mode} #{pane_in_mode}"); s.run("send-keys", "-X", "cancel"); s.run("display-message", "-p", "#{pane_mode} #{pane_in_mode}"); s.run("copy-mode", "-q")
+    s.run("send-keys", "-X", "cursor-up"); s.run("copy-mode"); s.run("send-keys", "-X", "no-such-command"); s.run("send-keys", "-X", "goto-line"); s.run("send-keys", "-X"); s.run("display-message", "-p", COPY)
+    s.run("split-window", "cat"); s.run("copy-mode", "-k"); s.run("copy-mode", "-q"); s.run("list-panes", "-F", "#{pane_index}"); s.run("split-window", "cat"); s.run("copy-mode", "-k"); s.run("send-keys", "-X", "cancel"); s.run("list-panes", "-F", "#{pane_index}"); s.close()
+
+@group
+def copy_output(s):
+    """The program goes on writing while the mode is open."""
+    more = lambda n, p="new": (s.run("run-shell", f"for i in $(seq {n}); do echo {p} $i; done > #{{pane_tty}}", show=False), s.settle())
+    copy_setup(s); more(3); s.screen("not shown"); x(s, "cancel"); s.run("copy-mode"); x(s, "refresh-on"); more(5, "more"); s.screen("follows", styles=True); s.run("display-message", "-p", COPY); x(s, "page-up"); more(30, "again"); s.screen("stays"); s.run("display-message", "-p", COPY)
+    x(s, "begin-selection"); more(4, "held"); s.screen("held"); s.run("display-message", "-p", COPY); x(s, "clear-selection"); s.settle(); s.screen("free again"); s.run("display-message", "-p", COPY); x(s, "refresh-off"); more(4, "off"); s.run("display-message", "-p", COPY + " #{pane_unseen_changes}"); x(s, "refresh-now"); x(s, "history-bottom"); x(s, "refresh-now")
+    s.run("clear-history"); x(s, "refresh-now"); s.run("set", "-g", "history-limit", "20"); more(60, "limit"); x(s, "refresh-toggle"); x(s, "history-top"); s.run("resize-window", "-x", "30", "-y", "9"); more(5, "resized"); s.screen("after a resize"); s.run("display-message", "-p", COPY); s.close()
+
+@group
+def view_mode(s):
+    copy_setup(s, "mode-keys vi"); x(s, "cancel", shot=False); s.keys("C-b"); s.keys("?"); s.screen("list-keys"); s.run("display-message", "-p", COPY); x(s, "page-down"); x(s, "history-top"); x(s, "search-forward", "split"); x(s, "copy-line-and-cancel"); s.screen("left"); s.run("show-buffer")
+    for command in ("run-shell 'printf \"\\\\033[31mred\\\\033[0m text\\\\ttab\\\\nsecond\\\\n\"'", "display-message -p 'one line'", "display-message -p ''", "show-options -g", "run-shell 'exit 3'", "run-shell 'seq 40'", "display-message -p appended"):
+        s.keys("C-b"); s.keys(":"); s.text(command); s.keys("Enter"); s.settle(); s.screen(command, styles=True); s.run("display-message", "-p", COPY)
+    x(s, "history-bottom"); x(s, "refresh-on"); s.run("copy-mode"); s.run("display-message", "-p", "#{pane_mode}"); x(s, "cancel"); x(s, "cancel"); s.run("resize-window", "-x", "30", "-y", "10"); s.run("run-shell", "-t", "0", "seq 3; echo wide enough to be wrapped in this small window"); s.screen("run-shell -t"); s.run("resize-window", "-x", "20", "-y", "10"); s.screen("narrower"); s.keys("q"); s.close()
+
+@group
+def copy_buffers(s):
+    copy_setup(s, "set-clipboard on"); s.run("set", "-g", "copy-command", f"cat >> {s.folder}/piped", show=False); x(s, "history-top"); shown = lambda t: (s.note(t, s.run("list-buffers", "-F", "#{buffer_name} #{buffer_size} #{buffer_sample}", show=False)), time.sleep(0.15), s.note(t + ", piped", open(s.folder + "/piped").read() if os.path.exists(s.folder + "/piped") else "none"))
+    for c in (["copy-selection"], ["copy-selection", "pre#{pane_index}"], ["append-selection"], ["copy-line"], ["copy-end-of-line", "eol"], ["copy-pipe"], ["copy-pipe", f"cat > {s.folder}/piped"], ["copy-pipe", "", "named"], ["copy-pipe-no-clear", "-C"], ["copy-pipe", "-P"], ["pipe"], ["pipe-no-clear", f"tr a-z A-Z >> {s.folder}/piped"],
+              ["copy-pipe-line", f"cat > {s.folder}/piped", "x"], ["copy-pipe-end-of-line"], ["copy-selection-and-cancel"], ["copy-pipe-and-cancel"], ["append-selection-and-cancel"], ["copy-line-and-cancel"], ["pipe-and-cancel"]):
+        s.run("copy-mode"); s.run("send-keys", "-X", "history-top"); s.run("send-keys", "-X", "begin-selection"); s.run("send-keys", "-N", "3", "-X", "cursor-right"); x(s, *c, shot=False); shown(" ".join(c).replace(s.folder, ""))
+    s.close()
+
 
 def main():
     reference, candidate, *names = sys.argv[1:]

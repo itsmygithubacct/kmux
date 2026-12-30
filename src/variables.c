@@ -618,11 +618,11 @@ static char *neighbour(const char *name) {
 static char *mode_variable(KmPane *pane, const char *name) {
     static bool busy;
     if(busy || !pane || !pane->mode || !pane->mode->formats) return NULL;
-    KmFormat *format=km_format_new(NULL); char *text=km_printf("#{%s}",name);
-    busy=true; pane->mode->formats(pane,format);
-    char *value=km_format_expand(format,text); busy=false;
-    km_format_free(format); km_free(text);
-    if(!*value) { km_free(value); value=NULL; }
+    KmFormat *format=km_format_new(NULL); char *value=NULL;
+    km_format_only(format,name); busy=true; pane->mode->formats(pane,format);
+    const char *found=km_format_added(format,name); busy=false; /* the name can be the text of a whole condition */
+    if(found && *found) value=km_strdup(found);
+    km_format_free(format);
     return value;
 }
 static char *variable(const KmScope *scope, const char *name, bool *is_time) {
