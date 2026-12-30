@@ -234,7 +234,7 @@ void km_client_lost(KmClient *c) {
     if(c->flags&KM_CLIENT_DEAD) return;
     bool known=c->name && c->flags&(KM_CLIENT_CONTROL|KM_CLIENT_TERMINAL);
     c->flags|=KM_CLIENT_DEAD; km_timer_stop(&c->exit_timer); km_list_remove(&km_server.clients,c);
-    km_files_lost(c); km_queue_client_lost(c); left_session(c);
+    km_files_lost(c); km_waits_end(c); km_queue_client_lost(c); left_session(c);
     if(known) km_notify("client-closed",NULL,NULL,NULL,c);
     if(c->control) km_control_stop(c);
     km_peer_free(c->peer); c->peer=NULL; terminal_close(c); km_client_unref(c);

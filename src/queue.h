@@ -39,6 +39,8 @@ KmItem *km_queue_running(KmClient *);
 void km_queue_client_lost(KmClient *); /* what is left fails */
 /* The hook of a command, with its arguments. Commands without KM_CMD_AFTER_HOOK call it themselves. */
 void km_item_hook(KmItem *, const char *name, const KmScope *);
+/* Ends what the client has in wait-for, or with NULL all of it. */
+void km_waits_end(const KmClient *);
 /* Runs a hook after an item, or in the server's queue. Adds to formats. */
 void km_hook_run(KmItem *after, const char *name, const KmScope *, KmFormat *formats);
 /* The same for a text of commands. name is only for the log. */

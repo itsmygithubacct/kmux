@@ -37,6 +37,7 @@ void km_tty_invalidate(KmTty *);    /* the next draw repaints everything */
 void km_tty_input(KmTty *, const void *, size_t);
 void km_tty_bell(KmTty *);
 void km_tty_clipboard(KmTty *, const char *targets, const void *, size_t);
+void km_tty_clipboard_query(KmTty *);  /* asks what is in it; the answer goes to the host */
 void km_tty_raw(KmTty *, const void *, size_t); /* passthrough; the next draw restores the cursor */
 /* For options and formats: user keys, terminal-overrides, terminal-features. */
 void km_tty_user_key(KmTty *, unsigned index, const char *sequence); /* NULL removes */
