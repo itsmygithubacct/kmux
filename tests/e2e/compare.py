@@ -58,7 +58,7 @@ class Side:
         # The number of a terminal can have one digit or two, which moves what is behind it.
         return "\n".join(re.sub(r"([ ─])\1+", r"\1", re.sub(r"/dev/pts/\d+", "TTY", l)) if "/dev/pts/" in l else l for l in text.split("\n"))
 
-    def note(self, title, text): self.log += [f"--- {title}"] + self.clean(text).splitlines()
+    def note(self, title, text): self.log += [f"--- {self.clean(title)}"] + self.clean(text).splitlines()
 
     def run(self, *args, show=True, stdin=None):
         """One command, as a person would type it."""
@@ -946,8 +946,8 @@ def from_a_file(s):
         with open(os.path.join(s.folder, name), "w") as f: f.write(text)
         return os.path.join(s.folder, name)
     s.run("new-session", "-d", "-s", "one", "-x", "80", "-y", "24", "cat -v"); s.run("set-option", "-g", "mouse", "on"); s.open("attach-session", "-t", "one"); s.settle()
-    inner = file("inner 100%d", "set-option -agF @names ' inner:#{current_file}'\n")
-    outer = file("outer", f"set-option -gF @names 'outer:#{{current_file}}'\nsource-file '{inner}'\nset-option -agF @names ' again:#{{current_file}}'\nsend-keys\nset-option -gF @mouse 'x#{{mouse_x}} y#{{mouse_y}} #{{mouse_word}}'\n")
+    inner = file("inner 100%d.conf", "set-option -agF @names ' inner:#{current_file}'\n")
+    outer = file("outer.conf", f"set-option -gF @names 'outer:#{{current_file}}'\nsource-file '{inner}'\nset-option -agF @names ' again:#{{current_file}}'\nsend-keys\nset-option -gF @mouse 'x#{{mouse_x}} y#{{mouse_y}} #{{mouse_word}}'\n")
     def seen(title): s.settle(); s.note(title, s.run("display-message", "-p", "#{@names} | #{@mouse} | here:#{current_file}", show=False)); s.screen(title); s.run("set-option", "-g", "@names", "none", show=False); s.run("set-option", "-g", "@mouse", "none", show=False)
     s.run("source-file", outer); seen("from a command")
     s.run("bind-key", "-n", "F5", "source-file", outer); s.keys("F5"); seen("from a key")
@@ -981,7 +981,6 @@ def terminals(s):
     s.close()
 
 @group
-
 def jobs_at_exit(s):
     """What still runs when the last session or the server ends, and what copy-mode does with -S after -d has left it."""
     file = s.folder + "/jobs"
@@ -992,6 +991,7 @@ def jobs_at_exit(s):
     s.run("new-session", "-d", "-x", "80", "-y", "24", "cat"); s.open("attach-session"); s.settle()
     s.run("copy-mode", "-u"); s.run("copy-mode", "-d", "-e", "-S"); s.run("display-message", "-p", "#{pane_in_mode} #{pane_mode}"); s.screen("left at the end"); s.close()
 
+@group
 def history_counts(s):
     """How many lines went into the history and out of it."""
     counts = lambda title: (time.sleep(0.4), s.note(title, s.run("display-message", "-p", "#{history_size} of #{history_limit} added #{history_added} collected #{history_collected} generation #{history_generation}", show=False)))
@@ -1007,6 +1007,10 @@ def main():
     reference, candidate, *names = sys.argv[1:]
     with open("/sys/class/dmi/id/product_name") as f:
         if f.read().strip() != "BashOS-Disposable": sys.exit("compare.py: only in the test VM")
+    # A merge can lose the line with @group, and then nobody would notice that the group does not run.
+    lost = [n for n, f in globals().items() if n not in GROUPS and hasattr(f, "__code__") and f.__code__.co_varnames[:f.__code__.co_argcount] == ("s",) and "close" in f.__code__.co_names]
+    if lost: sys.exit(f"compare.py: without @group: {' '.join(lost)}")
+    if unknown := [n for n in names if n not in GROUPS]: sys.exit(f"compare.py: no such group: {' '.join(unknown)}")
     root = tempfile.mkdtemp(prefix="e2e."); names = names or list(GROUPS)
     def one(job):
         name, (side, binary) = job; s = Side(side, binary, reference, f"{root}/{name}-{side}")
@@ -1025,8 +1029,12 @@ def main():
     different = 0
     for name in names:
         both = logs[name, "tmux"], logs[name, "kmux"]; steps = sum(l.startswith("--- ") for l in both[0])
-        diff = list(difflib.unified_diff(*both, "tmux", "kmux", lineterm="", n=2)); different += bool(diff)
-        print(f"{'DIFFERENT' if diff else 'SAME'} {name}: {steps} steps")
+        diff = list(difflib.unified_diff(*both, "tmux", "kmux", lineterm="", n=2))
+        # A group that ended too early on both sides has compared nothing after that, so it is not the same.
+        stopped = [f"{side} stopped: {log[i + 1] if i + 1 < len(log) else ''}" for side, log in zip(("tmux", "kmux"), both) for i, l in enumerate(log) if l == "--- stopped"]
+        different += bool(diff or stopped)
+        print(f"{'DIFFERENT' if diff or stopped else 'SAME'} {name}: {steps} steps")
+        for l in stopped: print("    " + l)
         if diff: print("\n".join("    " + l for l in diff[:80]))
         # Never lost, however much else is different.
         for l in diff[80:][next((i for i, l in enumerate(diff[80:]) if "memory check" in l), len(diff)):][:45]: print("    " + l)

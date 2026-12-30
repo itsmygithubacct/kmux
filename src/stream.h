@@ -9,7 +9,7 @@ typedef struct KmStream KmStream;
 typedef struct {
     void (*read)(void *data, KmBuf *input); /* new bytes at the end; consume what was used */
     void (*drained)(void *data);            /* all queued output has been written; may be NULL */
-    void (*closed)(void *data, int error);  /* once: 0 for end of file or PTY hangup, else errno */
+    void (*closed)(void *data, int error);  /* once, after all input: 0 for end of file or PTY hangup, else errno */
 } KmStreamCallbacks;
 KmStream *km_stream_new(int in, int out, const KmStreamCallbacks *, void *data);
 void km_stream_free(KmStream *);            /* closes; allowed inside its own callbacks */

@@ -14,7 +14,7 @@ struct KmStream {
     KmStreamCallbacks callbacks; void *data;
     KmBuf input,output;
     uint64_t written;
-    bool paused,closed,freed; int busy;
+    bool paused,broken /* nobody takes the output any more */,closed,freed; int busy;
 };
 
 static void update(KmStream *s) {
@@ -38,6 +38,12 @@ static void finish(KmStream *s, int error) {
     s->closed=true; km_buf_clear(&s->output); release(s);
     if(s->callbacks.closed) s->callbacks.closed(s->data,error);
 }
+/* Who was written to has gone, but what it wrote before may still be there to read. Reading finds the end. */
+static void cannot_write(KmStream *s, int error) {
+    if(s->in<0) { finish(s,error); return; }
+    s->broken=true; km_buf_clear(&s->output);
+    if(s->out!=s->in) { km_io_remove(s->out_io); s->out_io=NULL; close(s->out); s->out=-1; }
+}
 static void do_write(KmStream *s) {
     size_t total=0; bool had=km_buf_length(&s->output)!=0;
     while(km_buf_length(&s->output) && total<WRITE_LIMIT) {
@@ -45,7 +51,7 @@ static void do_write(KmStream *s) {
         if(n>0) { km_buf_consume(&s->output,(size_t)n); s->written+=(uint64_t)n; total+=(size_t)n; }
         else if(n<0 && errno==EINTR) continue;
         else if(n<0 && (errno==EAGAIN || errno==EWOULDBLOCK)) break;
-        else { finish(s,n<0?errno:EIO); return; }
+        else { cannot_write(s,n<0?errno:EIO); return; }
     }
     if(had && !km_buf_length(&s->output) && s->callbacks.drained) s->callbacks.drained(s->data);
 }
@@ -72,7 +78,7 @@ static void ready(void *data, int fd, short events) {
             km_io_remove(s->in_io); if(s->out_io==s->in_io) s->out_io=NULL;
             s->in_io=NULL; } }
         else if(events&(POLLIN|POLLHUP|POLLERR|POLLNVAL)) do_read(s);
-    } else if(!s->freed && !s->closed && events&(POLLERR|POLLHUP|POLLNVAL)) finish(s,EPIPE);
+    } else if(!s->freed && !s->closed && !s->broken && events&(POLLERR|POLLHUP|POLLNVAL)) cannot_write(s,EPIPE);
     --s->busy;
     if(s->freed) { if(!s->busy) destroy(s); }
     else update(s);
@@ -91,7 +97,7 @@ void km_stream_free(KmStream *s) {
     if(!s->busy) destroy(s);
 }
 void km_stream_write(KmStream *s, const void *data, size_t n) {
-    if(s->closed || s->freed || s->out<0 || !n) return;
+    if(s->closed || s->freed || s->broken || s->out<0 || !n) return;
     km_buf_add(&s->output,data,n); update(s);
 }
 size_t km_stream_pending(const KmStream *s) { return km_buf_length(&s->output); }
