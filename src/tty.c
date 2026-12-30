@@ -107,7 +107,7 @@ void km_tty_start(KmTty *t) {
     t->mode=0; t->focus_on=t->extended_on=false; t->cursor_style=KM_CURSOR_DEFAULT;
     t->cursor_shown=true; t->cursor_blinks=t->cursor_bright=false; t->cursor_colour=KM_COLOUR_NONE; t->progress=KM_PROGRESS_HIDDEN;
     km_free(t->title); km_free(t->path); t->title=t->path=NULL;
-    km_tty_forget_screen(t);
+    km_tty_invalidate(t);
     if(t->vt100) {
         /* Tell us when the theme changes, and what it is now. */
         km_buf_add_string(t->out,"\033[?2031h\033[?996n");
