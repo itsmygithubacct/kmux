@@ -356,6 +356,11 @@ def table(args):
             continue
         first = int(re.search(r'"I":"%(\d+)"', lines[1])[1])
         for line in lines:
+            if line.startswith("|"):
+                print(line)
+                continue
+            if re.match(r"ok %\d+:\d", line):
+                line = re.sub(r"%(\d+):", lambda m: "%%%d:" % (int(m[1]) - first), line)
             if line[0] != ">":
                 line = re.sub(r'"I":"%(\d+)"', lambda m: '"I":"%%%d"' % (int(m[1]) - first), line)
             if re.match("ok [0-9a-f]{4},", line):
@@ -386,4 +391,5 @@ def main():
     args.run(args)
 
 
-main()
+if __name__ == "__main__":
+    main()
