@@ -42,10 +42,6 @@ static KmArgKind menu(const KmArgs *args, unsigned index) {
     }
     return KM_ARG_STRING;
 }
-static KmResult unimplemented(KmCommand *command, KmItem *item) {
-    km_item_error(item,"%s: not implemented in kmux yet",command->entry->name);
-    return KM_FAILED;
-}
 
 static const KmCommandEntry attach_session={
     .name="attach-session", .alias="attach", .args={"c:dEf:rt:x",0,0,NULL},
@@ -106,7 +102,7 @@ static const KmCommandEntry clock_mode={
     .name="clock-mode", .alias=NULL, .args={"t:",0,0,NULL},
     .usage="[-t target-pane]",
     .target={'t',KM_TARGET_PANE,0},
-    .flags=KM_CMD_AFTER_HOOK, .run=unimplemented
+    .flags=KM_CMD_AFTER_HOOK, .run=km_cmd_clock_mode
 };
 static const KmCommandEntry command_prompt={
     .name="command-prompt", .alias=NULL, .args={"1CbeFiklI:NPp:t:T:",0,1,either},
@@ -148,7 +144,7 @@ static const KmCommandEntry display_menu={
            "[-s style] [-S border-style] [-t target-pane] [-T title] [-x position] "
            "[-y position] name [key] [command] ...",
     .target={'t',KM_TARGET_PANE,0},
-    .flags=KM_CMD_AFTER_HOOK|KM_CMD_CLIENT_CFLAG, .run=unimplemented
+    .flags=KM_CMD_AFTER_HOOK|KM_CMD_CLIENT_CFLAG, .run=km_cmd_display_menu
 };
 static const KmCommandEntry display_message={
     .name="display-message", .alias="display", .args={"aCc:d:jlINpt:F:v",0,1,NULL},
@@ -162,13 +158,13 @@ static const KmCommandEntry display_popup={
            "[-h height] [-s style] [-S border-style] [-t target-pane] [-T title] [-w width] "
            "[-x position] [-y position] [shell-command [argument ...]]",
     .target={'t',KM_TARGET_PANE,0},
-    .flags=KM_CMD_AFTER_HOOK|KM_CMD_CLIENT_CFLAG, .run=unimplemented
+    .flags=KM_CMD_AFTER_HOOK|KM_CMD_CLIENT_CFLAG, .run=km_cmd_display_popup
 };
 static const KmCommandEntry display_panes={
     .name="display-panes", .alias="displayp", .args={"d:kNs:t:Z",0,1,either},
     .usage="[-kNZ] [-d duration] [-s source-window] [-t target-pane] [template]",
     .source={'s',KM_TARGET_WINDOW,0}, .target={'t',KM_TARGET_PANE,0},
-    .flags=KM_CMD_AFTER_HOOK, .run=unimplemented
+    .flags=KM_CMD_AFTER_HOOK, .run=km_cmd_display_panes
 };
 static const KmCommandEntry find_window={
     .name="find-window", .alias="findw", .args={"CiNrt:TZ",1,1,NULL},

@@ -20,6 +20,7 @@
 #include "control.h"
 #include "events.h"
 #include "menu.h"
+#include "mode.h"
 #include "model.h"
 #include "queue.h"
 #include "utf8.h"
@@ -109,8 +110,11 @@ static KmPane *pane_in(const KmWindow *w, uint32_t id) {
     for(size_t i=0;i<w->panes.count;++i) { KmPane *p=w->panes.items[i]; if(p->id==id) return p; }
     return NULL;
 }
+/* Some modes want all of the window while their pane is zoomed. */
+static bool only_a_mode(const KmWindow *w) { const KmPane *p=km_window_zoomed_pane(w); return p && p->mode && p->mode->hides_border_status; }
 /* What the options say about borders and scroll bars. */
 static void layout_rules(KmWindow *w) {
+    bool hidden=only_a_mode(w);
     KmLayoutRules rules={.border_status=km_window_border_status(w),
         .bars=!strcmp(km_options_choice(w->options,"pane-scrollbars"),"on"),
         .bars_left=!strcmp(km_options_choice(w->options,"pane-scrollbars-position"),"left")};
@@ -119,7 +123,7 @@ static void layout_rules(KmWindow *w) {
         KmPane *p=w->panes.items[i]; KmStyle bar; unsigned width=1;
         if(km_options_style(p->options,"pane-scrollbars-style",NULL,&bar)) width=(unsigned)((bar.width>0?bar.width:1)+(bar.pad>0?bar.pad:0));
         KmLayoutTraits traits={.borderless=!strcmp(km_options_choice(p->options,"pane-border-lines"),"none"),
-                               .over_zoom=p->over_zoom,.bar_hidden=p->screen->saved_grid!=NULL,.bar=width};
+                               .over_zoom=p->over_zoom,.bar_hidden=hidden || p->screen->saved_grid,.bar=width};
         km_layout_set_traits(w->layout,p->id,&traits);
     }
 }
@@ -135,7 +139,7 @@ void km_window_apply_layout(KmWindow *w) {
     if(!w->layout) return;
     layout_rules(w); follow_order(w);
     size_t n=km_layout_count(w->layout); KmPlace *places=km_alloc((n+1)*sizeof(*places));
-    n=km_layout_places(w->layout,km_window_border_status(w),places,n);
+    n=km_layout_places(w->layout,only_a_mode(w)?KM_BORDER_STATUS_OFF:km_window_border_status(w),places,n);
     for(size_t i=0;i<w->panes.count;++i) { KmPane *p=w->panes.items[i]; p->visible=p->floating=false; }
     for(size_t i=0;i<n;++i) {
         KmPane *p=pane_in(w,places[i].pane); if(!p) continue;

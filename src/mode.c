@@ -69,6 +69,7 @@ void km_modes_update(const KmClient *c) {
     const KmList *panes=&c->session->current->window->panes;
     for(size_t i=0;i<panes->count;++i) { KmPane *p=panes->items[i]; if(p->mode && p->mode->update) p->mode->update(p); }
 }
+const KmScreen *km_mode_screen_below(const KmPane *p) { return p->mode_below && p->mode_below->screen?p->mode_below->screen:p->screen; }
 size_t km_mode_depth(const KmPane *p) {
     size_t n=p->mode!=NULL;
     for(const Saved *s=p->mode_below;s;s=s->below) ++n;
