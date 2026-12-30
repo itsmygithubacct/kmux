@@ -53,4 +53,14 @@ KmClient *km_target_client(KmItem *, const char *text, bool quiet);
 bool km_target_best(KmClient *, unsigned flags, KmScope *out);
 /* The index in "session:7" for commands that make a window. *index is -1 if none was given. */
 bool km_target_window_index(KmItem *, const char *text, KmScope *out, int *index);
+/* All four parts are there and still belong together. Safe for a scope that is out of date. */
+bool km_target_valid(const KmScope *);
+/* The best session that shows it. False if there is none. */
+bool km_target_from_window(KmWindow *, KmScope *out);
+bool km_target_from_pane(KmPane *, KmScope *out);
+/* What a mouse event was on. pane also needs one that may be used (not behind a modal pane). */
+bool km_target_from_mouse(const KmMouse *, bool pane, KmScope *out);
+KmClient *km_target_best_client(const KmSession *); /* used last */
+/* -t ~ and swap-pane. False if nothing is marked, or it is gone. */
+bool km_target_marked(KmScope *out);
 #endif
