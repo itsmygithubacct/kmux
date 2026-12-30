@@ -271,7 +271,7 @@ void km_pane_free(KmPane *p) {
     }
     km_prompt_free(p->prompt); p->prompt=NULL;
     km_editor_pane_gone(p);
-    km_mode_close_all(p); km_server_reaped_cancel(p); km_timer_stop(&p->bar.timer);
+    km_mode_free_all(p); km_server_reaped_cancel(p); km_timer_stop(&p->bar.timer);
     km_style_ranges_free(&p->border_ranges);
     /* Closing the PTY sends SIGHUP to its foreground programs. */
     km_stream_free(p->io); km_stream_free(p->pipe); km_vt_free(p->vt); km_screen_free(p->screen);
