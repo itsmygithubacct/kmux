@@ -404,7 +404,7 @@ def asked(s, title, keys, *args, template="set -g @r '%%'", shot=True, text=None
     if text: s.text(text)
     for k in keys:
         s.out("send-keys", *([k] if isinstance(k, str) else k))
-        if k == "Escape": time.sleep(0.15)  # not M- and the next key
+        if k == "Escape": time.sleep(0.6)  # not M- and the next key, also while the terminal still has a question to answer
     if shot: s.screen(title, styles=True)
     s.keys("Enter"); result(s, title)
 
