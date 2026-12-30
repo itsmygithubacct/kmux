@@ -214,7 +214,7 @@ static void finish_exit(KmClient *c) {
         return;
     }
     c->exit_sent=true; terminal_close(c); km_timer_start(&c->exit_timer,EXIT_WAIT_MS,give_up,c);
-    km_peer_send(c->peer,KM_MSG_EXIT,c->exit_status,0,c->exit_message,strlen(c->exit_message));
+    km_peer_send(c->peer,KM_MSG_EXIT,c->exit_status,c->flags&KM_CLIENT_WAIT_EXIT,c->exit_message,strlen(c->exit_message));
 }
 void km_client_detach(KmClient *c, bool hangup, const char *command) {
     if(!c->session || c->flags&(KM_CLIENT_EXITING|KM_CLIENT_DEAD)) return;

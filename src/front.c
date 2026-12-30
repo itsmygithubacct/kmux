@@ -89,6 +89,7 @@ static void received(void *data, KmMessage *m) {
     case KM_MSG_OUTPUT: write_all(m->value==2?2:1,m->data,m->length); break;
     case KM_MSG_EXIT:
         km_buf_add(&reason,m->data,m->length);
+        front_flags|=m->flags&KM_CLIENT_WAIT_EXIT;
         if(!m->more) { status=m->value; km_loop_stop(); }
         break;
     case KM_MSG_HANGUP: hangup=true; break;
@@ -193,6 +194,15 @@ static void hello(int argc, char **argv, const char *features) {
     for(int i=0;i<argc;++i) send_text(KM_MSG_ARGUMENT,argv[i]);
     km_peer_send(peer,KM_MSG_RUN,0,0,"",0);
 }
+/* The program around us may still be reading; it says with an empty line that it is done. */
+static void wait_empty_line(void) {
+    bool start=true; char c;
+    for(;;) {
+        ssize_t n=read(0,&c,1); if(n<0 && errno==EINTR) continue;
+        if(n<=0 || (c=='\n' && start)) return;
+        start=c=='\n';
+    }
+}
 int km_front_run(int argc, char **argv, unsigned flags, const char *features, char *path) {
     for(size_t i=0;i<KM_COUNT(files);++i) files[i].fd=-1;
     if(wants_server(argc,argv)) flags|=KM_CLIENT_START_SERVER;
@@ -230,7 +240,9 @@ int km_front_run(int argc, char **argv, unsigned flags, const char *features, ch
         fprintf(stderr,"exec failed: %s\n",strerror(errno)); return 1;
     }
     if(flags&(KM_CLIENT_CONTROL|KM_CLIENT_CONTROL_QUIET)) {
+        km_block(0); km_block(1); /* the server made them non-blocking */
         if(*why) printf("%%exit %s\n",why); else printf("%%exit\n");
+        fflush(stdout); if(front_flags&KM_CLIENT_WAIT_EXIT) wait_empty_line();
         if(flags&KM_CLIENT_CONTROL_QUIET) printf("\033\\");
         fflush(stdout);
     } else if(attached) { if(*why) { printf("[%s]\n",why); fflush(stdout); } }

@@ -22,6 +22,7 @@
 #include "monitor.h"
 #include "queue.h"
 #include <string.h>
+#include <unistd.h>
 
 /* Output of panes and lines wait in one list, so that a line comes after the output that was there
  * before it. Panes with output take turns; the text is only made when there is space for it. */

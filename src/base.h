@@ -60,6 +60,7 @@ bool km_number(const char *, int64_t low, int64_t high, int64_t *out, const char
 
 int km_cloexec(int fd);
 int km_nonblock(int fd);
+int km_block(int fd);
 
 /* Debug log, off until opened. One line per call. */
 int km_log_open(const char *name, int level);      /* kmux-NAME-PID.log in the current directory */
