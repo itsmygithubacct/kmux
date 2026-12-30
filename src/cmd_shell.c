@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "cmd.h"
+#include "control.h"
 #include "files.h"
 #include "jobs.h"
 #include <ctype.h>
