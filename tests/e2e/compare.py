@@ -87,7 +87,10 @@ class Side:
         end = time.time() + 5
         while time.time() < end and self.out("display-message", "-p", "#{alternate_on}").strip() != "1": time.sleep(0.05)
 
-    def keys(self, *keys): self.out("send-keys", *keys); self.settle()
+    def keys(self, *keys):
+        self.out("send-keys", *keys)
+        if keys[-1] == "Escape": time.sleep(0.6)  # not M- and the next key, also while the terminal still has a question to answer
+        self.settle()
     def text(self, text): self.out("send-keys", "-l", text); self.settle()
 
     def settle(self, limit=4.0):
@@ -330,7 +333,7 @@ def tree_keys(s):
 @group
 def tree_choose(s):
     list_setup(s); s.run("choose-tree", "-Zw"); s.screen("choose-tree -Zw", styles=True); s.run("display-message", "-p", MODE)
-    pressed(s, "Down", "Down", "Enter"); s.run("display-message", "-p", MODE + " #{window_name}"); s.run("choose-tree", "-s", "display-message 'got %%'"); pressed(s, "1"); s.screen("chosen")
+    pressed(s, "Down", "Down", "Enter"); s.run("display-message", "-p", MODE + " #{window_name}"); s.run("choose-tree", "-s", "set -g @chosen '%%'"); pressed(s, "1"); s.screen("chosen"); s.run("show", "-gv", "@chosen")
     s.run("choose-tree", "-F", "#{session_name}/#{window_index}/#{pane_index} #{tree_mode_format}", "-K", "#{line}", "-O", "name", "-r", "-w"); s.screen("own format"); pressed(s, "q")
     s.run("choose-tree", "-N"); s.screen("no preview"); pressed(s, "q"); s.run("choose-tree", "-O", "bad"); s.run("choose-tree", "-f", "#{==:#{window_name},third}"); s.screen("filter"); pressed(s, "q")
     s.run("choose-tree", "-f", "0"); s.screen("filter without matches"); pressed(s, "c", "q"); s.run("choose-tree", "-h"); pressed(s, "Right", "q"); s.close()
