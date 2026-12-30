@@ -44,7 +44,15 @@ static void run_binding(KmClient *c, KmItem *item, const KmBinding *b, const Eve
 static void to_pane(KmClient *c, KmPane *p, const Event *e) {
     if(!p || ends_dead_pane(p,e->key) || c->flags&KM_CLIENT_READONLY) return;
     if(e->key==KM_KEY_FOCUS_IN || e->key==KM_KEY_FOCUS_OUT) return;
+    /* A double click comes from a timer. The program had both presses already. */
+    if(km_key_is_mouse(e->key) && ((e->key&KM_KEY_CODE)-KM_KEY_MOUSE_BASE)>>12==KM_MOUSE_DOUBLE_CLICK) return;
     km_pane_key(p,c,e->key,&e->mouse);
+}
+/* This client used the window last, which decides its size for window-size latest. */
+static void use_now(KmClient *c) {
+    KmWindow *w=c->session->current->window; if(w->latest==c) return;
+    w->latest=c; if(!strcmp(km_options_choice(w->options,"window-size"),"latest")) km_windows_fit();
+    km_notify("client-active",c->session,NULL,NULL,c);
 }
 static void handle(KmClient *c, KmItem *item, Event *e) {
     KmSession *s=c->session; KmKey key=e->key;
@@ -94,7 +102,7 @@ static void handle(KmClient *c, KmItem *item, Event *e) {
         break;
     }
     km_free(table);
-    if(c->session) c->session->current->window->latest=c;
+    if(c->session && c->session->current) use_now(c);
 }
 static KmResult queued_key(KmItem *i, void *data) {
     Event *e=data; KmClient *c=i->client;

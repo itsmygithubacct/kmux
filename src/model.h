@@ -53,6 +53,11 @@ struct KmPane {
     KmTimer sync_timer; bool synchronising;       /* no redraw between DECSET 2026 on and off */
     int32_t control_fg,control_bg;
     char *search; bool search_regex;
+    /* Its scroll bar. draw.c works out all but shown for each frame. on: this pane has one; over: it lies on the
+     * pane and hides by itself (pane-scrollbars auto-hide), so only shown says if it is there now. y and rows are
+     * of the slider, from the top of the pane. */
+    struct { bool on,over,shown,hover; unsigned width,pad,y,rows; KmTimer timer; } bar;
+    KmStyleRanges border_ranges;  /* of pane-border-format, set by draw.c; counted from the third cell of the border */
 };
 struct KmWindow {
     uint32_t id; unsigned references; char *name; KmOptions *options;
@@ -109,10 +114,14 @@ struct KmClient {
     struct KmPrompt *prompt;     /* prompt.h */
     struct KmOverlay *overlay;   /* menu or popup, overlay.h */
     struct KmControl *control;   /* control mode, control.h */
-    KmMouse mouse,click; KmTimer click_timer;
+    KmMouse mouse;
+    struct { KmMouse event; unsigned count,button; int where; uint32_t pane; } click; KmTimer click_timer; /* presses in a row */
     /* A command that follows the mouse until the button is released: mouse.c calls it for every drag instead
      * of making a key. It clears itself to stop. drag_x and drag_y are where the drag began, in the window. */
     void (*drag)(KmClient *, const KmMouse *); uint32_t drag_pane; unsigned drag_x,drag_y; bool dragging;
+    void (*drag_end)(KmClient *, const KmMouse *); /* the button was released; may be NULL */
+    uint32_t mouse_pane;         /* number+1 of the pane where the drag began, 0 for none */
+    bool drag_on_status,drag_slider; int slider_at; /* row in the slider where it was taken, -1 if not */
     unsigned view_x,view_y;      /* offset into a window larger than the terminal */
     KmWindow *view_window;       /* refresh-client -L and so on chose the offset for this one; else it follows the cursor */
     unsigned pause_after;        /* seconds, with KM_CLIENT_PAUSE_AFTER */
@@ -275,6 +284,11 @@ void km_client_theme_colours(KmClient *, int32_t colours[KM_THEME_COLOURS]);
 unsigned km_client_status_lines(const KmClient *); /* 0 to 5 */
 unsigned km_client_view_rows(const KmClient *);    /* rows left for the window */
 KmClient *km_client_find(const char *name);        /* name, tty or tty without /dev/ */
+
+KmBorderStatus km_pane_border_status(const KmPane *); /* where the line of this pane is */
+bool km_pane_borderless(const KmPane *);           /* floats without a border */
+bool km_pane_contains(const KmPane *, int x, int y); /* with its borders and scroll bar */
+void km_pane_show_bar(KmPane *);                   /* a scroll bar that hides by itself: show it for a while */
 
 /* mouse.c. Turns a raw event into a key such as MouseDown1Pane, and says what it was on. False if it
  * means nothing. */

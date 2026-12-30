@@ -253,6 +253,7 @@ static void write_cell(KmTty *t, unsigned x, unsigned y, bool joins) {
             move(t,x,y);
         }
         if(edge) km_buf_add_string(t->out,"\033[?7l");
+        if(edge && t->cols==1) km_buf_add_string(t->out," \r"); /* if it is wide, there is no room and nothing is drawn */
         km_buf_add(t->out,c->text,c->size);
         if(edge) km_buf_add_string(t->out,"\033[?7h");
     }
@@ -264,7 +265,8 @@ static void write_cell(KmTty *t, unsigned x, unsigned y, bool joins) {
     if(edge && t->vt100 && x && x==t->cols-1) {
         /* If it is wide after all, it went over the cell before it. */
         unsigned before=x-1-(x>1 && is_padding(wanted_at(t,x-1,y))?1:0);
-        if(width_is_certain(wanted_at(t,before,y))) write_cell(t,before,y,false);
+        write_cell(t,before,y,false);
+        *shown_at(t,x,y)=*c; /* as right as it can be: again would change nothing */
     }
 }
 static bool differs(const KmTty *t, unsigned x, unsigned y) { return !same(shown_at(t,x,y),wanted_at(t,x,y)); }

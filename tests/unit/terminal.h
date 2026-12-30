@@ -62,6 +62,7 @@ static void term_line_feed(Terminal *t) {
     if(t->y==t->bottom) term_scroll(t,1); else if(t->y+1<t->rows) ++t->y;
 }
 static void term_print(Terminal *t, KmCell c) {
+    if(c.width>t->cols) return; /* there is no room for it anywhere */
     if(t->pending || t->x+c.width>t->cols) {
         if(t->wrap && t->am) { t->wrapped[t->y]=true; t->x=0; term_line_feed(t); }
         else t->x=t->cols-c.width;
