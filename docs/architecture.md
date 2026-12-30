@@ -16,16 +16,18 @@ kmux is new code that behaves like tmux 3.8a. This page is for people who change
 | Module | Files in `src/` | Knows about |
 | --- | --- | --- |
 | Base | `base` `loop` `stream` `wire` | Nothing else |
-| Text and screens | `utf8` `colour` `links` `grid` `screen` `vt` | Base |
-| Client terminal | `terminfo` `keys` `tty` | Base, cells and frames |
-| Compositor | `compose` `compose_map` | Cells, screens, frames, layout places. No server objects |
-| Language | `args` `parse` `command` `options` `options_table` `style` `format` | Base. Reaches objects only through callbacks |
-| Layout | `layout` `layout_floating` `layout_named` `layout_text` `json` | Base. Works on numbers, not panes |
-| Objects | `model` `session` `window` `pane` `spawn` `environ` | All of the above |
+| Text and screens | `utf8*` `colour*` `links` `grid*` `screen*` `image*` `vt*` | Base |
+| Client terminal | `terminfo` `keys*` `tty*` | Base, cells and frames |
+| Compositor | `compose*` | Cells, screens, frames, layout places. No server objects |
+| Language | `args` `parse` `command` `options*` `style*` `format*` | Base. Reaches objects only through callbacks |
+| Layout | `layout*` `json` | Base. Works on numbers, not panes |
+| Objects | `model` `session` `window` `pane` `environ` `buffers` `bindings*` | All of the above |
 | Prompts | `prompt` `prompt_text` `prompt_complete` `prompt_draw` `prompt_history` | Options, formats and command names. Not where they are shown |
-| Server | `server` `client` `queue` `target` `variables` `draw` `status` `input` `prompt_pane` | Objects |
-| Modes | `mode` `tree` `tree_draw` `choose_*` `switcher` `customize*` `editor` | Objects and prompts |
+| Server | `server` `client` `queue` `target` `variables*` `events` `monitor` `jobs` `files` `access` `config` `draw` `status` `input` `mouse` `control` `prompt_pane` | Objects |
+| On top of panes | `overlay` `menu` `popup` `box` | Server and objects |
+| Modes | `mode` `copy*` `clock` `tree` `tree_draw` `choose_*` `switcher` `customize*` `editor` | Objects and prompts |
 | Commands | `cmd_*` `command_table` | Everything |
+| The program | `main` `front` | `front` is the client process. It knows only the language and the messages in `wire.h` |
 
 Modules use each other only through their headers. A module that would need to know about an object
 from a lower row takes a callback instead.
