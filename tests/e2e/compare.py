@@ -249,7 +249,9 @@ def asked(s, title, keys, *args, template="set -g @r '%%'", shot=True, text=None
     s.run("set", "-g", "@r", "none", show=False)
     s.run("bind", "-n", "F1", "command-prompt", *args, *([template] if template else []), show=False); s.keys("F1")
     if text: s.text(text)
-    for k in keys: s.out("send-keys", *([k] if isinstance(k, str) else k))
+    for k in keys:
+        s.out("send-keys", *([k] if isinstance(k, str) else k))
+        if k == "Escape": time.sleep(0.15)  # not M- and the next key
     if shot: s.screen(title, styles=True)
     s.keys("Enter"); result(s, title)
 
@@ -290,7 +292,7 @@ def prompt_flags(s):
     asked(s, "backspace exit", ["a", "BSpace", "BSpace"], "-e"); asked(s, "backspace exit C-h", ["C-h"], "-e")
     asked(s, "several", ["a", "Enter", "BSpace", "b"], "-p", "one,two,three", "-I", "1,2", template="set -g @r '%1/%2/%3'")
     asked(s, "literal", [], "-l", "-p", "a,b", "-I", "c,d"); asked(s, "format", [], "-p", "#{session_name} #{client_name}#{prompt_input}-#{prompt_flags}-#{prompt_type}", "-I", "#{pane_id}")
-    asked(s, "expanded", ["x"], "-F", template="set -g @r '#{session_name} %%'"); asked(s, "command shown", [], template="display-message -p x")
+    asked(s, "expanded", ["x"], "-F", template="set -g @r '#{session_name} %%'"); asked(s, "command shown", [], template="set -g @r shown")
     asked(s, "type", ["Tab"], "-T", "search", "-I", "new-w"); asked(s, "commands", ["y"], "-1", template="set -g @r '%1' ; set -ga @r more"); s.run("command-prompt", "-T", "bad")
     s.run("set", "-g", "@r", "", show=False); s.run("bind", "-n", "F1", "command-prompt", "-i", "-p", "(inc)", "-I", "last", "set -ga @r '[%%]'", show=False); s.keys("F1")
     for k in ("C-r", "a", "Left", "b", "C-s", "C-r", "C-u", "C-u", "Up"): s.keys(k); result(s, "incremental " + k)
@@ -305,8 +307,8 @@ def prompt_drawn(s):
                     {"message-format": "<#{message}#{?#{==:#{prompt_input},ab},yes,no}>"}, {"prompt-cursor-style": "blinking-bar", "prompt-cursor-colour": "red"}):
         for k, v in options.items(): s.run("set", "-g", k, v, show=False)
         name = " ".join(f"{k}={v}" for k, v in options.items())
-        asked(s, "drawn " + name, [], "-p", "#[bold]label#[default] x", text="ab"); asked(s, "matches " + name, ["Tab"], text="show-"); asked(s, "long " + name, ["Left"] * 5, text=long)
-        s.run("display-message", "-d", "0", "a message #[fg=red]red", show=False); s.screen("message " + name, styles=True); s.keys("Escape")
+        asked(s, "drawn " + name, ["Left"] if "right" in name else [], "-p", "#[bold]label#[default] x", text="ab"); asked(s, "matches " + name, ["Tab"], text="show-"); asked(s, "long " + name, ["Left"] * 5, text=long)
+        s.run("display-message", "-d", "0", "a message #[fg=red]red", show=False); s.screen("message " + name, styles=True); s.keys("Space")
         for k in options: s.run("set", "-gu", k, show=False)
     asked(s, "quote at the end", ["C-v"], text=long); asked(s, "no room", [], "-p", long, text="ab"); s.out("resize-window", "-x", "30", "-y", "8"); asked(s, "small", [], text=long); s.close()
 
