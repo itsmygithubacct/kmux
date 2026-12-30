@@ -1,0 +1,12 @@
+# Formats after strftime, recorded from tmux 3.8a by tests/record.py.
+#! time
+%%	%
+100%%	100%
+a%nb	a\nb
+%%H	%H
+#{l:%%}	%
+#{l:#{%%}}	#{%}
+#{t/f/%%%%Y:@ts}	2001
+#{?@true,%%,x}	%
+#{session_name}%%#{window_index}	main%0
+#{T:#{l:%%%%}}	%

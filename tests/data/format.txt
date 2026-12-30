@@ -1,0 +1,1227 @@
+# Formats without strftime, recorded from tmux 3.8a by tests/record.py.
+#! format
+# plain text and escapes
+abc xyz	abc xyz
+##	#
+###	##
+####	##
+#####	###
+#,	,
+#}	}
+##{	#{
+###}	#}
+{	{
+}	}
+#	#
+a#	a#
+##x	#x
+###x	##x
+#x	#x
+#[	#[
+#[fg=red]	#[fg=red]
+##[fg=red]	##[fg=red]
+###[fg=red]	###[fg=red]
+####[fg=red]	####[fg=red]
+#[fg=#W]#W	#[fg=#W]win
+#[fg=red]#S#[default]#F	#[fg=red]main#[default]*
+#[abc#}def]#I	#[abc}def]0
+#[#{window_name}]	#[win]
+##[#{window_name}]	##[win]
+##[#W]	##[#W]
+###[#W]	###[#W]
+#D #F #I #P #S #T #W	%0 * 0 0 main (none) win
+##S	#S
+###S	#main
+#H#h	(none)(none)
+#Z#z#a	#Z#z#a
+a\nb\tc	a\nb\tc
+100% %H %%	100% %H %%
+#{l:%%}	%%
+# names
+#{}	\z
+#{session_name}	main
+#{window_name}#{window_index}	win0
+#{nothing}	\z
+#{nothing_known}	env
+#{T_GLOBAL}	global
+#{T_BOTH}	session
+#{T_UNSET}	\z
+#{T_SESSION}	#{session_name}
+#{E:T_SESSION}	main
+#{T_HIDDEN}	hidden
+#{FOO}	bar
+#{EMPTY}	\z
+#{@level}	server
+#{@only-global}	global-session
+#{@server}	server
+#{@w}	pane
+#{@x}	\z
+#{status-left-length}	10
+#{mode-keys}	emacs
+#{mouse}	1
+#{command-alias}	split-pane=split-window splitp=split-window server-info=show-messages -JT info=show-messages -JT choose-window=choose-tree -w choose-session=choose-tree -s zoom=resize-pane -Z
+#{command-alias[100]}	zoom=resize-pane -Z
+#{command-alias[7]}	\z
+#{status-style}	bg=themegreen,fg=themeblack
+#{base-index}	0
+#{session_name	\n
+x#{session_name	\z
+a#{nothing}b	ab
+#{#{session_name}}	main
+#{#{l:window_name}}	window_name
+a#{l:x#{}b	a\n
+#{ session_name}	\z
+#{session_name }	\z
+# conditions
+#{?}	\z
+#{?abc}	abc
+#{?@true,abc}	abc
+#{?@true,abc,xyz}	abc
+#{?@false,abc}	\z
+#{?@false,abc,xyz}	xyz
+#{?@empty,abc,xyz}	xyz
+#{?@false,abc,@false,xyz}	\z
+#{?@false,abc,@true,xyz}	xyz
+#{?@false,abc,@false,xyz,default}	default
+#{?@false,abc,@true,xyz,default}	xyz
+#{?@true,##,xyz}	#
+#{?@true,#,,xyz}	,
+#{?@true,{,xyz}	{
+#{?@true,##{,xyz}	#{
+#{?@true,#},xyz}	}
+#{?@true,###},xyz}	#}
+#{?@false,abc,##}	#
+#{?@false,abc,#,}	,
+#{?@false,abc,{}	{
+#{?@false,abc,##{}	#{
+#{?@false,abc,#}}	}
+#{?@true,{abc,xyz},bonus}	{abc,bonus}
+#{?@false,{abc,xyz},bonus}	xyz,bonus}
+#{?@false,(abc,xyz),bonus}	\z
+#{?@true,[abc#,xyz],bonus}	[abc,xyz]
+#{?@true,#[fg=default#,bg=default]abc,xyz}	#[fg=default,bg=default]abc
+#{?@true,#[fg=default,bg=default]abc}	#[fg=default
+#{?@false,#[fg=default,bg=default]abc}	bg=default]abc
+#{?#{==:#{session_name},main},abc,xyz}	abc
+#{?@true,#{?#{==:#{session_name},main},ABC,XYZ},xyz}	ABC
+#{?1,a,b}	b
+#{?0,a,b}	b
+#{?,a,b}	b
+#{?#{l:1},a,b}	a
+#{?#{l:0},a,b}	b
+#{?abc,a,b}	b
+#{?a b,a,b}	b
+#{?#{nothing},a,b}	b
+#{?@true,#{@s},b}	abcdefghij
+#{?window_active,#{window_name},no} end	win end
+#{?#S,a,b}	a
+#{?pane_in_mode,a,b}	b
+#{?@neg,a,b}	a
+#{?T_GLOBAL,a,b}	a
+#{?T_UNSET,a,b}	b
+#{b:?@true,/x/y,z}	/x/y
+#{t:?@ts,yes,no}	yes
+#{t:?@s,yes,no}	no
+# truth
+#{!!:0}	0
+#{!!:}	0
+#{!!:1}	1
+#{!!:2}	1
+#{!!:-0}	1
+#{!!:0.0}	1
+#{!!:a b}	1
+#{!!:#{@false}}	0
+#{!!:#{@true}}	1
+#{!!:@true}	1
+#{!!:@false}	1
+#{!:0}	1
+#{!:}	1
+#{!:1}	0
+#{!:2}	0
+#{!:-0}	0
+#{!:0.0}	0
+#{!:a b}	0
+#{!:#{@false}}	1
+#{!:#{@true}}	0
+#{!:@true}	0
+#{!:@false}	0
+#{&&:}	0
+#{&&:0}	0
+#{&&:1}	1
+#{&&:0,0}	0
+#{&&:0,1}	0
+#{&&:1,0}	0
+#{&&:1,1}	1
+#{&&:1,1,1}	1
+#{&&:1,1,0}	0
+#{&&:0,0,1}	0
+#{&&:0,,1}	0
+#{&&:1,}	0
+#{&&:@true,1}	1
+#{&&:#{@true},#{@false}}	0
+#{||:}	0
+#{||:0}	0
+#{||:1}	1
+#{||:0,0}	0
+#{||:0,1}	1
+#{||:1,0}	1
+#{||:1,1}	1
+#{||:1,1,1}	1
+#{||:1,1,0}	1
+#{||:0,0,1}	1
+#{||:0,,1}	1
+#{||:1,}	1
+#{||:@true,1}	1
+#{||:#{@true},#{@false}}	1
+# comparisons
+#{==:a,b}	0
+#{==:b,a}	0
+#{==:a,a}	1
+#{==:10,9}	0
+#{==:a,}	0
+#{==:a}	\n
+#{==:,}	1
+#{==:a,b,c}	0
+#{==:#{@s},abcdefghij}	1
+#{==:a#,b,a#,b}	1
+#{==:é,z}	0
+#{!=:a,b}	1
+#{!=:b,a}	1
+#{!=:a,a}	0
+#{!=:10,9}	1
+#{!=:a,}	1
+#{!=:a}	\n
+#{!=:,}	0
+#{!=:a,b,c}	1
+#{!=:#{@s},abcdefghij}	0
+#{!=:a#,b,a#,b}	0
+#{!=:é,z}	1
+#{<:a,b}	1
+#{<:b,a}	0
+#{<:a,a}	0
+#{<:10,9}	1
+#{<:a,}	0
+#{<:a}	\n
+#{<:,}	0
+#{<:a,b,c}	1
+#{<:#{@s},abcdefghij}	0
+#{<:a#,b,a#,b}	0
+#{<:é,z}	0
+#{>:a,b}	0
+#{>:b,a}	1
+#{>:a,a}	0
+#{>:10,9}	0
+#{>:a,}	1
+#{>:a}	\n
+#{>:,}	0
+#{>:a,b,c}	0
+#{>:#{@s},abcdefghij}	0
+#{>:a#,b,a#,b}	0
+#{>:é,z}	1
+#{<=:a,b}	1
+#{<=:b,a}	0
+#{<=:a,a}	1
+#{<=:10,9}	1
+#{<=:a,}	0
+#{<=:a}	\n
+#{<=:,}	1
+#{<=:a,b,c}	1
+#{<=:#{@s},abcdefghij}	1
+#{<=:a#,b,a#,b}	1
+#{<=:é,z}	0
+#{>=:a,b}	0
+#{>=:b,a}	1
+#{>=:a,a}	1
+#{>=:10,9}	0
+#{>=:a,}	1
+#{>=:a}	\n
+#{>=:,}	1
+#{>=:a,b,c}	0
+#{>=:#{@s},abcdefghij}	1
+#{>=:a#,b,a#,b}	1
+#{>=:é,z}	1
+#{m:*foo*,barfoobar}	1
+#{m:*foo*,barbar}	0
+#{m:abc,abc}	1
+#{m:ABC,abc}	0
+#{m:a?c,abc}	1
+#{m:[a-c]*,bcd}	1
+#{m:[!a-c]*,bcd}	0
+#{m:a\\*c,a*c}	1
+#{m:a\\*c,abc}	0
+#{m:*,}	1
+#{m:,}	1
+#{m:a}	\n
+#{m:*/*,a/b}	1
+#{m:*,.a}	1
+#{m/i:*FOO*,barfoobar}	1
+#{m/r:^[0-9]+$,12345}	1
+#{m/r:^[0-9]+$,12a45}	0
+#{m/r:(,a}	0
+#{m/ri:^ab+$,ABBB}	1
+#{m/r:^ab+$,ABBB}	0
+#{m|ri|:^AB,abb}	1
+#{mi:A,a}	1
+#{mri:A,xax}	1
+#{m/r/x:a,bab}	1
+# fuzzy matching
+#{m/z:,abc}	1
+#{m/p:,abc}	\z
+#{m/z:abc,a_b_c}	1
+#{m/p:abc,a_b_c}	0,2,4
+#{m/z:abc,acb}	0
+#{m/p:abc,acb}	\z
+#{m/z:dev bash,dev:1 bash}	1
+#{m/p:dev bash,dev:1 bash}	0,1,2,6,7,8,9
+#{m/z:dev bash,dev:1 sh}	0
+#{m/p:dev bash,dev:1 sh}	\z
+#{m/z:abc,ABC}	1
+#{m/p:abc,ABC}	0,1,2
+#{m/z:ABC,abc}	0
+#{m/p:ABC,abc}	\z
+#{m/z:ABC,xABC}	1
+#{m/p:ABC,xABC}	1,2,3
+#{m/z:'bash,dev bash}	1
+#{m/p:'bash,dev bash}	4,5,6,7
+#{m/z:'bash,b-a-s-h}	0
+#{m/p:'bash,b-a-s-h}	\z
+#{m/z:^dev,dev bash}	1
+#{m/p:^dev,dev bash}	0,1,2
+#{m/z:^dev,prod dev}	0
+#{m/p:^dev,prod dev}	\z
+#{m/z:bash$,dev bash}	1
+#{m/p:bash$,dev bash}	4,5,6,7
+#{m/z:bash$,bash dev}	0
+#{m/p:bash$,bash dev}	\z
+#{m/z:!ssh,dev bash}	1
+#{m/p:!ssh,dev bash}	\z
+#{m/z:!x,}	1
+#{m/p:!x,}	\z
+#{m/z:!ssh,dev ssh}	0
+#{m/p:!ssh,dev ssh}	\z
+#{m/z:!ssh,s_s_h}	1
+#{m/p:!ssh,s_s_h}	\z
+#{m/z:dev !ssh,dev bash}	1
+#{m/p:dev !ssh,dev bash}	0,1,2
+#{m/z:dev !ssh,dev ssh}	0
+#{m/p:dev !ssh,dev ssh}	\z
+#{m/z:x,}	0
+#{m/p:x,}	\z
+#{m/z:^abc$,abc}	1
+#{m/p:^abc$,abc}	0,1,2
+#{m/z:^abc$,abcd}	0
+#{m/p:^abc$,abcd}	\z
+#{m/z:!^dev,dev}	0
+#{m/p:!^dev,dev}	\z
+#{m/z:!^dev,a dev}	1
+#{m/p:!^dev,a dev}	\z
+#{m/z:dev,#[bold]dev#[default]}	1
+#{m/p:dev,#[bold]dev#[default]}	0,1,2
+#{m/z:dev,#[fg=red#,bg=blue]dev#[default]}	1
+#{m/p:dev,#[fg=red#,bg=blue]dev#[default]}	0,1,2
+#{m/z:bash,#[bold]dev#[default] bash}	1
+#{m/p:bash,#[bold]dev#[default] bash}	4,5,6,7
+#{m/z:é,café}	1
+#{m/p:é,café}	3
+#{m/z:é,É}	0
+#{m/p:é,É}	\z
+#{m/z:éx,éx}	1
+#{m/p:éx,éx}	0,1
+#{m/z:界,a界b}	1
+#{m/p:界,a界b}	1,2
+#{m/z:a,##a}	1
+#{m/p:a,##a}	1
+#{m/z:#,a##b}	\n
+#{m/p:#,a##b}	\n
+#{m/z:#,a###b}	\n
+#{m/p:#,a###b}	\n
+#{m/z:a,xxaxxa}	1
+#{m/p:a,xxaxxa}	2
+#{m/z:ab,axbxxab}	1
+#{m/p:ab,axbxxab}	0,2
+#{m/z:ab,a xb ab}	1
+#{m/p:ab,a xb ab}	0,3
+#{m/z:foo,xfoo foo}	1
+#{m/p:foo,xfoo foo}	1,2,3
+#{m/z:'foo,xfoo foo}	1
+#{m/p:'foo,xfoo foo}	5,6,7
+#{m/z:'a,aaa}	1
+#{m/p:'a,aaa}	0
+#{m/z:a$,aaa}	1
+#{m/p:a$,aaa}	2
+#{m/z:abc,aabbcc}	1
+#{m/p:abc,aabbcc}	1,3,4
+#{m/z:b,a-b xb}	1
+#{m/p:b,a-b xb}	2
+#{m/z:ab,b a ab}	1
+#{m/p:ab,b a ab}	4,5
+#{m/z:o o,foo bar o}	1
+#{m/p:o o,foo bar o}	1
+#{m/z:^ab,abab}	1
+#{m/p:^ab,abab}	0,1
+#{m/z:ab$,abab}	1
+#{m/p:ab$,abab}	2,3
+#{m/z:b,#[align=right]abc}	1
+#{m/p:b,#[align=right]abc}	1
+#{m/z:b,a#[align=right]bc}	1
+#{m/p:b,a#[align=right]bc}	1
+#{m/z:b,a#[align=centre]bc}	1
+#{m/p:b,a#[align=centre]bc}	1
+#{m/z:b,a#[align=absolute-centre]bc}	1
+#{m/p:b,a#[align=absolute-centre]bc}	0
+#{m/z:b,xx#[align=centre]yy b#[align=right]zz}	1
+#{m/p:b,xx#[align=centre]yy b#[align=right]zz}	5
+#{m/z:$,a$}	0
+#{m/p:$,a$}	\z
+#{m/z:!,a!}	0
+#{m/p:!,a!}	\z
+#{m/z:',a'}	0
+#{m/p:',a'}	\z
+#{m/z:^,^}	0
+#{m/p:^,^}	\z
+#{m/z:prod | dev,dev bash}	1
+#{m/p:prod | dev,dev bash}	0,1,2
+#{m/p:prod | dev,prod dev bash}	0,1,2,3
+#{m/p:x | a | b,ab}	0
+#{m/p: | a,ab}	0
+#{m/p:a |,ab}	0
+#{m/p:|,ab}	\z
+#{m/p:   ,ab}	\z
+# quotes
+#{q:@sp}	a\\ b\\$c
+#{q/s:@sp}	'a b$c'
+#{q/e:@sp}	a b$c
+#{q/h:@sp}	a b$c
+#{q/a:@sp}	"a b\\$c"
+#{q:@hash}	a\\#b
+#{q/s:@hash}	'a#b'
+#{q/e:@hash}	a##b
+#{q/h:@hash}	a##b
+#{q/a:@hash}	"a#b"
+#{q:@sq}	a\\'b
+#{q/s:@sq}	'a'\\''b'
+#{q/e:@sq}	a'b
+#{q/h:@sq}	a'b
+#{q/a:@sq}	"a'b"
+#{q:@all}	\\|\\&\\;\\<\\>\\(\\)\\{\\}\\$\\`\\\\\\"\\'\\*\\?\\[\\#\\ \\=\\%\\\t~x
+#{q/s:@all}	'|&;<>(){}$`\\"'\\''*?[# =%\t~x'
+#{q/e:@all}	|&;<>(){}$`\\"'*?[## =%\t~x
+#{q/h:@all}	|&;<>(){}$`\\"'*?[## =%\t~x
+#{q/a:@all}	"|&;<>(){}$`\\\\\\"'*?[# =%\\t~x"
+#{q:@nl}	a\\\nb
+#{q/s:@nl}	'a\nb'
+#{q/e:@nl}	a\nb
+#{q/h:@nl}	a\nb
+#{q/a:@nl}	a\\nb
+#{q:@s}	abcdefghij
+#{q/s:@s}	'abcdefghij'
+#{q/e:@s}	abcdefghij
+#{q/h:@s}	abcdefghij
+#{q/a:@s}	abcdefghij
+#{q:@empty}	\z
+#{q/s:@empty}	''
+#{q/e:@empty}	\z
+#{q/h:@empty}	\z
+#{q/a:@empty}	''
+#{q:@ctl}	a\\\tb\x01c
+#{q/s:@ctl}	'a\tb\x01c'
+#{q/e:@ctl}	a\tb\x01c
+#{q/h:@ctl}	a\tb\x01c
+#{q/a:@ctl}	a\\tb\\001c
+#{q:@greek}	αβγ
+#{q/s:@greek}	'αβγ'
+#{q/e:@greek}	αβγ
+#{q/h:@greek}	αβγ
+#{q/a:@greek}	αβγ
+#{q:session_name}	main
+#{q/s:session_name}	'main'
+#{q/e:session_name}	main
+#{q/h:session_name}	main
+#{q/a:session_name}	main
+#{q:nothing}	\z
+#{q/s:nothing}	\z
+#{q/e:nothing}	\z
+#{q/h:nothing}	\z
+#{q/a:nothing}	\z
+#{q:T_SESSION}	\\#\\{session_name\\}
+#{q/s:T_SESSION}	'#{session_name}'
+#{q/e:T_SESSION}	##{session_name}
+#{q/h:T_SESSION}	##{session_name}
+#{q/a:T_SESSION}	"#{session_name}"
+#{q/x:@sp}	a b$c
+#{q/:@sp}	a\\ b\\$c
+#{q/sa:@sp}	'a b$c'
+#{q:#{@sp}}	a b$c
+#{q/s;q:@sp}	'a\\ b\\$c'
+# arithmetic
+#{e|+|:7,3}	10
+#{e|+|f:7,3}	10.00
+#{e|+|:2.6,1.5}	3
+#{e|+|f:2.6,1.5}	4.10
+#{e|+|:-7,3}	-4
+#{e|+|f:-7,3}	-4.00
+#{e|-|:7,3}	4
+#{e|-|f:7,3}	4.00
+#{e|-|:2.6,1.5}	1
+#{e|-|f:2.6,1.5}	1.10
+#{e|-|:-7,3}	-10
+#{e|-|f:-7,3}	-10.00
+#{e|*|:7,3}	21
+#{e|*|f:7,3}	21.00
+#{e|*|:2.6,1.5}	2
+#{e|*|f:2.6,1.5}	3.90
+#{e|*|:-7,3}	-21
+#{e|*|f:-7,3}	-21.00
+#{e|/|:7,3}	2
+#{e|/|f:7,3}	2.33
+#{e|/|:2.6,1.5}	2
+#{e|/|f:2.6,1.5}	1.73
+#{e|/|:-7,3}	-2
+#{e|/|f:-7,3}	-2.33
+#{e|%|:7,3}	1
+#{e|%|f:7,3}	1.00
+#{e|%|:2.6,1.5}	0
+#{e|%|f:2.6,1.5}	1.10
+#{e|%|:-7,3}	-1
+#{e|%|f:-7,3}	-1.00
+#{e|m|:7,3}	1
+#{e|m|f:7,3}	1.00
+#{e|m|:2.6,1.5}	0
+#{e|m|f:2.6,1.5}	1.10
+#{e|m|:-7,3}	-1
+#{e|m|f:-7,3}	-1.00
+#{e|==|:7,3}	0
+#{e|==|f:7,3}	0.00
+#{e|==|:2.6,1.5}	0
+#{e|==|f:2.6,1.5}	0.00
+#{e|==|:-7,3}	0
+#{e|==|f:-7,3}	0.00
+#{e|!=|:7,3}	1
+#{e|!=|f:7,3}	1.00
+#{e|!=|:2.6,1.5}	1
+#{e|!=|f:2.6,1.5}	1.00
+#{e|!=|:-7,3}	1
+#{e|!=|f:-7,3}	1.00
+#{e|<|:7,3}	0
+#{e|<|f:7,3}	0.00
+#{e|<|:2.6,1.5}	0
+#{e|<|f:2.6,1.5}	0.00
+#{e|<|:-7,3}	1
+#{e|<|f:-7,3}	1.00
+#{e|>|:7,3}	1
+#{e|>|f:7,3}	1.00
+#{e|>|:2.6,1.5}	1
+#{e|>|f:2.6,1.5}	1.00
+#{e|>|:-7,3}	0
+#{e|>|f:-7,3}	0.00
+#{e|<=|:7,3}	0
+#{e|<=|f:7,3}	0.00
+#{e|<=|:2.6,1.5}	0
+#{e|<=|f:2.6,1.5}	0.00
+#{e|<=|:-7,3}	1
+#{e|<=|f:-7,3}	1.00
+#{e|>=|:7,3}	1
+#{e|>=|f:7,3}	1.00
+#{e|>=|:2.6,1.5}	1
+#{e|>=|f:2.6,1.5}	1.00
+#{e|>=|:-7,3}	0
+#{e|>=|f:-7,3}	0.00
+#{e|x|:7,3}	\z
+#{e|x|f:7,3}	\z
+#{e|x|:2.6,1.5}	\z
+#{e|x|f:2.6,1.5}	\z
+#{e|x|:-7,3}	\z
+#{e|x|f:-7,3}	\z
+#{e||:7,3}	\z
+#{e||f:7,3}	\z
+#{e||:2.6,1.5}	\z
+#{e||f:2.6,1.5}	\z
+#{e||:-7,3}	\z
+#{e||f:-7,3}	\z
+#{e|+|f|4:5.5,3}	8.5000
+#{e|*|f|0:5.5,3}	16
+#{e|/|f|10:1,3}	0.3333333333
+#{e|/|f|100:1,3}	0.3333333333333333148296162562473909929394721984863281250000000000000000000000000000000000000000000000
+#{e|/|f|101:1,3}	\z
+#{e|/|f|-3:1,3}	0.333333
+#{e|/|f|x:1,3}	\z
+#{e|/||3:10,3}	3.000
+#{e|/|:5,0}	-9223372036854775808
+#{e|/|f:5,0}	inf
+#{e|/|f:-5,0}	-inf
+#{e|/|f:0,0}	-nan
+#{e|m|:5,0}	-9223372036854775808
+#{e|+|:a,1}	\z
+#{e|+|:1,b}	\z
+#{e|+|:1}	\z
+#{e|+|:,}	0
+#{e|+|:1,}	1
+#{e|+|:0x10,1}	17
+#{e|+|: 1,1}	2
+#{e|+|:1 ,1}	\z
+#{e|+|:1e3,1}	1001
+#{e|+|:1e30,1}	-9223372036854775808
+#{e|+|f:1e30,1}	1000000000000000019884624838656.00
+#{e|+|:#{window_index},#{@neg}}	-5
+#{e|+|:#{e|*|:2,3},#{e|-|:5,1}}	10
+#{e|==|f:0.1,0.10000000001}	1.00
+#{e|-|:0,0}	0
+#{e|*|:-1,0}	0
+#{e|*|f:-1,0}	-0.00
+#{e:1,2}	\z
+#{e+:1,2}	\z
+#{e/+/:3,4}	7
+# characters and repeats
+#{a:98}	b
+#{a:31}	\z
+#{a:32}	\x20
+#{a:126}	~
+#{a:127}	\z
+#{a:x}	\z
+#{a:}	\z
+#{a:#{e|+|:60,5}}	A
+#{R:a,3}	aaa
+#{R:ab,2}	abab
+#{R:a,0}	\z
+#{R:a,-1}	\z
+#{R:a}	\n
+#{R:a,x}	\z
+#{R:,3}	\z
+#{n:#{R:x,300}}	300
+#{n:#{R:abcdefgh,8192}}	65536
+#{R:abcdefgh,8193}	\z
+#{n:#{R:x,10000}}	10000
+#{R:x,10001}	\z
+#{n:#{R:#{R:x,256},256}}	65536
+#{R:#{R:x,256},257}	\z
+#{R:#{session_name} ,2}	main main\x20
+# lengths
+#{n:@s}	10
+#{w:@s}	10
+#{=3:@s}	abc
+#{=-3:@s}	hij
+#{=0:@s}	abcdefghij
+#{=1:@s}	a
+#{=-1:@s}	j
+#{=2:@s}	ab
+#{=/3/~:@s}	abc~
+#{=/-3/~:@s}	~hij
+#{=/30/~:@s}	abcdefghij
+#{p12:@s}	abcdefghij \x20
+#{p-12:@s}	  abcdefghij
+#{p3:@s}	abcdefghij
+#{=4;p6:@s}	abcd \x20
+#{=/2/..;p-5:@s}	 ab..
+#{p5;=2:@s}	ab  \x20
+#{w;=1:@s}	1
+#{n:@greek}	6
+#{w:@greek}	3
+#{=3:@greek}	αβγ
+#{=-3:@greek}	αβγ
+#{=0:@greek}	αβγ
+#{=1:@greek}	α
+#{=-1:@greek}	γ
+#{=2:@greek}	αβ
+#{=/3/~:@greek}	αβγ
+#{=/-3/~:@greek}	αβγ
+#{=/30/~:@greek}	αβγ
+#{p12:@greek}	αβγ        \x20
+#{p-12:@greek}	         αβγ
+#{p3:@greek}	αβγ
+#{=4;p6:@greek}	αβγ  \x20
+#{=/2/..;p-5:@greek}	 αβ..
+#{p5;=2:@greek}	αβ  \x20
+#{w;=1:@greek}	1
+#{n:@cjk}	6
+#{w:@cjk}	4
+#{=3:@cjk}	中
+#{=-3:@cjk}	文
+#{=0:@cjk}	中文
+#{=1:@cjk}	\z
+#{=-1:@cjk}	\z
+#{=2:@cjk}	中
+#{=/3/~:@cjk}	中~
+#{=/-3/~:@cjk}	~文
+#{=/30/~:@cjk}	中文
+#{p12:@cjk}	中文       \x20
+#{p-12:@cjk}	        中文
+#{p3:@cjk}	中文
+#{=4;p6:@cjk}	中文 \x20
+#{=/2/..;p-5:@cjk}	 中..
+#{p5;=2:@cjk}	中  \x20
+#{w;=1:@cjk}	0
+#{n:@styled}	25
+#{w:@styled}	6
+#{=3:@styled}	#[fg=red]abc
+#{=-3:@styled}	#[fg=red]#[default]def
+#{=0:@styled}	#[fg=red]abc#[default]def
+#{=1:@styled}	#[fg=red]a
+#{=-1:@styled}	#[fg=red]#[default]f
+#{=2:@styled}	#[fg=red]ab
+#{=/3/~:@styled}	#[fg=red]abc~
+#{=/-3/~:@styled}	~#[fg=red]#[default]def
+#{=/30/~:@styled}	#[fg=red]abc#[default]def
+#{p12:@styled}	#[fg=red]abc#[default]def
+#{p-12:@styled}	#[fg=red]abc#[default]def
+#{p3:@styled}	#[fg=red]abc#[default]def
+#{=4;p6:@styled}	#[fg=red]abc#[default]d
+#{=/2/..;p-5:@styled}	#[fg=red]ab..
+#{p5;=2:@styled}	#[fg=red]ab
+#{w;=1:@styled}	1
+#{n:@styled2}	23
+#{w:@styled2}	14
+#{=3:@styled2}	##[f
+#{=-3:@styled2}	c###[bold]d
+#{=0:@styled2}	##[fg=red]abc###[bold]d
+#{=1:@styled2}	##
+#{=-1:@styled2}	#[bold]d
+#{=2:@styled2}	##[
+#{=/3/~:@styled2}	##[f~
+#{=/-3/~:@styled2}	~c###[bold]d
+#{=/30/~:@styled2}	##[fg=red]abc###[bold]d
+#{p12:@styled2}	##[fg=red]abc###[bold]d
+#{p-12:@styled2}	##[fg=red]abc###[bold]d
+#{p3:@styled2}	##[fg=red]abc###[bold]d
+#{=4;p6:@styled2}	##[fg\x20
+#{=/2/..;p-5:@styled2}	##[..
+#{p5;=2:@styled2}	##[ \x20
+#{w;=1:@styled2}	1
+#{n:@open}	11
+#{w:@open}	0
+#{=3:@open}	abc
+#{=-3:@open}	abc#[fg=red
+#{=0:@open}	abc#[fg=red
+#{=1:@open}	a
+#{=-1:@open}	abc#[fg=red
+#{=2:@open}	ab
+#{=/3/~:@open}	abc~
+#{=/-3/~:@open}	abc#[fg=red
+#{=/30/~:@open}	abc~
+#{p12:@open}	abc#[fg=red\x20
+#{p-12:@open}	 abc#[fg=red
+#{p3:@open}	abc#[fg=red
+#{=4;p6:@open}	abc  \x20
+#{=/2/..;p-5:@open}	 ab..
+#{p5;=2:@open}	ab  \x20
+#{w;=1:@open}	1
+#{n:@wide}	9
+#{w:@wide}	7
+#{=3:@wide}	a中
+#{=-3:@wide}	文c
+#{=0:@wide}	a中b文c
+#{=1:@wide}	a
+#{=-1:@wide}	c
+#{=2:@wide}	a
+#{=/3/~:@wide}	a中~
+#{=/-3/~:@wide}	~文c
+#{=/30/~:@wide}	a中b文c
+#{p12:@wide}	a中b文c    \x20
+#{p-12:@wide}	     a中b文c
+#{p3:@wide}	a中b文c
+#{=4;p6:@wide}	a中b \x20
+#{=/2/..;p-5:@wide}	  a..
+#{p5;=2:@wide}	a   \x20
+#{w;=1:@wide}	1
+#{n:@ctl}	5
+#{w:@ctl}	3
+#{=3:@ctl}	abc
+#{=-3:@ctl}	a\tb\x01c
+#{=0:@ctl}	a\tb\x01c
+#{=1:@ctl}	a
+#{=-1:@ctl}	c
+#{=2:@ctl}	ab
+#{=/3/~:@ctl}	abc~
+#{=/-3/~:@ctl}	a\tb\x01c
+#{=/30/~:@ctl}	abc~
+#{p12:@ctl}	a\tb\x01c        \x20
+#{p-12:@ctl}	         a\tb\x01c
+#{p3:@ctl}	a\tb\x01c
+#{=4;p6:@ctl}	abc  \x20
+#{=/2/..;p-5:@ctl}	 ab..
+#{p5;=2:@ctl}	ab  \x20
+#{w;=1:@ctl}	1
+#{n:@marks}	21
+#{w:@marks}	8
+#{=3:@marks}	á👨
+#{=-3:@marks}	‍👧z
+#{=0:@marks}	á👨‍👩‍👧z
+#{=1:@marks}	á
+#{=-1:@marks}	z
+#{=2:@marks}	á
+#{=/3/~:@marks}	á👨~
+#{=/-3/~:@marks}	~‍👧z
+#{=/30/~:@marks}	á👨‍👩‍👧z
+#{p12:@marks}	á👨‍👩‍👧z   \x20
+#{p-12:@marks}	    á👨‍👩‍👧z
+#{p3:@marks}	á👨‍👩‍👧z
+#{=4;p6:@marks}	á👨‍  \x20
+#{=/2/..;p-5:@marks}	  á..
+#{p5;=2:@marks}	á   \x20
+#{w;=1:@marks}	1
+#{n:@empty}	0
+#{w:@empty}	0
+#{=3:@empty}	\z
+#{=-3:@empty}	\z
+#{=0:@empty}	\z
+#{=1:@empty}	\z
+#{=-1:@empty}	\z
+#{=2:@empty}	\z
+#{=/3/~:@empty}	\z
+#{=/-3/~:@empty}	\z
+#{=/30/~:@empty}	\z
+#{p12:@empty}	           \x20
+#{p-12:@empty}	           \x20
+#{p3:@empty}	  \x20
+#{=4;p6:@empty}	     \x20
+#{=/2/..;p-5:@empty}	    \x20
+#{p5;=2:@empty}	    \x20
+#{w;=1:@empty}	0
+#{n:@hash}	3
+#{w:@hash}	3
+#{=3:@hash}	a#b
+#{=-3:@hash}	a#b
+#{=0:@hash}	a#b
+#{=1:@hash}	a
+#{=-1:@hash}	b
+#{=2:@hash}	a#
+#{=/3/~:@hash}	a#b
+#{=/-3/~:@hash}	a#b
+#{=/30/~:@hash}	a#b
+#{p12:@hash}	a#b        \x20
+#{p-12:@hash}	         a#b
+#{p3:@hash}	a#b
+#{=4;p6:@hash}	a#b  \x20
+#{=/2/..;p-5:@hash}	 a#..
+#{p5;=2:@hash}	a#  \x20
+#{w;=1:@hash}	1
+#{V1} #{w:V1}	#0 2
+#{=1:V1}	#
+#{=2:V1}	#0
+#{=3:V1}	#0
+#{=4:V1}	#0
+#{=-1:V1}	0
+#{=-2:V1}	#0
+#{=-3:V1}	#0
+#{=-7:V1}	#0
+#{=-8:V1}	#0
+#{=-9:V1}	#0
+#{V2} #{w:V2}	###[bg=yellow]0 2
+#{=1:V2}	###[bg=yellow]
+#{=2:V2}	###[bg=yellow]0
+#{=3:V2}	###[bg=yellow]0
+#{=4:V2}	###[bg=yellow]0
+#{=-1:V2}	#[bg=yellow]0
+#{=-2:V2}	###[bg=yellow]0
+#{=-3:V2}	###[bg=yellow]0
+#{=-7:V2}	###[bg=yellow]0
+#{=-8:V2}	###[bg=yellow]0
+#{=-9:V2}	###[bg=yellow]0
+#{V3} #{w:V3}	#0123456 8
+#{=1:V3}	#
+#{=2:V3}	#0
+#{=3:V3}	#01
+#{=4:V3}	#012
+#{=-1:V3}	6
+#{=-2:V3}	56
+#{=-3:V3}	456
+#{=-7:V3}	0123456
+#{=-8:V3}	#0123456
+#{=-9:V3}	#0123456
+#{V4} #{w:V4}	##0123456 8
+#{=1:V4}	##
+#{=2:V4}	##0
+#{=3:V4}	##01
+#{=4:V4}	##012
+#{=-1:V4}	6
+#{=-2:V4}	56
+#{=-3:V4}	456
+#{=-7:V4}	0123456
+#{=-8:V4}	##0123456
+#{=-9:V4}	##0123456
+#{V5} #{w:V5}	###0123456 9
+#{=1:V5}	##
+#{=2:V5}	####
+#{=3:V5}	####0
+#{=4:V5}	####01
+#{=-1:V5}	6
+#{=-2:V5}	56
+#{=-3:V5}	456
+#{=-7:V5}	0123456
+#{=-8:V5}	##0123456
+#{=-9:V5}	###0123456
+#{V6} #{w:V6}	#[bg=yellow]0123456 7
+#{=1:V6}	#[bg=yellow]0
+#{=2:V6}	#[bg=yellow]01
+#{=3:V6}	#[bg=yellow]012
+#{=4:V6}	#[bg=yellow]0123
+#{=-1:V6}	#[bg=yellow]6
+#{=-2:V6}	#[bg=yellow]56
+#{=-3:V6}	#[bg=yellow]456
+#{=-7:V6}	#[bg=yellow]0123456
+#{=-8:V6}	#[bg=yellow]0123456
+#{=-9:V6}	#[bg=yellow]0123456
+#{V7} #{w:V7}	##[bg=yellow]0123456 19
+#{=1:V7}	##
+#{=2:V7}	##[
+#{=3:V7}	##[b
+#{=4:V7}	##[bg
+#{=-1:V7}	6
+#{=-2:V7}	56
+#{=-3:V7}	456
+#{=-7:V7}	0123456
+#{=-8:V7}	]0123456
+#{=-9:V7}	w]0123456
+#{V8} #{w:V8}	###[bg=yellow]0123456 8
+#{=1:V8}	###[bg=yellow]
+#{=2:V8}	###[bg=yellow]0
+#{=3:V8}	###[bg=yellow]01
+#{=4:V8}	###[bg=yellow]012
+#{=-1:V8}	#[bg=yellow]6
+#{=-2:V8}	#[bg=yellow]56
+#{=-3:V8}	#[bg=yellow]456
+#{=-7:V8}	#[bg=yellow]0123456
+#{=-8:V8}	###[bg=yellow]0123456
+#{=-9:V8}	###[bg=yellow]0123456
+#{V9} #{w:V9}	####[bg=yellow]0123456 20
+#{=1:V9}	##
+#{=2:V9}	####
+#{=3:V9}	####[
+#{=4:V9}	####[b
+#{=-1:V9}	6
+#{=-2:V9}	56
+#{=-3:V9}	456
+#{=-7:V9}	0123456
+#{=-8:V9}	]0123456
+#{=-9:V9}	w]0123456
+#{V10} #{w:V10}	#####[bg=yellow]0123456 9
+#{=1:V10}	###[bg=yellow]
+#{=2:V10}	#####[bg=yellow]
+#{=3:V10}	#####[bg=yellow]0
+#{=4:V10}	#####[bg=yellow]01
+#{=-1:V10}	#[bg=yellow]6
+#{=-2:V10}	#[bg=yellow]56
+#{=-3:V10}	#[bg=yellow]456
+#{=-7:V10}	#[bg=yellow]0123456
+#{=-8:V10}	###[bg=yellow]0123456
+#{=-9:V10}	#####[bg=yellow]0123456
+#{=:@s}	abcdefghij
+#{=/x:@s}	abcdefghij
+#{=/3/#{session_name}:@s}	abcmain
+#{=/3/#,:@s}	abc,
+#{=/3/#}:@s}	abc}
+#{=|3|/:@s}	abc/
+#{=10001:@s}	abcdefghij
+#{=3;=5:@s}	abcde
+#{=5;=3:@s}	abc
+#{=/3/a;=5:@s}	abcdea
+#{p:@s}	abcdefghij
+#{p/12:@s}	abcdefghij \x20
+#{p10001:@s}	abcdefghij
+#{n;w:@greek}	1
+#{=3:#{@s}}	abc
+#{=3:x#{@s}}	xab
+#{=3:abc}	\z
+#{=#{l:3}:@s}	\z
+#{=#{e|+|:1,2}:@s}	\z
+# paths and literals
+#{b:@path}	foo
+#{d:@path}	/usr/local/bin
+#{b;d:@path}	.
+#{b:@slash}	bar foo
+#{d:@slash}	foo
+#{b;d:@slash}	.
+#{b:@empty}	.
+#{d:@empty}	.
+#{b;d:@empty}	.
+#{b:@s}	abcdefghij
+#{d:@s}	.
+#{b;d:@s}	.
+#{b:nothing}	\z
+#{d:nothing}	\z
+#{b;d:nothing}	\z
+#{l:#{}}	#{}
+#{l:#{session_name}}	#{session_name}
+#{l:##{}	#{
+#{l:#{#}}}	#{#}}
+#{l:a#,b#:c##d}	a,b:c#d
+#{l:%H}	%H
+#{l:}	\z
+#{l;n:abc}	3
+#{l;=2:abc}	ab
+#{l;p5:abc}|	abc  |
+#{l;s/b/x/:abc}	axc
+# substitutions
+#{s/a/x/:@sub}	xbABxb
+#{s/A/x/i:@sub}	xbxBxb
+#{s/a/x/i:@sub}	xbxBxb
+#{s/b/#,/:@sub}	a,ABa,
+#{s/^a/x/:@sub}	xbABab
+#{s/b$/x/:@sub}	abABax
+#{s/(a)(b)/\\2\\1/:@sub}	baABba
+#{s/(a)(b)/\\2\\1/i:@sub}	baBAba
+#{s/(a)|(b)/[\\1|\\2]/:@sub}	[a|2][1|b]AB[a|2][1|b]
+#{s/a/\\0\\0/:@sub}	aabABaab
+#{s/a/\\\\/:@sub}	\\bAB\\b
+#{s/a/\\x/:@sub}	xbABxb
+#{s/a/&/:@sub}	&bAB&b
+#{s/x*/-/:@sub}	a-b-A-B-a-b-
+#{s/a*/-/:@sub}	-b-A-B-b-
+#{s/b*/-/:@sub}	a-A-B-a-
+#{s/$/!/:@sub}	abABab!
+#{s/^/!/:@sub}	!abABab
+#{s/^x/!/:@sub}	abABab
+#{s/z/!/:@sub}	abABab
+#{s/(/!/:@sub}	abABab
+#{s//!/:@sub}	abABab
+#{s/a//:@sub}	bABb
+#{s/a:@sub}	abABab
+#{s/a/:@sub}	abABab
+#{s/./x/:@empty}	\z
+#{s|foo/|bar/|:@slash}	bar/bar bar/
+#{s/#:/_/:@v}	foo_bar
+#{s/o/#:/:@v}	f:::bar
+#{s/o/0/;s/0/1/:@v}	f11:bar
+#{s/foo/#{session_name}/:@v}	main:bar
+#{s/#{l:foo}/x/:@v}	x:bar
+#{s/a/x/;=3:@sub}	xbA
+#{=3;s/a/x/:@sub}	xbA
+#{s/[A-Z]/x/:@sub}	abxxab
+#{s/ab/x/:#{@sub} ab}	xABx x
+#{s/a/b/:session_name}	mbin
+#{s/(a)(z?)/<\\2>/:@sub}	<2>bAB<2>b
+#{s/β/b/:@greek}	αbγ
+#{s/./x/:@greek}	xxx
+#{s/a.b/x/:@nl}	x
+#{E;s/n/x/:@f}	maix/0
+# expansion
+#{E:@f}	main/0
+#{T:@f}	main/0
+#{E:@fc}	yes,no
+#{E:@twice}	<win><win>
+#{E:@bad}	\z
+a#{E:@bad}b	ab
+#{E:@again}	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+#{n;E:@again}	99
+#{w:#{E:@again}}	98
+#{T:@again}	xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+#{E:@s}	abcdefghij
+#{E:@year}	%Y %%H
+#{E:nothing}	\z
+#{E:#{@f}}	main/0
+#{E:##{session_name}}	}
+#{E;b:@path}	foo
+#{T:@hash}	a#b
+#{E:@hash}	a#b
+#{E:@list}	1,2,3
+#{E;T:@f}	main/0
+# time
+#{t:@ts}	Sun Sep  9 01:46:40 2001
+#{t/p:@ts}	Sep01
+#{t/f/%Y-%m-%d:@ts}	2001-09-09
+#{t/f/%H#:%M:@ts}	01:46
+#{t/f/%H#,%M#}:@ts}	01,46}
+#{t/f/#{l:%Y}:@ts}	2001
+#{t/f/%%Y:@ts}	%Y
+#{t/f/:@ts}	Sun Sep  9 01:46:40 2001
+#{t/f:@ts}	Sun Sep  9 01:46:40 2001
+#{t/x:@ts}	Sun Sep  9 01:46:40 2001
+#{t:@s}	\z
+#{t:@false}	\z
+#{t:@empty}	\z
+#{t:@neg}	\z
+#{t:FOO}	\z
+#{t:nothing}	\z
+#{t;=3:@ts}	Sun
+#{?#{t:@ts},a,b}	a
+#{t:#{@ts}}	1000000000
+# colours
+#{c:red}	800000
+#{c/f:red}	\x1b[31m
+#{c/b:red}	\x1b[41m
+#{c/fb:red}	\x1b[41m
+#{c/x:red}	800000
+#{c:brightred}	ff0000
+#{c/f:brightred}	\x1b[91m
+#{c/b:brightred}	\x1b[101m
+#{c/fb:brightred}	\x1b[101m
+#{c/x:brightred}	ff0000
+#{c:colour1}	800000
+#{c/f:colour1}	\x1b[38;5;1m
+#{c/b:colour1}	\x1b[48;5;1m
+#{c/fb:colour1}	\x1b[48;5;1m
+#{c/x:colour1}	800000
+#{c:colour123}	87ffff
+#{c/f:colour123}	\x1b[38;5;123m
+#{c/b:colour123}	\x1b[48;5;123m
+#{c/fb:colour123}	\x1b[48;5;123m
+#{c/x:colour123}	87ffff
+#{c:#112233}	112233
+#{c/f:#112233}	\x1b[38;2;17;34;51m
+#{c/b:#112233}	\x1b[48;2;17;34;51m
+#{c/fb:#112233}	\x1b[48;2;17;34;51m
+#{c/x:#112233}	112233
+#{c:##112233}	112233
+#{c/f:##112233}	\x1b[38;2;17;34;51m
+#{c/b:##112233}	\x1b[48;2;17;34;51m
+#{c/fb:##112233}	\x1b[48;2;17;34;51m
+#{c/x:##112233}	112233
+#{c:default}	\z
+#{c/f:default}	\x1b[39m
+#{c/b:default}	\x1b[49m
+#{c/fb:default}	\x1b[49m
+#{c/x:default}	\z
+#{c:terminal}	\z
+#{c/f:terminal}	\x1b[39m
+#{c/b:terminal}	\x1b[49m
+#{c/fb:terminal}	\x1b[49m
+#{c/x:terminal}	\z
+#{c:none}	\z
+#{c/f:none}	\x1b[0m
+#{c/b:none}	\x1b[0m
+#{c/fb:none}	\x1b[0m
+#{c/x:none}	\z
+#{c:nosuch}	\z
+#{c/f:nosuch}	\z
+#{c/b:nosuch}	\z
+#{c/fb:nosuch}	\z
+#{c/x:nosuch}	\z
+#{c:}	\z
+#{c/f:}	\z
+#{c/b:}	\z
+#{c/fb:}	\z
+#{c/x:}	\z
+#{c:#{l:red}}	800000
+#{c/f:#{l:red}}	\x1b[31m
+#{c/b:#{l:red}}	\x1b[41m
+#{c/fb:#{l:red}}	\x1b[41m
+#{c/x:#{l:red}}	800000
+#{c:themered}	\z
+#{c/f:themered}	\x1b[39m
+#{c/b:themered}	\x1b[49m
+#{c/fb:themered}	\x1b[49m
+#{c/x:themered}	\z
+#{c:grey50}	7f7f7f
+#{c/f:grey50}	\x1b[38;2;127;127;127m
+#{c/b:grey50}	\x1b[48;2;127;127;127m
+#{c/fb:grey50}	\x1b[48;2;127;127;127m
+#{c/x:grey50}	7f7f7f
+#{c:bg}	\z
+#{c/f:bg}	\z
+#{c/b:bg}	\z
+#{c/fb:bg}	\z
+#{c/x:bg}	\z
+# names that exist
+#{N/s:main}	1
+#{N/s:ma}	0
+#{N/w:two}	1
+#{N/w:o}	0
+#{N:two}	1
+#{N/x:two}	\z
+#{N/s:#{session_name}}	1
+#{N/w:#W}	1
+# loops
+#{S:#S }	main other\x20
+#{S:#{session_name}#{?loop_last_flag,.,,}}	mainother.
+#{S:#{loop_index}#{session_windows} ,[#S]}	03 11\x20
+#{W:#I:#W#F }	0:win* 1:two 2:three 3\x20
+#{W:#I:#W#F ,<#I:#W#F>}	<0:win*>1:two 2:three 3\x20
+#{W:#I#{?window_after_active,+,}#{?window_before_active,-,} }	0 1+ 2\x20
+#{W:(#{prev_window_index}|#{next_window_index}|#{prev_window_active}|#{next_window_active})}	(|1||0)(0|2|1|0)(1||0|)
+#{W:(#{prev_@w}|#{next_@w}|#{next_@x}|#{@w})}	(|second|only two|pane)(window|||second)(second|||global-window)
+#{W:#{P:#D }/}	%0 %3 /%1 /%2 /
+#{P:#P#D }	0%0 1%3\x20
+#{P:#P,<#P>}	<0>1
+#{P:#{pane_active}#{loop_last_flag}}	1001
+#{S:#{W:#I}/}	012/0/
+#{S:#{S:#S}/}	mainother/mainother/
+#{n:#{W:x}}	3
+#{=2:#{W:#I}}	01
+#{W;=2:#I}	01
+#{W;s/1/x/:#I}	0x2
+#{L:x}	\z
+#{W:}	\z
+#{W:,x}	x
+#{W:a}	aaa
+#{W:a#,b}	a,ba,ba,b
+#{W:#{E:@f} }	main/0 main/1 main/2\x20
+#{E;W:#I}	012
+#{?#{W:x},a,b}	a
+#{W;P:#I#P }	00 10 20\x20
+#{W:#{line}#{loop_index}}	012
+#{line}	3
+# options and environment
+#{O:#{?option_is_user,#{option_name}=#{option_value} ,}}	@level=session\x20
+#{O/s:#{?option_is_user,#{option_name}=#{option_value} ,}}	@level=session\x20
+#{O/g:#{?option_is_user,#{option_name} ,}}	@again @all @bad @cjk @ctl @empty @f @false @fc @greek @hash @job @level @list @marks @name @neg @nl @only-global @open @path @s @slash @sp @sq @styled @styled2 @sub @true @ts @twice @twice2 @v @wide @year\x20
+#{O/w:#{option_name}=#{option_value}#{loop_last_flag} }	@w=window0 automatic-rename=off1\x20
+#{O/wg:#{?option_is_user,#{option_name}=#{option_value} ,}}	@w=global-window\x20
+#{O/p:#{option_name}=#{option_value} }	@w=pane\x20
+#{O/pg:#{option_name}}	\z
+#{O/v:#{?#{m:command-alias,#{option_name}},#{option_array_index}/#{option_array_key}/#{option_array_first}#{option_array_last}/#{option_array_count}/#{option_value} ,}}	0/0/10/7/split-pane=split-window 1/1/00/7/splitp=split-window 2/2/00/7/server-info=show-messages -JT 3/3/00/7/info=show-messages -JT 4/4/00/7/choose-window=choose-tree -w 5/5/00/7/choose-session=choose-tree -s 100/100/01/7/zoom=resize-pane -Z\x20
+#{O/v:#{?option_is_user,#{option_name}#{option_is_array}[#{option_array_index}]#{option_array_first}#{option_array_last}#{option_array_count} ,}}	@level0[]000 @server0[]000\x20
+#{O/g:#{?#{m:status-l*,#{option_name}},#{option_name}=#{option_value} ,}}	status-left=[#{session_name}]  status-left-length=10 status-left-style=default\x20
+#{O/g:#{?#{m:mouse*,#{option_name}},#{option_name}=#{option_value} ,}}	mouse=on\x20
+#{O/g:#{?#{m:after-new-*,#{option_name}},#{option_name}#{option_is_hook}#{option_is_array}#{option_array_count}[#{option_array_first}#{option_array_last}] ,}}	after-new-session110[11] after-new-window110[11]\x20
+#{O/x:#{option_name}}	\z
+#{O/v:#{?loop_last_flag,#{option_name},}}	variation-selector-always-wide
+#{V:#{?#{m:T_*,#{environ_name}},#{environ_name}=#{environ_value}#{environ_hidden}#{environ_removed} ,}}	T_BOTH=session00 T_SESSION=#{session_name}00 T_UNSET=01\x20
+#{V/s:#{?#{m:T_*,#{environ_name}},#{environ_name} ,}}	T_BOTH T_SESSION T_UNSET\x20
+#{V/g:#{?#{m:T_*,#{environ_name}},#{environ_name}=#{environ_value}#{environ_hidden}#{environ_removed} ,}}	T_BOTH=global00 T_GLOBAL=global00 T_HIDDEN=hidden10 T_UNSET=global00\x20
+#{V/x:#{environ_name}}	\z
+# modifiers that are not right
+#{x:@s}	\z
+#{l}	\z
+#{l;:@s}	@s
+#{;l:@s}	@s
+#{;;:@s}	\z
+#{=5;x:@s}	\z
+#{=5x:@s}	abcdefghij
+#{=/5:@s}	abcde
+#{=/5/:@s}	abcde
+#{=/5/a/:@s}	abcdea
+#{=/5/a/b:@s}	abcdea
+#{=/5/a;b:@s}	abcdea
+#{=5 :@s}	abcdefghij
+#{==}	\z
+#{==:}	\n
+#{=5@s}	\z
+#{b@path}	\z
+#{b:}	\z
+#{b::@path}	\z
+#{:@s}	abcdefghij
+#{::@s}	\z
+#{&&}	\z
+#{&:1}	\z
+#{m}	\z
+#{m/r}	\z
+#{q/s}	\z
+#{E}	\z
+#{!}	\z
+#{!@true}	\z
+#{?@true}	@true
+#{p-}	\z
+#{p-:@s}	abcdefghij
+#{=-:@s}	abcdefghij
+#{I:RGB}	\z
+#{I/c:RGB}	\z
+#{I/f:RGB}	\z
+#{I/e:FOO}	\z
+#{A:a,b,c}x	x
+#{A5:a,b,c}x	x
+#{C:zzz}	0
+#{C/r:zzz}	0
+#{C/ri:zzz}	0
+#{l;b:@path}	@path
+#{b;l:@path}	@path
+#{!;==:a,a}	0
+#{==;!:a,a}	0
+#{==;!=:a,a}	0
+#{=;:@s}	abcdefghij
+# jobs
+#(	\n
+#(x	\n
+a#(x)b	ab
+a#(x (y) z)b	ab
+a#(x (y z)b	a\n
+#{?@true,#(echo #,),xyz}	\z
+#{?@true,#(echo ,)xyz}	\z
