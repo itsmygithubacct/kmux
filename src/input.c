@@ -1,0 +1,122 @@
+/* SPDX-License-Identifier: MIT */
+/* What a client's keys do: key tables, the prefix, repeated keys and pasted text. */
+#define _GNU_SOURCE
+#include "bindings.h"
+#include "mode.h"
+#include "model.h"
+#include "queue.h"
+#include <string.h>
+
+typedef struct { KmKey key; KmMouse mouse; } Event;
+
+static const char *table_of(const KmClient *c) {
+    return c->key_table?c->key_table:km_options_string(c->session->options,"key-table");
+}
+void km_client_set_table(KmClient *c, const char *name) {
+    char *copy=name?km_strdup(name):NULL; km_free(c->key_table); c->key_table=copy;
+    c->table_time=km_now_ms(); km_client_redraw_status(c);
+}
+static bool default_table(const KmClient *c, const char *name) { return !strcmp(name,km_options_string(c->session->options,"key-table")); }
+static void repeat_ended(void *data) {
+    KmClient *c=data; if(!c->repeating || !c->session) return;
+    c->repeating=false; km_client_set_table(c,NULL);
+}
+static uint64_t repeat_time(const KmClient *c, const KmBinding *b) {
+    if(!b->repeat) return 0;
+    int64_t time=km_options_number(c->session->options,"repeat-time"),first=km_options_number(c->session->options,"initial-repeat-time");
+    return (uint64_t)(time && first && (!c->repeating || b->key!=c->last_key)?first:time);
+}
+static bool same_key(KmKey a, int64_t option) {
+    KmKey mask=KM_KEY_CODE|KM_KEY_MODIFIERS; return (a&mask)==((KmKey)option&mask);
+}
+/* A dead pane kept by "remain-on-exit key" goes with the next key. */
+static bool ends_dead_pane(KmPane *p, KmKey key) {
+    if(!p || !p->dead || km_key_is_mouse(key) || key==KM_KEY_FOCUS_IN || key==KM_KEY_FOCUS_OUT) return false;
+    if(!strstr(km_option_choice(p->options,"remain-on-exit"),"key")) return false;
+    km_window_remove_pane(p->window,p); return true;
+}
+static void run_binding(KmClient *c, KmItem *item, const KmBinding *b, const Event *e, const KmScope *target) {
+    if(c->flags&KM_CLIENT_READONLY) for(size_t i=0;i<km_commands_count(b->commands);++i)
+        if(!(km_commands_at(b->commands,i)->entry->flags&KM_CMD_READONLY)) { km_client_message(c,-1,"Client is read-only"); return; }
+    KmOrigin origin={.scope=*target,.key=e->key,.mouse=e->mouse,.repeat=b->repeat};
+    if(item) km_queue_insert(item,b->commands,&origin); else km_queue_append(c,b->commands,&origin);
+}
+static void to_pane(KmClient *c, KmPane *p, const Event *e) {
+    if(!p || ends_dead_pane(p,e->key) || c->flags&KM_CLIENT_READONLY) return;
+    if(e->key==KM_KEY_FOCUS_IN || e->key==KM_KEY_FOCUS_OUT) return;
+    km_pane_key(p,c,e->key,&e->mouse);
+}
+static void handle(KmClient *c, KmItem *item, Event *e) {
+    KmSession *s=c->session; KmKey key=e->key;
+    c->activity_time=km_time(); c->activity_point=km_activity_next(); km_session_touch(s);
+    KmScope target=km_scope(c,NULL,NULL,NULL); bool mouse=km_key_is_mouse(key);
+    if(mouse) {
+        if(c->flags&KM_CLIENT_READONLY || !km_client_mouse(c,&e->key,&e->mouse)) return;
+        key=e->key; km_target_from_mouse(&e->mouse,false,&target); target.client=c;
+    }
+    KmPane *p=target.pane;
+    if(key==KM_KEY_FOCUS_IN || key==KM_KEY_FOCUS_OUT) {
+        if(key==KM_KEY_FOCUS_IN) c->flags|=KM_CLIENT_FOCUSED; else c->flags&=~(unsigned)KM_CLIENT_FOCUSED;
+        km_notify(key==KM_KEY_FOCUS_IN?"client-focus-in":"client-focus-out",s,NULL,NULL,c); km_pane_focus(p); return;
+    }
+    if((mouse && !km_options_number(s->options,"mouse")) || (p && p->capture_keys && !p->closed && !mouse && !p->mode)) { to_pane(c,p,e); return; }
+
+    const char *mode_table=p && p->mode && p->mode->key_table && default_table(c,table_of(c))?p->mode->key_table(p):NULL;
+    char *table=km_strdup(mode_table?mode_table:table_of(c)); bool first=true,repeating=c->repeating;
+    for(;;) {
+        KmKey plain=key&(KM_KEY_CODE|KM_KEY_MODIFIERS); bool prefix=!strcmp(table,"prefix");
+        if(!prefix && (same_key(key,km_options_number(s->options,"prefix")) || same_key(key,km_options_number(s->options,"prefix2")))) {
+            km_client_set_table(c,"prefix"); break;
+        }
+        const KmBinding *b=km_bindings_find(table,plain);
+        int64_t limit=km_options_number(km_server.options,"prefix-timeout");
+        if(prefix && limit && km_now_ms()-c->table_time>(uint64_t)limit && !(b && c->repeating && b->repeat)) {
+            km_client_set_table(c,NULL); km_free(table); table=km_strdup(table_of(c)); first=true; continue;
+        }
+        if(!b) b=km_bindings_find(table,KM_KEY_ANY);
+        if(b) {
+            if(c->repeating && !b->repeat) { /* another key ends the row; it may still mean something itself */
+                c->repeating=false; km_client_set_table(c,NULL); km_free(table); table=km_strdup(table_of(c)); first=true; continue;
+            }
+            uint64_t repeat=repeat_time(c,b);
+            if(repeat) { c->repeating=true; c->last_key=b->key; km_timer_start(&c->repeat_timer,repeat,repeat_ended,c); }
+            else { c->repeating=false; km_client_set_table(c,NULL); }
+            run_binding(c,item,b,e,&target); break;
+        }
+        if(mouse && (key&KM_KEY_CODE)>=KM_KEY_MOUSE_BASE && ((key&KM_KEY_CODE)-KM_KEY_MOUSE_BASE)>>12==KM_MOUSE_MOVE) { to_pane(c,p,e); break; }
+        if(!default_table(c,table) || c->repeating) { /* once more in the default table */
+            first=c->repeating; c->repeating=false; km_client_set_table(c,NULL);
+            km_free(table); table=km_strdup(table_of(c)); continue;
+        }
+        /* A key after the prefix that means nothing is not typed into the program. */
+        if(first || repeating) to_pane(c,p,e);
+        else km_client_set_table(c,NULL);
+        break;
+    }
+    km_free(table);
+    if(c->session) c->session->current->window->latest=c;
+}
+static KmResult queued_key(KmItem *i, void *data) {
+    Event *e=data; KmClient *c=i->client;
+    if(c->session && c->session->current && !(c->flags&(KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED|KM_CLIENT_EXITING))) handle(c,i,e);
+    km_free(e); return KM_DONE;
+}
+void km_client_key(KmClient *c, KmKey key, const KmMouse *m) {
+    if(!c->session || !c->session->current || c->flags&(KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED|KM_CLIENT_EXITING)) return;
+    if(!(c->flags&KM_CLIENT_READONLY) && key!=KM_KEY_FOCUS_IN && key!=KM_KEY_FOCUS_OUT) {
+        if(c->message) { if(c->message_ignore_keys) return; km_client_clear_message(c); }
+        if(ends_dead_pane(c->session->current->window->active,key)) return;
+    }
+    /* After earlier commands, which may change what this key means. */
+    Event *e=km_alloc(sizeof(*e)); e->key=key; if(m) e->mouse=*m;
+    km_queue_append_callback(c,"key",queued_key,e);
+}
+void km_client_paste(KmClient *c, const void *bytes, size_t n) {
+    if(!c->session || !c->session->current || c->flags&KM_CLIENT_READONLY) return;
+    KmPane *p=c->session->current->window->active; if(!p) return;
+    bool marks=(p->screen->mode&KM_MODE_BRACKETPASTE)!=0; KmBuf out={0};
+    if(marks) km_buf_add_string(&out,"\033[200~");
+    km_buf_add(&out,bytes,n);
+    if(marks) km_buf_add_string(&out,"\033[201~");
+    km_pane_write(p,km_buf_data(&out),km_buf_length(&out)); km_buf_free(&out);
+}

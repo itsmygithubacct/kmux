@@ -163,6 +163,7 @@ static bool wants_server(int argc, char **argv) {
     for(int i=0;i<argc;++i) values[i].string=km_strdup(argv[i]);
     KmParseInput input={.flags=KM_PARSE_ONLY};
     KmCommandList *list=km_parse_arguments(values,(unsigned)argc,&input,&error);
+    for(int i=0;i<argc;++i) km_free(values[i].string);
     km_free(values); km_free(error); /* the server reports errors, if there is one */
     if(!list) return false;
     for(size_t i=0;i<km_commands_count(list);++i) if(km_commands_at(list,i)->entry->flags&KM_CMD_START_SERVER) wants=true;

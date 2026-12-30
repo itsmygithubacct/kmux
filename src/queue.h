@@ -2,6 +2,7 @@
 #ifndef KMUX_QUEUE_H
 #define KMUX_QUEUE_H
 #include "command.h"
+#include "format.h"
 #include "model.h"
 
 /* Commands wait in a queue and run one at a time: one queue for each client and one for
@@ -19,6 +20,7 @@ struct KmItem {
     KmState *state; KmCommandList *list; unsigned group; bool waiting; void *data;
     KmResult (*callback)(struct KmItem *, void *); const char *name;
     struct KmQueue *queue; struct KmItem *next; uint64_t number; int64_t time; bool from_control;
+    bool fired,continued; struct KmItem *inserted; /* for queue.c */
 };
 typedef struct {                 /* where a list comes from; all may be zero */
     KmScope scope;               /* current target; empty: found from the client */
@@ -34,6 +36,9 @@ void km_queue_insert_callback(KmItem *after, const char *name, KmResult (*)(KmIt
 void km_item_continue(KmItem *);
 void km_queues_run(void);        /* called by the server before it sleeps */
 KmItem *km_queue_running(KmClient *);
+void km_queue_client_lost(KmClient *); /* what is left fails */
+/* Runs a hook after an item, or in the server's queue. Adds to formats. */
+void km_hook_run(KmItem *after, const char *name, const KmScope *, KmFormat *formats);
 
 /* Text for whoever asked: the client's stdout, a control reply, the message line or a pager in the
  * pane, whichever fits. error also makes the client exit with 1. */
