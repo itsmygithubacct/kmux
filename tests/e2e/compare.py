@@ -315,6 +315,7 @@ def list_setup(s, *more, cols=80, rows=24):
     s.run("split-window", "-d", "-t", "one:second", "echo pane C; exec cat", show=False)
     s.run("new-session", "-d", "-s", "two", "-n", "third", "-x", "80", "-y", "24", "echo pane D; exec cat", show=False)
     for pane, title in (("one:0.0", "ta"), ("one:1.0", "tb"), ("one:1.1", "tc"), ("two:0.0", "td")): s.run("select-pane", "-t", pane, "-T", title, show=False)
+    s.run("set", "-g", "display-time", "0", show=False)  # messages stay until a key, whatever the load
     for line in more: s.run(*line, show=False)
     s.open("attach-session", "-t", "one", cols=cols, rows=rows); s.settle()
 

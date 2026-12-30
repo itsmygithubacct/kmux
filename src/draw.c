@@ -141,6 +141,9 @@ void km_client_draw(KmClient *c) {
     s->pane_status=border_text; s->data=&d;
     const char *bars=km_options_choice(w->options,"pane-scrollbars");
     s->mouse=km_options_number(options,"mouse")!=0; s->plain_bold=km_tty_has_capability(c->tty,"Nobr");
+    static const struct { const char *name; unsigned erases; } ways[]={{"el",KM_ERASES_END},{"el1",KM_ERASES_START},{"ech",KM_ERASES_SOME}};
+    s->erases=km_tty_erases_colour(c->tty)?KM_ERASES_COLOUR:0;
+    for(size_t i=0;i<KM_COUNT(ways);++i) if(km_tty_has_capability(c->tty,ways[i].name)) s->erases|=ways[i].erases;
     s->mouse_moves=km_options_number(options,"focus-follows-mouse") || !strcmp(bars,"modal") || !strcmp(bars,"auto-hide");
     km_client_theme_colours(c,d.theme); s->theme=d.theme; s->default_fg=own_colour(c,true); s->default_bg=own_colour(c,false);
     if(s->focus) for(size_t i=0;i<s->pane_count;++i) if(d.shown[i].screen->mode&KM_MODE_MOUSE_ALL) s->mouse_moves=true;
