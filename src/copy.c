@@ -149,6 +149,7 @@ static KmScreen *copy_text_screen(KmPane *p) { Copy *c=p->mode_data; return c->t
 static void copy_position(KmPane *p, unsigned *offset, unsigned *lines) { const Copy *c=p->mode_data; *lines=copy_history(c); *offset=copy_top(c); }
 
 static void add(KmFormat *f, const char *name, char *value) { if(value) km_format_add(f,name,"%s",value); km_free(value); }
+#define ADD(f,name,value) do { if(km_format_wants((f),(name))) add((f),(name),(value)); } while(0)
 static void copy_formats(KmPane *p, KmFormat *f) {
     Copy *c=p->mode_data; unsigned history=copy_history(c); bool absolute=copy_numbers_absolute(c); KmBuf match={0};
     km_format_add(f,"top_line_time","%lld",(long long)km_grid_line_time(copy_grid(c),copy_top(c)));
@@ -167,10 +168,10 @@ static void copy_formats(KmPane *p, KmFormat *f) {
     km_format_add(f,"selection_mode","%s",c->by==SELECT_CHAR?"char":c->by==SELECT_WORD?"word":"line");
     km_format_add(f,"search_present","%d",c->marks_state!=MARKS_NONE); km_format_add(f,"search_timed_out","%d",c->timed_out);
     if(c->count!=-1) { km_format_add(f,"search_count","%d",c->count); km_format_add(f,"search_count_partial","%d",c->more); }
-    if(copy_match_text(c,&match)) km_format_add(f,"search_match","%s",km_buf_string(&match));
+    if(km_format_wants(f,"search_match") && copy_match_text(c,&match)) km_format_add(f,"search_match","%s",km_buf_string(&match));
     km_buf_free(&match);
-    add(f,"copy_cursor_word",km_copy_word_at(p,c->cx,c->cy)); add(f,"copy_cursor_line",km_copy_line_at(p,c->cy));
-    add(f,"copy_cursor_hyperlink",km_link_at(c->screen,c->cx,c->cy));
+    ADD(f,"copy_cursor_word",km_copy_word_at(p,c->cx,c->cy)); ADD(f,"copy_cursor_line",km_copy_line_at(p,c->cy));
+    ADD(f,"copy_cursor_hyperlink",km_link_at(c->screen,c->cx,c->cy));
 }
 const KmMode km_copy_mode={.name="copy-mode",.open=copy_open,.close=copy_close,.resize=copy_resize,.key_table=copy_key_table,
     .command=copy_command,.repeat=copy_repeat,.formats=copy_formats,.style_changed=copy_style_changed,.screen=copy_text_screen,.history=copy_position};
