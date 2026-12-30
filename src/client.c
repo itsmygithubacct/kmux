@@ -23,7 +23,7 @@ KmClient *km_client_ref(KmClient *c) { ++c->references; return c; }
 static void terminal_close(KmClient *); static void stop_timers(KmClient *);
 void km_client_unref(KmClient *c) {
     if(!c || --c->references) return;
-    stop_timers(c); km_timer_stop(&c->exit_timer); terminal_close(c); km_queue_free(c->queue); km_environ_free(c->environ);
+    stop_timers(c); km_client_forget_questions(c); km_timer_stop(&c->exit_timer); terminal_close(c); km_queue_free(c->queue); km_environ_free(c->environ);
     if(c->in_fd>=0) close(c->in_fd);
     if(c->out_fd>=0) close(c->out_fd);
     for(size_t i=0;i<KM_COUNT(c->status);++i) { km_screen_free(c->status[i]); km_free(c->status_text[i]); km_free(c->status_ranges[i].items); }
@@ -72,9 +72,10 @@ static void on_theme(void *data, bool dark) {
     km_notify(dark?"client-dark-theme":"client-light-theme",c->session,NULL,NULL,c);
 }
 static void on_clipboard(void *data, char target, const void *bytes, size_t n) { km_client_clipboard(data,target,bytes,n); }
+static void on_palette(void *data, unsigned index, int32_t colour) { km_client_palette(data,index,colour); }
 static void on_features(void *data) { km_client_redraw(data); }
 static const KmTtyHost tty_host={.key=on_key,.paste=on_paste,.size=on_size,.colours=on_colours,.theme=on_theme,
-                                 .clipboard=on_clipboard,.features=on_features};
+                                 .clipboard=on_clipboard,.palette=on_palette,.features=on_features};
 static void on_input(void *data, KmBuf *input) {
     KmClient *c=data;
     if(c->tty && !(c->flags&GONE)) { km_client_ref(c); km_tty_input(c->tty,km_buf_data(input),km_buf_length(input)); km_client_flush(c); km_client_unref(c); }
@@ -198,11 +199,11 @@ void km_client_set_session(KmClient *c, KmSession *s) {
     km_status_start(c); km_client_redraw(c); km_config_show_errors(s); km_server_check_unattached();
 }
 static void stop_timers(KmClient *c) {
-    KmTimer *all[]={&c->status_timer,&c->repeat_timer,&c->message_timer,&c->click_timer};
+    KmTimer *all[]={&c->status_timer,&c->repeat_timer,&c->message_timer,&c->click_timer,&c->cycle_timer};
     for(size_t i=0;i<KM_COUNT(all);++i) km_timer_stop(all[i]);
 }
 static void left_session(KmClient *c) {
-    KmSession *s=c->session; stop_timers(c); if(!s) return;
+    KmSession *s=c->session; stop_timers(c); km_client_forget_questions(c); if(!s) return;
     c->session=NULL;
     if(s->current) km_pane_focus(s->current->window->active);
     for(size_t i=0;i<km_server.windows.count;++i) { KmWindow *w=km_server.windows.items[i]; if(w->latest==c) w->latest=NULL; }

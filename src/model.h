@@ -95,7 +95,10 @@ enum { KM_CLIENT_CONTROL=1, KM_CLIENT_CONTROL_QUIET=2, /* -CC: no echo */
        /* Control mode, from attach-session -f and refresh-client -f. */
        KM_CLIENT_NO_OUTPUT=0x20000, KM_CLIENT_WAIT_EXIT=0x40000, KM_CLIENT_NEW_LAYOUTS=0x80000,
        KM_CLIENT_PAUSE_AFTER=0x100000 };
+/* A question of a program that this client's terminal has not answered yet. */
+typedef struct { uint32_t pane; bool clipboard; unsigned index; } KmAsked;
 struct KmClient {
+    KmAsked *asked; size_t asked_count;
     uint32_t id; unsigned references; char *name; unsigned flags; KmPeer *peer; pid_t pid; uid_t user; gid_t group;
     char *term,*ttyname,*cwd,*features; KmStrings capabilities; KmEnviron *environ; KmStrings arguments;
     int in_fd,out_fd;            /* the client's own stdin and stdout, until the terminal takes them */
@@ -107,7 +110,7 @@ struct KmClient {
     bool window_sizes;           /* control mode: has asked for the size of a window at least once */
     bool redraw,redraw_status,changed_size,pasting; uint64_t written,discarded;
     int32_t fg,bg;               /* the terminal's own colours, KM_COLOUR_NONE if unknown */
-    KmScreen *status[5]; char *status_text[5]; KmStyleRanges status_ranges[5]; KmCell status_base; KmTimer status_timer;
+    KmScreen *status[5]; char *status_text[5]; KmStyleRanges status_ranges[5]; KmCell status_base; KmTimer status_timer,cycle_timer;
     char *key_table; bool repeating; KmTimer repeat_timer; KmKey last_key; /* key_table NULL: the default one */
     uint64_t table_time;         /* when it was chosen, for prefix-timeout */
     char *message; bool message_ignore_keys,message_ignore_styles; KmTimer message_timer;
@@ -245,6 +248,7 @@ void km_pane_options(KmPane *);                    /* apply options that the par
 KmEnviron *km_environ_for_programs(const KmSession *); /* global and session values, TERM, TMUX; caller frees */
 /* OSC 52 from a program: into a buffer and to the clients' terminals, if set-clipboard allows. */
 void km_pane_clipboard(KmPane *, const char *targets, const void *, size_t);
+void km_pane_clipboard_query(KmPane *, const char *targets, bool bel);
 /* A question from the program that a client's terminal decides, such as the background colour. */
 bool km_pane_answer(KmPane *, const char *what, unsigned index, bool bel);
 char *km_pane_current_command(const KmPane *);     /* from the terminal's foreground process */
@@ -271,7 +275,11 @@ void km_client_redraw_status(KmClient *);
 void km_client_key(KmClient *, KmKey, const KmMouse *); /* typed, or from send-keys -K */
 void km_client_paste(KmClient *, const void *, size_t);
 void km_client_set_table(KmClient *, const char *name); /* NULL for the default, see key-table */
-void km_client_clipboard(KmClient *, char target, const void *, size_t); /* the terminal's answer */
+/* The terminal's answers, for the pane that asked. */
+void km_client_clipboard(KmClient *, char target, const void *, size_t);
+void km_client_palette(KmClient *, unsigned index, int32_t colour);
+void km_client_forget_questions(KmClient *);
+void km_status_animate(KmClient *); /* draw the status line again in 100 ms */
 void km_client_terminal_options(KmClient *);       /* terminal-features, terminal-overrides, user-keys */
 void km_clients_before_sleep(void);                /* draws, and lets those go that leave */
 void km_client_flush(KmClient *);                  /* passes on what the terminal writer produced */

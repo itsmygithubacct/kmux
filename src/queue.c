@@ -5,6 +5,7 @@
 #include "control.h"
 #include "events.h"
 #include "utf8.h"
+#include "variables.h"
 #include <ctype.h>
 #include <pwd.h>
 #include <stdio.h>
@@ -215,6 +216,10 @@ void km_item_error(KmItem *i, const char *format, ...) {
 KmFormat *km_item_format(KmItem *i, const KmScope *scope) {
     KmFormat *f=km_format_new(scope);
     if(i->state->formats) km_format_merge(f,i->state->formats);
+    if(i->mouse.valid) { /* merged, so that loops have them too */
+        KmFormat *mouse=km_format_new(NULL); km_variables_add_mouse(mouse,&i->mouse,i->client);
+        km_format_merge(f,mouse); km_format_free(mouse);
+    }
     if(i->command) km_format_add(f,"command","%s",i->command->entry->name);
     return f;
 }

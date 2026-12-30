@@ -42,6 +42,7 @@ KmWindow *km_window_ref(KmWindow *w) { ++w->references; return w; }
 void km_window_unref(KmWindow *w) {
     if(!w || --w->references) return;
     ++w->references; /* closing panes must not come back here */
+    km_notify("window-closed",NULL,w,NULL,NULL);
     while(w->panes.count) { KmPane *p=km_list_last(&w->panes); --w->panes.count; km_pane_free(p); }
     km_list_remove(&km_server.windows,w);
     km_timer_stop(&w->silence_timer); km_timer_stop(&w->name_timer);

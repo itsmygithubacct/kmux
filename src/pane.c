@@ -87,9 +87,10 @@ static void on_passthrough(void *data, const void *bytes, size_t n) {
         if(seen || (all && km_window_place_in(p->window,c->session))) km_tty_raw(c->tty,bytes,n);
     }
 }
+static void on_clipboard_query(void *data, const char *targets, bool bel) { km_pane_clipboard_query(data,targets,bel); }
 static bool on_query(void *data, const char *what, unsigned index, bool bel) { return km_pane_answer(data,what,index,bel); }
 static const KmVtHost host={.reply=on_reply,.event=on_event,.rename=on_rename,.clipboard=on_clipboard,
-                            .passthrough=on_passthrough,.query=on_query};
+                            .passthrough=on_passthrough,.query=on_query,.clipboard_query=on_clipboard_query};
 
 static void feed(void *data, KmBuf *input) {
     KmPane *p=data; size_t n=km_buf_length(input); const uint8_t *bytes=km_buf_data(input);
@@ -190,7 +191,8 @@ void km_pane_options(KmPane *p) {
     o->allow_title=km_options_number(p->options,"allow-set-title")!=0;
     o->allow_alternate=km_options_number(p->options,"alternate-screen")!=0;
     o->allow_passthrough=strcmp(km_options_choice(p->options,"allow-passthrough"),"off")!=0;
-    o->extended_keys=strcmp(km_options_choice(km_server.options,"extended-keys"),"off")!=0;
+    const char *extended=km_options_choice(km_server.options,"extended-keys");
+    o->extended_keys=!strcmp(extended,"off")?0:!strcmp(extended,"always")?2:1;
     o->buffer_limit=(unsigned)km_options_number(km_server.options,"input-buffer-size");
     o->cell_width=p->window->cell_width; o->cell_height=p->window->cell_height;
     const KmOption *colours=km_options_get(p->options,"pane-colours"); int32_t table[256]; bool any=false;

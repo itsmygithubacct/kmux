@@ -12,5 +12,6 @@ typedef struct KmItem KmItem;       /* a command waiting or running, see queue.h
 typedef struct KmOptions KmOptions;
 typedef struct KmEnviron KmEnviron;
 /* What a format or a target refers to. Any of them may be NULL. */
-typedef struct { KmClient *client; KmSession *session; KmWinlink *winlink; KmPane *pane; } KmScope;
+typedef struct { KmClient *client; KmSession *session; KmWinlink *winlink; KmPane *pane;
+                 const struct KmBuffer *buffer; /* for buffer_name and the like; NULL is the newest */ } KmScope;
 #endif
