@@ -173,7 +173,10 @@ static KmResult break_out(KmItem *item, const char *name) {
         if(name) km_window_set_name(window,name,true);
         km_unlink_window(source,item->source.winlink); km_windows_fit(); place=km_window_place_in(window,target.session);
     } else {
-        if(index>=0 && km_session_place(target.session,index)) { km_item_error(item,"index in use: %d",index); km_session_unref(source); km_window_unref(window); return KM_FAILED; }
+        if(index>=0 && km_session_place(target.session,index)) {
+            km_item_error(item,"index in use: %d",index);
+            km_session_unref(source); km_window_unref(window); return KM_FAILED;
+        }
         place=new_home(item,pane,target.session,index,name);
         if(place && select) {
             km_session_select(target.session,place);

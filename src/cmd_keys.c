@@ -112,10 +112,19 @@ KmResult km_cmd_list_keys(KmCommand *command, KmItem *item) {
 
 /* ---- send-keys and send-prefix */
 /* False if a program cannot be sent this key. */
+/* In a mode with a key table a key does what is bound to it there, after this command. */
+static void mode_key(KmItem *item, KmPane *pane, KmKey key) {
+    const KmBinding *binding=km_bindings_find(pane->mode->key_table(pane),key&(KM_KEY_CODE|KM_KEY_MODIFIERS)); if(!binding) return;
+    const KmClient *client=item->target_client;
+    if(client && client->flags&KM_CLIENT_READONLY) for(size_t i=0;i<km_commands_count(binding->commands);++i)
+        if(!(km_commands_at(binding->commands,i)->entry->flags&KM_CMD_READONLY)) return;
+    KmOrigin origin={.scope=item->target,.key=KM_KEY_NONE,.repeat=binding->repeat}; km_queue_insert(item,binding->commands,&origin);
+}
 static bool send_key(KmItem *item, const KmArgs *args, KmKey key) {
-    KmClient *client=item->target_client;
+    KmClient *client=item->target_client; KmPane *pane=item->target.pane;
     if(!km_target_valid(&item->target)) return true; /* the key before this one closed a mode, and the pane with it */
-    if(!km_args_has(args,'K')) return km_pane_key(item->target.pane,client,key,NULL);
+    if(!km_args_has(args,'K') && pane->mode && pane->mode->key_table) { mode_key(item,pane,key); return true; }
+    if(!km_args_has(args,'K')) return km_pane_key(pane,client,key,NULL);
     if(client) km_client_key_after(client,item,key|KM_KEY_SENT);
     return true;
 }

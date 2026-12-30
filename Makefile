@@ -38,9 +38,10 @@ $(OUT)/tests/%: tests/unit/%.c tests/unit/test.h $(LIBRARY)
 	$(CC) $(ALL_CFLAGS) -Itests/unit -MF $@.d -o $@ $< $(LIBRARY) $(LIBS)
 
 PREFIX ?= /usr/local
-# Installs the one program. Never add a "tmux" here: replacing tmux is the user's choice.
+# Installs the one program and its manual. Never add a "tmux" here: replacing tmux is the user's choice.
 install: $(OUT)/kmux
 	install -D -m 755 $(OUT)/kmux $(DESTDIR)$(PREFIX)/bin/kmux
+	install -D -m 644 docs/kmux.1 $(DESTDIR)$(PREFIX)/share/man/man1/kmux.1
 clean:
 	rm -rf build build-asan
 .PHONY: all tests install clean

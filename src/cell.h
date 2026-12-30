@@ -25,7 +25,9 @@ enum { KM_CELL_PADDING=1,   /* right part of a wide character or tab */
        KM_CELL_SELECTED=2, KM_CELL_NOPALETTE=4,
        KM_CELL_CLEARED=8,   /* never written, or erased */
        KM_CELL_TAB=16,
-       KM_CELL_ISOLATE=32 }; /* frames only: a border that text of both directions must not cross */
+       KM_CELL_ISOLATE=32, /* frames only: a border that text of both directions must not cross */
+       KM_CELL_IMAGE=64 };  /* frames only: a placeholder (U+10EEEE) with its row and column. fg is an index into
+                             * the frame's images, plus 1 */
 
 enum { KM_CELL_BYTES=32 };
 typedef struct {

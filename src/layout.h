@@ -132,6 +132,14 @@ KmLayout *km_layout_parse(const char *, const uint32_t *panes, size_t count, cha
 size_t km_layout_places(const KmLayout *, KmBorderStatus, KmPlace *, size_t capacity);
 /* The place in the layout, before status line and scroll bar. */
 bool km_layout_place(const KmLayout *, uint32_t pane, KmPlace *);
+/* The layout as it is without a zoomed pane, whether there is one now or not: its size, the cell of a pane, if that
+ * gives a row to a status on the border, and the lines between tiled panes, inner ones first. Writes at most
+ * capacity lines and returns the number of them. */
+void km_layout_whole_size(const KmLayout *, unsigned *cols, unsigned *rows);
+bool km_layout_whole_place(const KmLayout *, uint32_t pane, KmPlace *);
+bool km_layout_whole_touches(const KmLayout *, uint32_t pane, KmBorderStatus);
+typedef struct { bool down; int at,from,to; } KmLayoutLine; /* a column with rows from up to before to, or a row with columns */
+size_t km_layout_whole_lines(const KmLayout *, KmLayoutLine *, size_t capacity);
 /* The pane whose right or bottom border is at this position. If a group of panes ends there, one
  * pane of the group. */
 bool km_layout_border_at(const KmLayout *, unsigned x, unsigned y, uint32_t *pane, KmSplit *);

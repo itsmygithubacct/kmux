@@ -69,6 +69,7 @@ lock-session -t one
 list-clients
 suspend-client
 kill-session
+~ 0.5
 list-sessions
 """,
 "windows": START + f"""
@@ -792,6 +793,16 @@ list-panes -F '#{pane_width} #{pane_format} #{window_format} #{session_format}'
 list-panes -F '#{line}'
 set -g @loop '#{E:@loop}' ; display-message -p '#{E:@loop}'
 """,
+"modes": START + """
+copy-mode
+display-message -p '#{?#{==:#{session_name},one},yes,no} #{?pane_in_mode,#{?#{==:#{session_name},two},yes,no},out} #{?#{pane_in_mode},in,out}'
+display-message -p '#{copy_cursor_x} #{copy_cursor_y} #{scroll_position} #{selection_present} #{selection_active} #{search_present} #{rectangle_toggle}'
+display-message -p '#{?selection_start_x,set,unset} [#{copy_cursor_word}] [#{copy_cursor_line}] [#{nothing}] #{?nothing,yes,no}'
+list-panes -F '#{pane_mode} #{pane_in_mode} #{scroll_position}' -f '#{==:#{pane_mode},copy-mode}'
+send-keys -X begin-selection ; display-message -p '#{selection_present} #{selection_start_x},#{selection_start_y}'
+send-keys -X cancel
+display-message -p '#{pane_in_mode} [#{scroll_position}]'
+""",
 "access": START + """
 set-option -g lock-command true
 set-option -g default-command 'exec cat'
@@ -823,6 +834,8 @@ class Side:
         os.makedirs(folder)
         self.env = {"PATH": "/usr/bin:/bin", "LC_CTYPE": "C.UTF-8", "HOME": folder, "TMUX_TMPDIR": folder, "TERM": "xterm-256color",
                     "SHELL": "/bin/sh"}
+        # A build with checks writes what it finds here. Clients leave small things to exit(), as tmux does.
+        self.env["ASAN_OPTIONS"] = self.env["UBSAN_OPTIONS"] = f"detect_leaks=0:log_path={folder}/check"
 
     def clean(self, text):
         """Without what may differ: names of files and terminals, times, process numbers and memory."""
@@ -856,7 +869,10 @@ def main():
         name, (side, binary) = job; s = Side(side, binary, f"{root}/{name}-{side}")
         for line in GROUPS[name].splitlines():
             if line.strip(): s.step(line)
-        subprocess.run([binary, "kill-server"], env=s.env, capture_output=True, timeout=10)
+        subprocess.run([binary, "kill-server"], env=s.env, capture_output=True, timeout=10); time.sleep(0.2)
+        for name in sorted(os.listdir(s.folder)):
+            if name.startswith("check."):
+                with open(f"{s.folder}/{name}", errors="replace") as f: s.log += ["--- memory check"] + f.read().splitlines()[:40]
         return s.log
     jobs = [(name, side) for name in names for side in (("tmux", reference), ("kmux", candidate))]
     # Each has a server and a folder of its own.

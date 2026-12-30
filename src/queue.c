@@ -197,24 +197,24 @@ void km_queues_run(void) {
         for(size_t n=0;n<km_server.clients.count;++n) km_list_add(&clients,km_client_ref(km_server.clients.items[n]));
         for(size_t n=0;n<clients.count;++n) { KmClient *c=clients.items[n]; done+=run_queue(c->queue); km_client_unref(c); }
         km_list_free(&clients);
-        for(size_t n=lost.count;n-->0;) {
-            KmClient *c=lost.items[n]; done+=run_queue(c->queue); if(c->queue->first) continue;
-            km_list_remove(&lost,c); km_client_unref(c);
+        for(size_t n=0;n<lost.count;) {
+            KmClient *c=lost.items[n]; done+=run_queue(c->queue);
+            if(c->queue->first) ++n; else { km_list_remove(&lost,c); km_client_unref(c); }
         }
     } while(done);
 }
 void km_queue_client_lost(KmClient *c) {
     run_queue(c->queue);
-    if(c->queue->first) km_list_add(&lost,km_client_ref(c)); /* it is not in the list of clients any more */
+    if(c->queue->first) km_list_add(&lost,km_client_ref(c));
 }
 
 void km_item_print(KmItem *i, const char *format, ...) {
     va_list ap; va_start(ap,format); char *text=km_vprintf(format,ap); va_end(ap);
     KmClient *c=i->client;
     if(!c) { km_log("no client for: %s",text); km_free(text); return; }
+    if(c->session && !(c->flags&KM_CLIENT_CONTROL)) { km_client_view(c,text); km_free(text); return; }
     if(!(c->flags&KM_CLIENT_UTF8)) { char *plain=km_utf8_underscores(text); km_free(text); text=plain; }
     if(c->flags&KM_CLIENT_CONTROL) km_control_line(c,"%s",text);
-    else if(c->session) km_client_view(c,text);
     else { km_client_output(c,1,text,strlen(text)); km_client_output(c,1,"\n",1); }
     km_free(text);
 }

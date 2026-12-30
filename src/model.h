@@ -76,6 +76,8 @@ struct KmWindow {
     bool fixed_name;             /* set by the user, so automatic-rename leaves it alone */
     KmPane *modal;               /* new-pane -O: no other pane can be active */
     KmClient *latest;            /* who used it last, for window-size latest; cleared when that client goes */
+    struct KmMenu *menu;         /* over its panes, for every client; menu.h */
+    unsigned menu_x,menu_y;      /* where the last one was */
 };
 enum { KM_ALERT_BELL=1, KM_ALERT_ACTIVITY=2, KM_ALERT_SILENCE=4 };
 struct KmWinlink { int index; KmSession *session; KmWindow *window; unsigned alerts; bool visited; };
@@ -106,7 +108,7 @@ struct KmClient {
     uint32_t id; unsigned references; char *name; unsigned flags; KmPeer *peer; pid_t pid; uid_t user; gid_t group;
     char *term,*ttyname,*cwd,*features; KmStrings capabilities; KmEnviron *environ; KmStrings arguments;
     int in_fd,out_fd;            /* the client's own stdin and stdout, until the terminal takes them */
-    int old_status_flags; KmBuf part; bool identified; /* of the start; part: a text that comes in pieces */
+    int old_status_flags; KmBuf part; size_t taken; bool identified; /* of the start; part: a text that comes in pieces; taken: bytes so far */
     KmSession *session,*last_session;
     int64_t created,activity_time; uint64_t activity_point; /* as in KmSession */
     unsigned cols,rows,cell_width,cell_height; /* of its terminal */
@@ -120,7 +122,7 @@ struct KmClient {
     uint64_t table_time;         /* when it was chosen, for prefix-timeout */
     char *message; bool message_ignore_keys,message_ignore_styles,message_no_freeze; KmTimer message_timer;
     struct KmPrompt *prompt;     /* prompt.h */
-    struct KmOverlay *overlay;   /* menu or popup, overlay.h */
+    struct KmOverlay *overlay;   /* popup, overlay.h */
     struct KmControl *control;   /* control mode, control.h */
     KmMouse mouse;
     struct { KmMouse event; unsigned count,button; int where; uint32_t pane; } click; KmTimer click_timer; /* presses in a row */
@@ -257,6 +259,7 @@ void km_pane_write(KmPane *, const void *, size_t); /* as if typed; follows sync
 void km_pane_focus(KmPane *);                      /* tells the program if it gained or lost focus; NULL is fine */
 void km_pane_exited(KmPane *, int status);
 void km_pane_close(KmPane *);                      /* the program is gone: remove the pane or keep it dead */
+void km_palette_from_options(KmPalette *, const KmOptions *); /* pane-colours */
 void km_pane_options(KmPane *);                    /* apply options that the parser and palette use */
 KmEnviron *km_environ_for_programs(const KmSession *); /* global and session values, TERM, TMUX; caller frees */
 /* OSC 52 from a program: into a buffer and to the clients' terminals, if set-clipboard allows. */
@@ -281,8 +284,8 @@ void km_client_suspend(KmClient *);
 void km_client_output(KmClient *, int stream, const void *, size_t); /* its stdout or stderr */
 void km_client_message(KmClient *, int delay_ms /* -1 uses display-time */, const char *text);
 void km_client_clear_message(KmClient *);
-void km_client_view(KmClient *, const char *line); /* output of a command, in a pager over the pane */
-void km_pane_view(KmPane *, const char *line);     /* the same for a pane */
+void km_client_view(KmClient *, const char *text); /* output of a command, in view mode over the pane */
+void km_pane_view(KmPane *, const char *line, bool plain); /* one line for a pane. plain: no escape sequences in it */
 void km_client_redraw(KmClient *);
 void km_client_redraw_status(KmClient *);
 void km_client_key(KmClient *, KmKey, const KmMouse *);
