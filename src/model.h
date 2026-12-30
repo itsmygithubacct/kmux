@@ -50,7 +50,8 @@ struct KmWindow {
     KmLayout *unzoomed;          /* the real layout while one pane fills the window */
     unsigned cols,rows,manual_cols,manual_rows; unsigned cell_width,cell_height; /* pixels, 0 if unknown */
     KmList places;               /* KmWinlink */
-    int64_t created,activity_time; bool activity,bell,silence; KmTimer silence_timer,name_timer;
+    int64_t created,activity_time; unsigned alerting; /* KM_ALERT_* not seen yet */
+    KmTimer silence_timer,name_timer; KmClient *latest; /* used it last; decides its size */
     bool fixed_name;             /* set by the user, so automatic-rename leaves it alone */
 };
 enum { KM_ALERT_BELL=1, KM_ALERT_ACTIVITY=2, KM_ALERT_SILENCE=4 };
@@ -121,6 +122,7 @@ void km_session_rename(KmSession *, const char *clean);
 KmWinlink *km_session_place(const KmSession *, int index);
 KmWinlink *km_session_link(KmSession *, KmWindow *, int index /* -1 for the next free one */, char **error);
 bool km_session_unlink(KmSession *, KmWinlink *);  /* true if the session was destroyed */
+void km_session_end(KmSession *);                  /* moves or detaches its clients, then destroys it */
 bool km_session_select(KmSession *, KmWinlink *);  /* false if it was current already */
 KmWinlink *km_session_next(KmSession *, KmWinlink *from, int step, bool with_alert);
 KmWinlink *km_session_last(const KmSession *);
@@ -146,8 +148,8 @@ KmPane *km_window_neighbour(const KmWindow *, const KmPane *, int dx, int dy);
 void km_window_remove_pane(KmWindow *, KmPane *);  /* the window goes when the last pane does */
 void km_window_zoom(KmWindow *, KmPane *);
 bool km_window_unzoom(KmWindow *);
-bool km_window_has_alerts(const KmWindow *);
-void km_window_alert(KmWindow *, unsigned alert);
+void km_window_alert(KmWindow *, unsigned alert);  /* follows monitor-*, *-action and visual-* */
+void km_window_clear_alerts(KmWindow *);
 /* Sizes every window that follows its clients. Call after a client or an option changed. */
 void km_windows_fit(void);
 KmWinlink *km_window_place_in(const KmWindow *, const KmSession *);

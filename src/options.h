@@ -29,6 +29,8 @@ void km_options_set_parent(KmOptions *, KmOptions *);
 /* Lookups by the exact name. Asking for the wrong type is a bug and aborts. */
 const char *km_options_string(const KmOptions *, const char *name);
 int64_t km_options_number(const KmOptions *, const char *name); /* also key, colour, flag, choice */
+/* The word chosen for a KM_OPTION_CHOICE. */
+const char *km_option_choice(const KmOptions *, const char *name);
 KmCommandList *km_options_command(const KmOptions *, const char *name);
 /* Expands formats in the style with this scope. Cached if the text has none. */
 bool km_options_style(KmOptions *, const char *name, const KmScope *, KmStyle *out);
