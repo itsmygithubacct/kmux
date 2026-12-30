@@ -30,7 +30,7 @@ static void destroy(KmTty *t) {
     km_timer_stop(&t->question_timer); km_timer_stop(&t->clipboard_timer);
     km_tty_free_input(t); km_tty_free_links(t); km_tty_free_values(t); km_strings_free(&t->overrides);
     km_buf_free(&t->scratch); km_tty_images_free(t);
-    km_free(t->shown); km_free(t->wanted); km_free(t->shown_cells); km_free(t->wanted_cells); km_free(t->stale); km_free(t->matches); km_free(t->joined); km_free(t->hashes); km_free(t->title); km_free(t->path); km_free(t->term); km_free(t->type);
+    km_free(t->shown); km_free(t->wanted); km_free(t->shown_cells); km_free(t->wanted_cells); km_free(t->shown_ends); km_free(t->wanted_ends); km_free(t->stale); km_free(t->matches); km_free(t->joined); km_free(t->hashes); km_free(t->title); km_free(t->path); km_free(t->term); km_free(t->type);
     km_free(t);
 }
 void km_tty_free(KmTty *t) {

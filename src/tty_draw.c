@@ -13,6 +13,9 @@ static const KmCell plain=KM_CELL_DEFAULT;
 
 static KmCell *shown_at(const KmTty *t, unsigned x, unsigned y) { return &t->shown[y][x]; }
 static KmCell *wanted_at(const KmTty *t, unsigned x, unsigned y) { return &t->wanted[y][x]; }
+static unsigned *shown_end(const KmTty *t, unsigned y) { return &t->shown_ends[(size_t)(t->shown[y]-t->shown_cells)/t->cols]; }
+static unsigned *wanted_end(const KmTty *t, unsigned y) { return &t->wanted_ends[(size_t)(t->wanted[y]-t->wanted_cells)/t->cols]; }
+static unsigned larger(unsigned a, unsigned b) { return a>b?a:b; }
 /* Resolved cells have zeros after their text. */
 static inline bool same(const KmCell *a, const KmCell *b) {
     uint64_t x,y; memcpy(&x,a->text,sizeof(x)); memcpy(&y,b->text,sizeof(y));
@@ -31,7 +34,7 @@ bool km_tty_erases_colour(const KmTty *t) { return km_tty_number(t,KM_TTYC_BCE)!
 /* The size and what is known about the screen. */
 void km_tty_invalidate(KmTty *t) {
     for(size_t i=0;i<(size_t)t->cols*t->rows;++i) { t->shown_cells[i]=plain; t->shown_cells[i].size=UNKNOWN; }
-    for(unsigned y=0;y<t->rows;++y) { t->joined[y]=0; t->stale[y]=true; }
+    for(unsigned y=0;y<t->rows;++y) { t->joined[y]=0; t->stale[y]=true; t->shown_ends[y]=t->cols; }
     t->cx=t->cy=KM_TTY_UNKNOWN; t->pen_known=false; t->resolve_all=t->lost=true; km_tty_images_unknown(t);
 }
 void km_tty_resize(KmTty *t, unsigned cols, unsigned rows) {
@@ -39,11 +42,12 @@ void km_tty_resize(KmTty *t, unsigned cols, unsigned rows) {
     if(__builtin_mul_overflow((size_t)cols,sizeof(KmCell),&row)) km_fatal("terminal of %u columns",cols);
     t->shown_cells=km_realloc(t->shown_cells,rows,row); t->wanted_cells=km_realloc(t->wanted_cells,rows,row);
     t->shown=km_realloc(t->shown,rows,sizeof(*t->shown)); t->wanted=km_realloc(t->wanted,rows,sizeof(*t->wanted));
+    t->shown_ends=km_realloc(t->shown_ends,rows,sizeof(*t->shown_ends)); t->wanted_ends=km_realloc(t->wanted_ends,rows,sizeof(*t->wanted_ends));
     t->stale=km_realloc(t->stale,rows,sizeof(*t->stale)); t->matches=km_realloc(t->matches,rows,sizeof(*t->matches));
     t->joined=km_realloc(t->joined,rows,1); t->hashes=km_realloc(t->hashes,rows,2*sizeof(*t->hashes));
     t->cols=cols; t->rows=rows;
     for(size_t i=0;i<(size_t)cols*rows;++i) t->shown_cells[i]=t->wanted_cells[i]=plain;
-    for(unsigned y=0;y<rows;++y) { t->shown[y]=t->shown_cells+(size_t)y*cols; t->wanted[y]=t->wanted_cells+(size_t)y*cols; }
+    for(unsigned y=0;y<rows;++y) { t->shown[y]=t->shown_cells+(size_t)y*cols; t->wanted[y]=t->wanted_cells+(size_t)y*cols; t->shown_ends[y]=t->wanted_ends[y]=0; }
     km_tty_invalidate(t);
 }
 
@@ -146,11 +150,13 @@ static void resolve_row(KmTty *t, const KmFrame *f, unsigned y) {
         x=end;
     }
     for(unsigned x=cols;x<t->cols;++x) *wanted_at(t,x,y)=plain;
+    unsigned end=cols; while(end && same(&t->wanted[y][end-1],&plain)) --end;
+    *wanted_end(t,y)=end;
 }
 /* Wants what the terminal shows. False if that is not known. */
 static bool keep_row(KmTty *t, unsigned y) {
     for(unsigned x=0;x<t->cols;++x) if(shown_at(t,x,y)->size==UNKNOWN) return false;
-    memcpy(t->wanted[y],t->shown[y],t->cols*sizeof(**t->wanted)); return true;
+    memcpy(t->wanted[y],t->shown[y],t->cols*sizeof(**t->wanted)); *wanted_end(t,y)=*shown_end(t,y); return true;
 }
 /* Afterwards rows that are not stale show what is wanted. True if wanted moved with the frame, and matches is set. */
 static bool resolve_frame(KmTty *t, KmFrame *f) {
@@ -166,7 +172,7 @@ static bool resolve_frame(KmTty *t, KmFrame *f) {
         memset(t->stale+top,true,count*sizeof(*t->stale));
     }
     for(unsigned y=0;y<t->rows;++y) {
-        if(y>=f->rows) { for(unsigned x=0;x<t->cols;++x) *wanted_at(t,x,y)=plain; t->stale[y]=true; continue; }
+        if(y>=f->rows) { for(unsigned x=0;x<t->cols;++x) *wanted_at(t,x,y)=plain; *wanted_end(t,y)=0; t->stale[y]=true; continue; }
         if(same_size && f->kept[y] && keep_row(t,y)) { t->stale[y]=false; f->changed[y]=true; continue; }
         if(!all && !f->changed[y]) continue;
         resolve_row(t,f,y); t->stale[y]=true; t->matches[y]=false; f->changed[y]=false;
@@ -179,7 +185,7 @@ static bool resolve_frame(KmTty *t, KmFrame *f) {
         KmCell *last=wanted_at(t,t->cols-1,t->rows-1);
         if(is_padding(last)) { make_blank(last-1); last[-1].attr=0; last[-1].link=0; last[-1].fg=last[-1].us=KM_COLOUR_DEFAULT; }
         if(!can_erase(t,last)) { int32_t bg=last->bg; *last=plain; last->bg=bg; if(!can_erase(t,last)) last->bg=KM_COLOUR_DEFAULT; }
-        t->stale[t->rows-1]=t->resolve_all=true;
+        *wanted_end(t,t->rows-1)=t->cols; t->stale[t->rows-1]=t->resolve_all=true;
     }
     return moved;
 }
@@ -235,7 +241,7 @@ void km_tty_move(KmTty *t, unsigned x, unsigned y) { move(t,x,y); }
 /* Drawing. */
 
 static void mark_unknown(KmTty *t, unsigned x, unsigned y) {
-    if(x<t->cols) { *shown_at(t,x,y)=plain; shown_at(t,x,y)->size=UNKNOWN; t->stale[y]=true; }
+    if(x<t->cols) { *shown_at(t,x,y)=plain; shown_at(t,x,y)->size=UNKNOWN; t->stale[y]=true; *shown_end(t,y)=t->cols; }
 }
 /* The cells from x to end are about to change. A wide character that is cut loses its other half, and
  * what the terminal puts there is its own business. */
@@ -244,6 +250,7 @@ static void cut(KmTty *t, unsigned x, unsigned end, unsigned y) {
     if(end<t->cols && is_padding(shown_at(t,end,y))) mark_unknown(t,end,y);
 }
 static void fill_shown(KmTty *t, unsigned x, unsigned end, unsigned y, int32_t bg) {
+    *shown_end(t,y)=!x && end==t->cols && bg==plain.bg?0:t->cols;
     cut(t,x,end,y);
     for(;x<end;++x) { *shown_at(t,x,y)=plain; shown_at(t,x,y)->bg=bg; }
 }
@@ -363,7 +370,7 @@ static unsigned draw_at(KmTty *t, unsigned x, unsigned y, unsigned limit, bool j
     write_cell(t,x,y,joins); return x+c->width;
 }
 static void draw_row(KmTty *t, unsigned y, bool joins) {
-    unsigned tail=t->cols,first,last; const KmCell *end=wanted_at(t,t->cols-1,y);
+    unsigned tail=t->cols,first,last; *shown_end(t,y)=t->cols; const KmCell *end=wanted_at(t,t->cols-1,y);
     bool corner=y==t->rows-1 && !(km_tty_number(t,KM_TTYC_AM) && km_tty_number(t,KM_TTYC_XENL));
     if(can_erase(t,end)) while(tail && same(wanted_at(t,tail-1,y),end)) --tail;
     first=next_difference(t->shown[y],t->wanted[y],tail,t->cols);
@@ -400,9 +407,10 @@ static uint32_t hash_row(const KmCell *c, unsigned n) {
 /* About how many bytes it takes to turn one row into another, counted until it is a lot. */
 static unsigned row_cost(const KmTty *t, const KmCell *from, unsigned y) {
     enum { MUCH=200 };
-    const KmCell *to=t->wanted[y]; unsigned text=0,blanks=0;
-    for(unsigned x=0;x<t->cols && text<MUCH;++x) {
-        if(from) { x=next_difference(from,to,x,t->cols); if(x==t->cols) break; } else if(same(&plain,&to[x])) continue;
+    const KmCell *to=t->wanted[y]; unsigned text=0,blanks=0,end=*wanted_end(t,y);
+    if(from) end=larger(end,t->shown_ends[(size_t)(from-t->shown_cells)/t->cols]);
+    for(unsigned x=0;x<end && text<MUCH;++x) {
+        if(from) { x=next_difference(from,to,x,end); if(x==end) break; } else if(same(&plain,&to[x])) continue;
         if(to[x].size==1 && to[x].text[0]==' ') blanks=1; else text+=to[x].size;
     }
     return text+(text?6:0)+blanks*8;
@@ -464,7 +472,7 @@ static void scroll(KmTty *t, Shift s) {
     for(unsigned i=0;i<n;++i) {
         unsigned y=s.lines>0?s.bottom-i:s.top+i;
         for(unsigned x=0;x<t->cols;++x) *shown_at(t,x,y)=plain;
-        t->joined[y]=0;
+        *shown_end(t,y)=0; t->joined[y]=0;
     }
     memset(t->stale+s.top,true,height*sizeof(*t->stale));
     /* The rows at the edges are no longer next to what they went on from. */
@@ -534,8 +542,8 @@ void km_tty_draw(KmTty *t, KmFrame *f) {
     t->lost=false; bool images=km_tty_images_begin(t,f),moved=resolve_frame(t,f);
     for(unsigned y=0;y<t->rows;++y) {
         if(!t->stale[y]) continue;
-        unsigned n=0;
-        for(unsigned x=0;cells+n<=LARGE || !n;++x,++n) if((x=next_difference(t->shown[y],t->wanted[y],x,t->cols))==t->cols) break;
+        unsigned n=0,end=larger(*shown_end(t,y),*wanted_end(t,y));
+        for(unsigned x=0;cells+n<=LARGE || !n;++x,++n) if((x=next_difference(t->shown[y],t->wanted[y],x,end))==end) break;
         cells+=n; changed+=n>0; t->stale[y]=n>0;
     }
     /* Do not let a large change be seen half done. */
@@ -549,6 +557,7 @@ void km_tty_draw(KmTty *t, KmFrame *f) {
         t->stale[y]=false; draw_row(t,y,y && t->joined[y-1] && t->cx==t->cols && t->cy==y-1);
         if(km_buf_length(t->out)>before) km_tty_images_wrote(t,y);
         if(!t->stale[y]) t->stale[y]=next_difference(t->shown[y],t->wanted[y],0,t->cols)<t->cols;
+        if(!t->stale[y]) *shown_end(t,y)=*wanted_end(t,y);
     }
     f->moved=false;
     km_tty_reset_pen(t); km_tty_images_end(t);
