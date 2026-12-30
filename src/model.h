@@ -2,6 +2,7 @@
 #ifndef KMUX_MODEL_H
 #define KMUX_MODEL_H
 #include "command.h"
+#include "compose.h"
 #include "environ.h"
 #include "format.h"
 #include "keys.h"
@@ -106,7 +107,7 @@ struct KmClient {
     KmSession *session,*last_session;
     int64_t created,activity_time; uint64_t activity_point; /* as in KmSession */
     unsigned cols,rows,cell_width,cell_height; /* of its terminal */
-    KmTty *tty; KmStream *io; KmBuf out; KmFrame *frame; struct termios *termios;
+    KmTty *tty; KmStream *io; KmBuf out; KmFrame *frame; KmComposer composer; struct termios *termios;
     bool window_sizes;           /* control mode: has asked for the size of a window at least once */
     bool redraw,redraw_status,changed_size,pasting; uint64_t written,discarded;
     int32_t fg,bg;               /* the terminal's own colours, KM_COLOUR_NONE if unknown */

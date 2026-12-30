@@ -28,7 +28,7 @@ void km_client_unref(KmClient *c) {
     if(c->out_fd>=0) close(c->out_fd);
     for(size_t i=0;i<KM_COUNT(c->status);++i) { km_screen_free(c->status[i]); km_free(c->status_text[i]); km_free(c->status_ranges[i].items); }
     km_strings_free(&c->capabilities); km_strings_free(&c->arguments); km_list_free(&c->files);
-    km_buf_free(&c->part); km_buf_free(&c->out); km_frame_free(c->frame);
+    km_buf_free(&c->part); km_buf_free(&c->out); km_frame_free(c->frame); km_composer_free(&c->composer);
     km_free(c->name); km_free(c->term); km_free(c->ttyname); km_free(c->cwd); km_free(c->features); km_free(c->termios);
     km_free(c->key_table); km_free(c->message); km_free(c->exit_message); km_free(c);
 }
