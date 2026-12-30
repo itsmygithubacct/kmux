@@ -277,7 +277,12 @@ KmCommandList *km_option_item_command(const KmOption *o, const char *key) {
     return item && holds_commands(o->entry)?item->value.commands:NULL;
 }
 void km_options_each(const KmOptions *options, void (*visit)(void *, KmOption *), void *data) {
-    for(size_t i=0;i<options->count;++i) visit(data,options->items[i]);
+    for(size_t i=0;i<options->count;++i) if(km_option_listed(options->items[i])) visit(data,options->items[i]);
+}
+bool km_option_listed(const KmOption *o) {
+    if(!o->entry || !(o->entry->flags&KM_OPTION_OWN) || o->owner->parent) return true;
+    char *now=km_option_text(o,NULL,false),*first=km_option_default_text(o->entry); bool same=!strcmp(now,first);
+    km_free(now); km_free(first); return !same;
 }
 
 /* Names. */
@@ -322,7 +327,7 @@ char *km_option_match(const char *text, char **key, bool *ambiguous) {
         const KmOptionEntry *entry=&km_option_table[i];
         if(!strcmp(entry->name,name)) { found=entry; *ambiguous=false; break; }
         /* Like tmux, two prefixes end the search even if the whole name comes later. */
-        if(!strncmp(entry->name,name,n)) {
+        if(!(entry->flags&KM_OPTION_OWN) && !strncmp(entry->name,name,n)) {
             if(found) { *ambiguous=true; found=NULL; break; }
             found=entry;
         }

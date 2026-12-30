@@ -247,7 +247,7 @@ static void show_all(const Show *show, KmOptions *options, unsigned scope) {
         if(!(entry->scope&scope) || (show->hooks?!hook:hook && !km_args_has(args,'H'))) continue;
         const KmOption *option=km_options_get_only(options,entry->name); bool parent=!option;
         if(parent && km_args_has(args,'A')) option=km_options_get(options,entry->name);
-        if(option) print_one(show->item,option,NULL,parent,show->hooks);
+        if(option && km_option_listed(option)) print_one(show->item,option,NULL,parent,show->hooks);
     }
 }
 static KmResult show(KmItem *item, bool window, bool hooks) {
