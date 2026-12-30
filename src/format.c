@@ -30,7 +30,7 @@
 #include <strings.h>
 #include <time.h>
 
-enum { MAX_DEPTH=100, MAX_TIME=100 /* ms, for one text with all that is in it */, TIME_CHECK=10000 /* loops */,
+enum { MAX_DEPTH=100, MAX_TIME=100 /* ms, for one text with all that is in it */, MAX_PAUSE=20 /* ms */, TIME_CHECK=10000 /* loops */,
        MAX_WIDTH=10000, MAX_REPEAT=10000, MAX_REPEAT_SIZE=65536, MAX_DIGITS=100, CYCLE_PERIOD=100 /* ms */ };
 
 static const KmFormatHost none; static const KmFormatHost *host=&none;
@@ -123,7 +123,8 @@ bool km_format_true(const char *text) { return text && *text && strcmp(text,"0")
 
 /* One expansion, and what is inside it. */
 enum { EXPAND_TIME=1, EXPAND_NO_JOBS=2, EXPAND_NO_CYCLE=4 };
-typedef struct { KmFormat *format; unsigned flags,depth; uint64_t start,work; bool have_time; struct tm time; } State;
+typedef struct { uint64_t last,used,work; } Clock; /* shared by all that is in one text */
+typedef struct { KmFormat *format; Clock *clock; unsigned flags,depth; uint64_t start; bool have_time; struct tm time; } State;
 static char *expand(State *, const char *);
 
 static bool logging(const State *s) { return s->format->print || km_log_level()>0; }
@@ -143,10 +144,12 @@ static void KM_PRINTF(2,3) say(const State *s, const char *format, ...) {
 /* False if it takes too long. With a counter it looks at the clock only now and then. */
 static bool in_time(const State *s, unsigned *counter) {
     if(counter && ++*counter%TIME_CHECK) return true;
-    if(km_now_ms()-s->start<MAX_TIME) return true;
-    /* tmux stops here. But on a busy machine the server may only have had to wait, and that would leave an empty
-     * status line. So only what it did itself counts. */
-    uint64_t used=km_work_ms()-s->work;
+    /* tmux takes all the time that has passed. But on a busy machine the server may only have had to wait, and that would
+     * leave an empty status line. So a long pause between two looks counts little, and then only what the server did
+     * itself. That alone is not enough: in a virtual machine the time that the host took counts as its work. */
+    Clock *k=s->clock; uint64_t now=km_now_ms(),pause=now-k->last; k->last=now; k->used+=pause<MAX_PAUSE?pause:MAX_PAUSE;
+    if(k->used<MAX_TIME) return true;
+    uint64_t used=km_work_ms()-k->work;
     if(used<MAX_TIME) return true;
     say(s,"reached time limit (%llu)",(unsigned long long)used);
     return false;
@@ -854,7 +857,7 @@ static char *expand(State *s, const char *text) {
 }
 
 static char *start(KmFormat *f, const char *text, unsigned flags) {
-    State s={.format=f,.flags=flags,.start=km_now_ms(),.work=km_work_ms()};
+    uint64_t now=km_now_ms(); Clock clock={.last=now,.work=km_work_ms()}; State s={.format=f,.clock=&clock,.flags=flags,.start=now};
     return text?expand(&s,text):km_strdup("");
 }
 char *km_format_expand(KmFormat *f, const char *text) { return start(f,text,0); }

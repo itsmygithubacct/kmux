@@ -142,13 +142,30 @@ static void test_hostile(void) {
     CHECK(km_now_ms()-start<1000); km_buf_free(&deep);
 }
 
+/* The time limit: one long pause does not cut a text, much work does. */
+typedef struct { unsigned first,each; bool stopped; } Slow;
+static void work(void *data, const char *line) {
+    Slow *slow=data; uint64_t end=km_work_ms()+slow->first+slow->each; slow->first=0; while(km_work_ms()<end) {}
+    if(strstr(line,"reached time limit")) slow->stopped=true;
+}
+static void test_limit(void) {
+    const char *part="#{?1,a,b}"; KmBuf text={0}; for(int i=0;i<40;++i) km_buf_add_string(&text,part);
+    for(int much=0;much<2;++much) {
+        KmScope scope=world_scope(0,0,0); KmFormat *f=km_format_new(&scope); Slow slow={.first=much?0:150,.each=much?3:0};
+        km_format_on_log(f,work,&slow); char *out=km_format_expand(f,km_buf_string(&text)); size_t n=strlen(out);
+        if(much) { CHECK(slow.stopped); CHECK(n<40); } else { CHECK(!slow.stopped); CHECK_INT(n,40); }
+        km_free(out); km_format_free(f);
+    }
+    km_buf_free(&text);
+}
+
 int main(void) {
     setlocale(LC_CTYPE,"C.UTF-8"); /* for regular expressions */
     KmScope scope=world_scope(0,0,0);
     world_make("data/format.setup"); format=km_format_new(&scope);
     run_cases("data/format.txt",run_plain); run_cases("data/format_time.txt",run_time);
     run_cases("data/format_log.txt",run_log);
-    test_each(); test_jobs(); test_cycle(); test_now(); test_missing_objects(); test_in_options(); test_hostile(); test_variables();
+    test_each(); test_jobs(); test_cycle(); test_now(); test_missing_objects(); test_in_options(); test_hostile(); test_limit(); test_variables();
     km_format_free(format); world_free();
     return test_result();
 }
