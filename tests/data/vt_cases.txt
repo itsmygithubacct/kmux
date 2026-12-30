@@ -1,0 +1,382 @@
+# Input for the terminal parser. The expected results, in vt_cases.expected, come from tmux 3.8a
+# with tools/vt_reference.py. Most cases follow the regress tests of tmux 3.8a.
+# case NAME COLUMNS ROWS HISTORY, then steps: feed BYTES (with \e \n \r \t \\ \xHH), size COLUMNS ROWS
+case bs 8 3 0
+feed abc\x08d
+case nel 8 3 0
+feed A\eEB
+case tabstops 16 3 0
+feed \eH1\x092\e[3g\r\x093
+case decaln 6 3 0
+feed \e#8
+case charset 8 3 0
+feed \e(0qxl\e(BZ
+case g1charset 8 3 0
+feed \e)0\x0eq\x0fZ
+case csisave 8 3 0
+feed \e[3;3HS\e[s\e[1;1HA\e[uR
+case alternate 8 3 0
+feed main\e[?1049halt\e[?1049lback
+case sync 8 3 0
+feed \eP=1signored\e\\A\eP=2s\e\\B
+case private 8 3 0
+feed \e[?25lA\e[?25hB\e[?1000hC\e[?1000lD
+case ris 8 3 0
+feed A\ecB
+case keypad 8 3 0
+feed \e=A\e>B
+case cursorstyle 8 3 0
+feed \e[5 qA\e[0 qB
+case absolute 8 4 0
+feed A\e[3;5HB\e[2GC\e[2D!
+case savecursor 8 4 0
+feed \e[4;4HS\e7\e[1;1HA\e8R
+case origin 8 5 0
+feed \e[2;4r\e[?6h\e[1;1HO\e[3;1HP\e[?6lQ
+case erasechars 8 3 0
+feed ABCDEFGH\r\e[3C\e[2X
+case deletechars 8 3 0
+feed ABCDEFGH\r\e[3C\e[3P
+case insertchars 8 3 0
+feed ABCDEF\r\e[3C\e[2@xy
+case eraseline 8 3 0
+feed ABCDEFGH\r\e[4C\e[K
+case erasescreen 8 3 0
+feed 1111111\e[2;1H2222222\e[H\e[JZ
+case tabs 12 3 0
+feed A\x09B\e[2g\r\e[IC
+case trim 6 3 2
+feed one\r\ntwo\r\nthree\r\nfour\r\nfive\r\nsix
+case edhistory 6 3 5
+feed one\r\ntwo\r\nthree\e[H\e[JZ
+case reflow 8 4 2000
+feed abcdefgh\r\nijklmnop\r\nqrstuvwx\r\nyz
+size 4 4
+size 12 4
+case history 6 3 2000
+feed one\r\ntwo\r\nthree\r\nfour\r\nfive
+case index 6 4 2000
+feed A\r\nB\r\nC\e[2;3r\e[2;1HX\eD\eDY
+case reverse 6 4 0
+feed A\r\nB\r\nC\e[2;3r\e[2;1H\eMY
+case insertline 6 4 0
+feed A\r\nB\r\nC\e[2;3r\e[2;1H\e[LY
+case deleteline 6 4 0
+feed A\r\nB\r\nC\e[2;3r\e[2;1H\e[MY
+case region-edge 6 4 0
+feed top\e[2;3rmid\e[2;1H\eD\eMbot
+case attrs 16 3 0
+feed \e[1mB\e[2mD\e[3mI\e[4mU\e[5mK\e[7mR\e[8mH\e[9mS\e[53mO
+case colours 12 3 0
+feed \e[38;5;196;48;5;17mX\e[58;5;45mY
+case bce 8 3 0
+feed \e[44mA\e[K
+case underlines 12 3 0
+feed \e[4:2m2\e[4:3m3\e[4:4m4\e[4:5m5
+case hyperlink 12 3 0
+feed \e]8;id=id1;https://example.com/a\e\\A\e]8;;\e\\B
+case wide 8 3 0
+feed A\xe3\x81\x82B
+case combining 8 3 0
+feed e\xcc\x81x
+case emoji 10 3 0
+feed \xf0\x9f\x98\x80Z
+case flag 10 3 0
+feed \xf0\x9f\x87\xac\xf0\x9f\x87\xa7!
+case variation 10 3 0
+feed *\xef\xb8\x8f!
+case invalid 10 3 0
+feed \xffA
+case trunc2 10 3 0
+feed \xc3A
+case trunc3 10 3 0
+feed \xe2\x82A
+case overwrite-wide-left 10 3 0
+feed A\xe3\x81\x82B\r\e[1CX
+case overwrite-wide-pad 10 3 0
+feed A\xe3\x81\x82B\r\e[2CX
+case overwrite-wide-with-wide 10 3 0
+feed A\xe3\x81\x82B\r\e[1C\xe7\x95\x8c
+case wide-right-edge 4 3 0
+feed ABC\xe3\x81\x82Z
+case wrap 5 3 0
+feed ABCDEZ
+case nowrap 5 3 0
+feed \e[?7lABCDEZ
+case pending 5 3 0
+feed ABCD\r\e[4CZ
+case cursor 10 3 0
+feed ABCDE\r\e[2Cxy\e[1D!\e[4GZ\r\n
+case saverc 10 3 0
+feed abc\e7\e[2;5HXY\e8Z\r\n
+case hvp 10 4 0
+feed A\e[3dB\e[5GC\e[2;2fD\r\n
+case cursorlines 8 4 0
+feed A\e[2BB\e[1FC\e[1AD\r\n
+case tabs-2 12 3 0
+feed a\x09b\r\n
+case tabclear 12 3 0
+feed \eH\x09a\e[3g\r\x09b\r\n
+case cbt 16 3 0
+feed 0123456789\r\e[10C\e[Zx\r\n
+case dch 10 3 0
+feed abcdef\r\e[3C\e[2PXY\r\n
+case ich 10 3 0
+feed abcdef\r\e[3C\e[2@XY\r\n
+case erase 10 3 0
+feed abcdef\r\e[3C\e[KZ\r\n
+case el1 10 3 0
+feed abcdef\r\e[3C\e[1KZ\r\n
+case ech 10 3 0
+feed abcdef\r\e[3C\e[2XX\r\n
+case ed 10 3 0
+feed one\r\ntwo\e[2;2H\e[JX\r\n
+case ed1 10 3 0
+feed one\r\ntwo\e[2;2H\e[1JX\r\n
+case ed2 10 3 0
+feed one\r\ntwo\e[2JZ\r\n
+case il 8 4 0
+feed 111\r\n222\r\n333\e[2;1H\e[LAAA\r\n
+case dl 8 4 0
+feed 111\r\n222\r\n333\e[2;1H\e[MZZZ\r\n
+case irm 10 3 0
+feed abcdef\r\e[4h\e[3CXY\e[4lZ\r\n
+case rep 10 3 0
+feed A\e[4bB\r\n
+case decaln-2 6 3 0
+feed \e#8
+case wrap-2 5 3 0
+feed abcdeF
+case wraplast 5 3 0
+feed abcd\e[5GZQ
+case nowrap-2 5 3 0
+feed \e[?7labcdeF
+case origin-2 6 4 0
+feed 111111\r\n222222\r\n333333\r\n444444\e[2;3r\e[?6h\e[1;1HAA\e[?6l\e[r
+case scrollup 5 4 0
+feed 11111\r\n22222\r\n33333\r\n44444\e[2;3r\e[3;1HAAAAA\r\nBBBBB\e[r
+case scrolldown 5 4 0
+feed 11111\r\n22222\r\n33333\r\n44444\e[2;3r\e[2;1H\e[TZZZZZ\e[r
+case ri 5 4 0
+feed 11111\r\n22222\r\n33333\r\n44444\e[2;3r\e[2;1H\eMZZZZZ\e[r
+case nel-2 5 3 0
+feed AA\eEBC\r\n
+case sgr-basic 20 3 0
+feed \e[1;2;3;4;5;7;8;9mA\e[22;23;24;25;27;28;29mB\r\n
+case sgr-colour 20 3 0
+feed \e[31;42mA\e[38;5;196;48;5;22mB\e[38;2;1;2;3;48;2;4;5;6mC\e[39;49mD\r\n
+case sgr-underline 20 3 0
+feed \e[4:1mA\e[4:2mB\e[4:3mC\e[4:4mD\e[4:5mE\e[4:0mF\r\n
+case sgr-uscolour 20 3 0
+feed \e[58;5;45;4mA\e[58:2::10:20:30mB\e[59mC\r\n
+case sgr-reset 20 3 0
+feed \e[90;100mA\e[0mB\e[91;101mC\e[39;49mD\r\n
+case wide-2 10 3 0
+feed \xe3\x81\x82B\rX\r\n
+case widepad 10 3 0
+feed A\xe3\x81\x82B\r\e[2CX\r\n
+case wideedge 5 3 0
+feed abc\xe3\x81\x82Z\r\n
+case wideeol 5 3 0
+feed abcd\xe3\x81\x82Z\r\n
+case combine 10 3 0
+feed e\xcc\x81\r\n
+case combinewide 10 3 0
+feed \xe3\x81\x82\xcc\x81X\r\n
+case variation-2 10 3 0
+feed \xe2\x9c\x94\xef\xb8\x8fX\r\n
+case flag-2 10 3 0
+feed \xf0\x9f\x87\xac\xf0\x9f\x87\xa7X\r\n
+case combining-left 10 3 0
+feed \xcc\x81A\r\n
+case combining-overflow 10 3 0
+feed u\xcc\xa5\xcc\xa5\xcc\xa5\xcc\xa5\xcc\xa5\xcc\xa5\xcc\xa5\xcc\xa5\xcc\xa5\xcc\xa5\xcc\xa5\xcc\xa5\xcc\xa5\xcc\xa5\xcc\xa5\xcc\xa5\r\n
+case alternate-2 10 3 0
+feed MAIN\e[?1049hALT\e[?1049lZ\r\n
+case osc133 20 8 0
+feed xx\e]133;A\x07p>\e]133;B\x07cmd\r\nxy\e]133;P;k=s\x07more\r\nzz\e]133;C\x07out\e]133;D;7\x07\r\nq\e]133;C\x07bad\e]133;D;-1\x07\r\nqq\e]133;C\x07big\e]133;D;300\x07\r\nzzz\e]133;C\x07ok\e]133;D\x07\r\n
+case hyperlink-2 20 3 0
+feed \e]8;id=1;https://example.com\e\\link\e]8;;\e\\ plain\r\n
+case palette 20 3 0
+feed \e]4;1;rgb:11/22/33;2;red\x07\e]104;1;2\x07X\r\n
+case osc-colours 20 3 0
+feed \e]10;rgb:11/22/33\x07\e]11;rgb:44/55/66\x07\e]12;rgb:77/88/99\x07\e]110\x07\e]111\x07\e]112\x07X\r\n
+case progress 20 3 0
+feed \e]9;4;1;25\x07\e]9;4;0\x07\e]9;4;5;200\x07X\r\n
+case rename 20 3 0
+feed \ekrenamed\e\\X\r\n
+case apc-title 20 3 0
+feed \e_test-title\e\\X\r\n
+case unknown-csi 8 3 0
+feed \e[?9999zOK
+case unknown-osc 8 3 0
+feed \e]999;bad\x07OK
+case malformed-osc 8 3 0
+feed \e]8;id=a:id=b;http://bad\x07X\e]8;id=no-separator\x07Y\e]9;4;5;200\x07\e]9;4;z\x07\e]10;notacolour\x07\e]11;notacolour\x07\e]12;notacolour\x07\e]4;999;red\x07\e]104;999\x07\e]52bad\x07\e]52;c;@@@\x07OK
+case malformed-dcs 8 3 0
+feed \eP$qBAD\e\\OK
+case malformed-utf8 8 3 0
+feed \xf0\x80\x80\x80A\xed\xa0\x80B
+case reply-dsr-ok 80 24 0
+feed \e[5n
+case reply-dsr-cursor 80 24 0
+feed \e[6n
+case reply-da-primary 80 24 0
+feed \e[c
+case reply-da-secondary 80 24 0
+feed \e[>c
+case reply-decrqm-irm-reset 80 24 0
+feed \e[4$p
+case reply-decrqm-irm-set 80 24 0
+feed \e[4h\e[4$p
+case reply-decrqm-cursor-keys-reset 80 24 0
+feed \e[?1$p
+case reply-decrqm-cursor-keys-set 80 24 0
+feed \e[?1h\e[?1$p
+case reply-decrqm-columns 80 24 0
+feed \e[?3$p
+case reply-decrqm-origin-reset 80 24 0
+feed \e[?6$p
+case reply-decrqm-origin-set 80 24 0
+feed \e[?6h\e[?6$p
+case reply-decrqm-wrap-set 80 24 0
+feed \e[?7$p
+case reply-decrqm-wrap-reset 80 24 0
+feed \e[?7l\e[?7$p
+case reply-decrqm-cursor-visible-set 80 24 0
+feed \e[?25$p
+case reply-decrqm-cursor-visible-reset 80 24 0
+feed \e[?25l\e[?25$p
+case reply-decrqm-mouse-standard-set 80 24 0
+feed \e[?1000h\e[?1000$p
+case reply-decrqm-mouse-button-set 80 24 0
+feed \e[?1002h\e[?1002$p
+case reply-decrqm-mouse-all-set 80 24 0
+feed \e[?1003h\e[?1003$p
+case reply-decrqm-focus-set 80 24 0
+feed \e[?1004h\e[?1004$p
+case reply-decrqm-mouse-utf8-set 80 24 0
+feed \e[?1005h\e[?1005$p
+case reply-decrqm-mouse-sgr-set 80 24 0
+feed \e[?1006h\e[?1006$p
+case reply-decrqm-bracket-paste-set 80 24 0
+feed \e[?2004h\e[?2004$p
+case reply-decrqm-theme-updates-set 80 24 0
+feed \e[?2031h\e[?2031$p
+case reply-decrqss-cursor-style 80 24 0
+feed \eP$q q\e\\
+case reply-osc-12-query 80 24 0
+feed \e]12;green\x07\e]12;?\x07
+case reply-osc-4-query 80 24 0
+feed \e]4;1;red\x07\e]4;1;?\x07
+case reply-osc-104-reset-query 80 24 0
+feed \e]4;1;red\x07\e]104;1\x07\e]4;1;?\x07
+case cursor-test1 40 10 2000
+feed Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor\r\nincididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea\r\ncommodo consequat. Duis aute\r\nirure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat\r\nnulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia\r\ndeserunt mollit anim id est laborum.\r\n\e[9;15H
+size 10 10
+size 50 10
+case cursor-test4 10 3 2000
+feed abcdef\r\n
+size 20 3
+size 3 3
+size 10 3
+case combine-test 80 24 0
+feed \e[H\e[J\e[3;1H\xce\x9b\e[3;1H\xcc\x8a0\r\n\e[4;1H\xce\x9b\e[4;2H\xcc\x8a1\r\n\e[5;1H\xf0\x9f\x91\x8d\e[5;1H\xf0\x9f\x8f\xbb2\r\n\e[6;1H\xf0\x9f\x91\x8d\e[6;3H\xf0\x9f\x8f\xbb3\r\n\e[7;1H\xf0\x9f\x91\x8d\e[7;10H\xf0\x9f\x91\x8d\e[7;3H\xf0\x9f\x8f\xbb\e[7;12H\xf0\x9f\x8f\xbb4\r\n\e[8;1H\xf0\x9f\xa4\xb7\xe2\x80\x8d\xe2\x99\x82\xef\xb8\x8f5\r\n\e[9;1H\xf0\x9f\xa4\xb7\e[9;1H\xe2\x80\x8d\xe2\x99\x82\xef\xb8\x8f6\r\n\e[9;1H\xf0\x9f\xa4\xb7\e[9;1H\xe2\x80\x8d\xe2\x99\x82\xef\xb8\x8f7\r\n\e[10;1H\xf0\x9f\xa4\xb7\e[10;3H\xe2\x80\x8d\xe2\x99\x82\xef\xb8\x8f8\r\n\e[11;1H\xf0\x9f\xa4\xb7\e[11;3H\xe2\x80\x8d\e[11;3H\xe2\x99\x82\xef\xb8\x8f9\r\n\e[12;1H\xf0\x9f\xa4\xb7\e[12;3H\xe2\x80\x8d\xe2\x99\x82\xef\xb8\x8f10\r\n\e[13;1H\xf0\x9f\x87\xaa11\r\n\e[14;1H\xf0\x9f\x87\xb8\xf0\x9f\x87\xaa12\r\n\e[15;1H\xf0\x9f\x87\xb8  \x08\x08\xf0\x9f\x87\xaa13\r\n
+case cursor-test2 10 10 2000
+feed Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor\r\nincididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea\r\ncommodo consequat. Duis aute\r\nirure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat\r\nnulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia\r\ndeserunt mollit anim id est laborum.\r\n\e[8;10H
+size 5 10
+size 50 10
+case cursor-test3 7 2 2000
+feed abcdefabcdefab\e[2;7H
+size 5 2
+size 7 2
+case reflow-stress-narrow 80 24 40
+feed ASCII00|abcdefghijklmnopqrstuvwxyz\r\nWIDE00|\x1c3\x101\x102|\x1c7\x125\x114|tail\r\nCOMB00|e\x194\x101|zero\x1c2\x100\x113\x1c2\x100\x115|done\r\nSTYLE00|\e[1;31mred\e[0m|\e[4munder\e[0m\r\nLINK00|\e]8;;https://example.invalid/0\x07link0\e]8;;\x07|end\r\nWRAP00|0000000000000000000000000000000000000000000000000000000000000000\r\nCRBS00|abcdef\rCRBS00|XYZ\r\nBS00|abc\x08Z\r\nASCII01|abcdefghijklmnopqrstuvwxyz\r\nWIDE01|\x1c3\x101\x102|\x1c7\x125\x114|tail\r\nCOMB01|e\x194\x101|zero\x1c2\x100\x113\x1c2\x100\x115|done\r\nSTYLE01|\e[1;31mred\e[0m|\e[4munder\e[0m\r\nLINK01|\e]8;;https://example.invalid/1\x07link1\e]8;;\x07|end\r\nWRAP01|0000000000000000000000000000000000000000000000000000000000000001\r\nCRBS01|abcdef\rCRBS01|XYZ\r\nBS01|abc\x08Z\r\nASCII02|abcdefghijklmnopqrstuvwxyz\r\nWIDE02|\x1c3\x101\x102|\x1c7\x125\x114|tail\r\nCOMB02|e\x194\x101|zero\x1c2\x100\x113\x1c2\x100\x115|done\r\nSTYLE02|\e[1;31mred\e[0m|\e[4munder\e[0m\r\nLINK02|\e]8;;https://example.invalid/2\x07link2\e]8;;\x07|end\r\nWRAP02|0000000000000000000000000000000000000000000000000000000000000002\r\nCRBS02|abcdef\rCRBS02|XYZ\r\nBS02|abc\x08Z\r\nL0000|stable|abcdefghijklmnopqrstuvwxyz\r\nL0001|stable|abcdefghijklmnopqrstuvwxyz\r\nL0002|stable|abcdefghijklmnopqrstuvwxyz\r\nL0003|stable|abcdefghijklmnopqrstuvwxyz\r\nL0004|stable|abcdefghijklmnopqrstuvwxyz\r\nL0005|stable|abcdefghijklmnopqrstuvwxyz\r\nSENT-A|SURVIVES|plain logical line\r\nSENT-B|SURVIVES|wide-free after erases\r\nOPPRE-01|ECH-half|left\x1c7\x125\x114right\e[6D\e[1X\r\nOPPRE-02|EL-inside|left\x1c7\x125\x114right\e[6D\e[K\r\nOPPRE-03|overwrite-leading|left\x1c7\x125\x114right\rOPPRE-03|overwrite-leading|left!\r\nOPPRE-04|right-edge|............................................................\x1c7\x125\x114Z\e[2D\e[1X\r\nOPPRE-05|ERASED|left\x1c7\x125\x114right\r\e[2KOPPRE-05|ERASED|left clear\r\nSENT-PRE|ORPHAN-PHASE|complete\r\nSENT-C|SURVIVES|tail logical line\r\n
+size 40 24
+size 10 24
+size 3 24
+size 2 24
+size 7 24
+size 20 24
+size 80 24
+case reflow-stress-heights 80 24 2000
+feed ASCII00|abcdefghijklmnopqrstuvwxyz\r\nWIDE00|\x1c3\x101\x102|\x1c7\x125\x114|tail\r\nCOMB00|e\x194\x101|zero\x1c2\x100\x113\x1c2\x100\x115|done\r\nSTYLE00|\e[1;31mred\e[0m|\e[4munder\e[0m\r\nLINK00|\e]8;;https://example.invalid/0\x07link0\e]8;;\x07|end\r\nWRAP00|0000000000000000000000000000000000000000000000000000000000000000\r\nCRBS00|abcdef\rCRBS00|XYZ\r\nBS00|abc\x08Z\r\nASCII01|abcdefghijklmnopqrstuvwxyz\r\nWIDE01|\x1c3\x101\x102|\x1c7\x125\x114|tail\r\nCOMB01|e\x194\x101|zero\x1c2\x100\x113\x1c2\x100\x115|done\r\nSTYLE01|\e[1;31mred\e[0m|\e[4munder\e[0m\r\nLINK01|\e]8;;https://example.invalid/1\x07link1\e]8;;\x07|end\r\nWRAP01|0000000000000000000000000000000000000000000000000000000000000001\r\nCRBS01|abcdef\rCRBS01|XYZ\r\nBS01|abc\x08Z\r\nASCII02|abcdefghijklmnopqrstuvwxyz\r\nWIDE02|\x1c3\x101\x102|\x1c7\x125\x114|tail\r\nCOMB02|e\x194\x101|zero\x1c2\x100\x113\x1c2\x100\x115|done\r\nSTYLE02|\e[1;31mred\e[0m|\e[4munder\e[0m\r\nLINK02|\e]8;;https://example.invalid/2\x07link2\e]8;;\x07|end\r\nWRAP02|0000000000000000000000000000000000000000000000000000000000000002\r\nCRBS02|abcdef\rCRBS02|XYZ\r\nBS02|abc\x08Z\r\nL0000|stable|abcdefghijklmnopqrstuvwxyz\r\nL0001|stable|abcdefghijklmnopqrstuvwxyz\r\nL0002|stable|abcdefghijklmnopqrstuvwxyz\r\nL0003|stable|abcdefghijklmnopqrstuvwxyz\r\nL0004|stable|abcdefghijklmnopqrstuvwxyz\r\nL0005|stable|abcdefghijklmnopqrstuvwxyz\r\nSENT-A|SURVIVES|plain logical line\r\nSENT-B|SURVIVES|wide-free after erases\r\nOPPRE-01|ECH-half|left\x1c7\x125\x114right\e[6D\e[1X\r\nOPPRE-02|EL-inside|left\x1c7\x125\x114right\e[6D\e[K\r\nOPPRE-03|overwrite-leading|left\x1c7\x125\x114right\rOPPRE-03|overwrite-leading|left!\r\nOPPRE-04|right-edge|............................................................\x1c7\x125\x114Z\e[2D\e[1X\r\nOPPRE-05|ERASED|left\x1c7\x125\x114right\r\e[2KOPPRE-05|ERASED|left clear\r\nSENT-PRE|ORPHAN-PHASE|complete\r\nSENT-C|SURVIVES|tail logical line\r\n
+size 20 5
+size 21 30
+size 68 3
+size 80 24
+case repeat-run 9 8 0
+feed w\e[3;3bxyz
+case repeat-full-cell 93 9 14
+feed \xf0\x9f\x87\xb8\xcc\x81\e[91;1b
+case repeat-zwj 84 2 15
+feed \xc3\xa9\xe2\x80\x8d\e[31;1b
+case repeat-lines 10 2 0
+feed \e(0qx\e[3b\e(Bq\e[2b
+case alternate-narrow 47 2 37
+feed yaapkx<jxpboskg7effphq3jbiuyQhf\e[?1049h
+size 25 10
+feed \xe1\x86\xab\xe2\x80\x8d\xe1\x84\x92\xe1\x84\x92
+case alternate-outside-up 6 5 20
+feed \e[?1049hxxxxx
+size 4 10
+feed \e[A
+case alternate-outside-wide 10 4 19
+feed \e[?1049h\e[?7l\x09
+size 4 10
+feed \e[3L\xc3\xa9\xe1\x85\xa1\xf0\x9f\x98\x80
+case alternate-tab 5 3 10
+feed a\tb\e[?1049h\e[1;1Hx\n\n\n\n
+size 9 2
+feed \e[?1049l
+case alternate-twice 10 3 5
+feed one\r\ntwo\e[?1049hx\e[?1049h\e[?47l\e[1;1H\e[?1049l!
+case wrapped-delete 6 4 10
+feed abcdefghijklmnop\e[2;4r\e[2;1H\e[M\e[Lx
+case wide-overwrite 8 3 0
+feed \xe6\xbc\xa2\xe6\xbc\xa2\xe6\xbc\xa2\e[1;2Hx\e[1;5H\xe6\xbc\xa2\e[1;8H\xe6\xbc\xa2
+case wide-one-column 1 3 0
+feed \xe6\xbc\xa2a
+case insert-wide 8 2 0
+feed a\xe6\xbc\xa2b\xe6\xbc\xa2c\e[4h\e[1;3Hxy\xe6\xbc\xa2
+case tab-cells 30 3 0
+feed \e[44m\tx\e[0m\r\n\ty\r\nab\r\t|\e[2;4Hq
+case erase-colour 12 3 5
+feed \e[41mab\e[K\r\n\e[48;5;200mcd\e[2X\e[48;2;1;2;3m\e[3@\r\n\e[Jx\e[49m\e[2;1H\e[2P
+case clear-history 10 3 20
+feed 1\r\n2\r\n3\r\n4\r\n5\e[2J\e[3J\e[1;1Hx
+case clear-scrolls 10 3 20
+feed 1\r\n2\r\n3\e[2J\e[1;1Hx\e[J
+case reset 10 3 20
+feed \e[31mab\e[?6h\e[2;3r\e[?1000h\e(0q\ecq
+case save-restore 10 4 0
+feed \e[2;3H\e[31m\e(0\e[?6h\e7\e[0m\e(B\e[?6l\e[1;1Hq\e8q\e[s\e[uq
+case sgr-forms 40 2 0
+feed \e[38:2::1:2:3ma\e[38:2:1:2:3mb\e[38:5:9mc\e[48;5;300md\e[4:3;58:5:7me\e[4:9mf\e[;;1mg\e[38;2;1;2mh\e[mi\e[53;21mj\e[31;:m
+case many-parameters 20 2 0
+feed \e[1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;4ma\e[m\e[1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;4mb\e[99999999999mc
+case intermediates 20 2 0
+feed \e[1 @a\e[!!pb\e[?$!pc\e[1?2Jd\e[>>1me\e(Zf\e#9g
+case controls-inside 20 3 0
+feed ab\e[2\x08Cx\e[\r1Dy\e[1\x1aCz\e[1\eM
+case utf8-broken 40 4 0
+feed \xc0\xafA\xe0\x80\xafB\xf0\x80\x80\xafC\xf8\x88\x80\x80\xafD\xfe\xffE\xed\xa0\x80F\xe6\xbcH\xe6\e[mI\xc3\rJ\x80\xbf\xc3\xa9\xf0\x9f\x98
+case utf8-widths 40 3 0
+feed \xe2\x99\xa5\xef\xb8\x8f|\xe2\x80\x8b|\xc2\xad|\xe3\x85\xa4|\xc2\x9b|\xef\xbf\xbf|\xee\x80\x80|\xf0\xa0\x80\x80|\xe1\x84\x92\xe1\x85\xa1\xe1\x86\xab|
+case strings 20 3 0
+feed \e]0;a#(b)\x09c\x07\e]2;\xff\x07\e]7;file://h/p\x07\e]9;4;1;42\x07x\e]133;A\x07\e]133;C\x07\e^pm\e\\\eXsos\e\\\ek name\e\\y
+case titles 20 3 0
+feed \e]2;one\x07\e[22;2t\e]2;two\x07\e[22t\e]2;three\x07\e[23;2t
+case cursor-styles 10 2 0
+feed \e[3 q\e]12;#102030\x07\e[?25l\e[34hx
+case string-cancelled 20 2 0
+feed \e]2;first\x18a\e]2;second\e[1mb\eP$qq\x18c\e\\d
+case reports 33 7 0
+feed \e[3;5H\e[6n\e[18t\e[19t\e[14t\e[15t\e[16t\e[>q\e[?25;7$p\e[?25$p\e[20$p\eP$qm\e\\\e[4 q\eP$q q\e\\\e[0c\e[1c\e[?6n\e[8;1;2;18t\e[?12$p\e[?2026$p
+case combine-last-column 6 3 0
+feed abcde\xe2\x99\xa5\xef\xb8\x8fz\r\nabcd\xe2\x99\xa5\xef\xb8\x8fz
+case combine-narrowed 6 3 9
+feed abcde\xe2\x99\xa5\xef\xb8\x8f
+size 5 3
+size 9 3
+feed z
