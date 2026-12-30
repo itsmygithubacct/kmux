@@ -85,6 +85,8 @@ class Maker:
         words += ["-" + f for f in flags if r.random() < few]
         for flag, kind in values:
             if r.random() < (0.6 if flag in "ts" else few): words += ["-" + flag, self.value(kind, depth)]
+            # Four thousand million keys take as long in tmux.
+            if words[-2:-1] == ["-N"] and name == "send-keys" and re.fullmatch(r"\+?\d{6,}", words[-1]): words[-1] = "10001"
         if r.random() < 0.02: words.append("-" + self.pick("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"))
         if name in ("set-option", "set-window-option"): return ["set-option", *self.option()]
         if name == "set-hook" and r.random() < 0.8: return ["set-hook", *[f for f in ("-g", "-a", "-p", "-w", "-u", "-R") if r.random() < 0.3], self.pick(self.hooks), *([] if r.random() < 0.1 else [self.hook()])]
