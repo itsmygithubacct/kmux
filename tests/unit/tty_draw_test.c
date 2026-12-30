@@ -152,8 +152,17 @@ static void drop_image(KmFrame *f, unsigned n) {
     for(size_t i=0;i<f->image_count;++i) if(f->images[i].image!=images[n]) f->images[kept++]=f->images[i];
     f->image_count=kept; images[n]->gone=true; km_image_unref(images[n]); images[n]=NULL;
 }
+/* As the compositor does: by pane, and in it from the lowest to the highest. */
+static int by_height(const void *a, const void *b) {
+    const KmFrameImage *x=a,*y=b;
+    if(x->pane!=y->pane) return x->pane<y->pane?-1:1;
+    if(x->how.z!=y->how.z) return x->how.z<y->how.z?-1:1;
+    if(x->image!=y->image) return x->image->order<y->image->order?-1:1;
+    return x->place<y->place?-1:x->place>y->place;
+}
 /* The cells of images shown by placeholders, one row of each. */
 static void put_holders(KmFrame *f) {
+    if(f->image_count) qsort(f->images,f->image_count,sizeof(*f->images),by_height);
     const KmCell blank=KM_CELL_DEFAULT; unsigned y=0; holder_rows=0;
     for(unsigned row=0;row<f->rows;++row) for(unsigned x=0;x<f->cols;++x) if(km_frame_cell(f,x,row)->flags&KM_CELL_IMAGE) *km_frame_cell(f,x,row)=blank;
     for(size_t i=0;i<f->image_count && y<f->rows;++i) {
@@ -189,17 +198,21 @@ static bool check_images(const KmTty *t, const Terminal *m, const Type *type, co
         unsigned want=0; for(size_t i=0;i<f->image_count;++i) { const KmFrameImage *p=&f->images[i]; if(x>=p->x && x<p->x+p->cols && y>=p->y && y<p->y+p->rows) want=p->image->id+1; }
         if(there->pixels[y*t->cols+x]!=want) wrong=want?"a Sixel image is damaged":"a Sixel image is still there";
     }
-    else for(size_t i=0;i<f->image_count && !wrong;++i) {
-        const KmFrameImage *p=&f->images[i]; int32_t image=0,place=0; bool found=false;
+    else { bool used[256]={false}; const TermPlace *below=NULL; for(size_t i=0;i<f->image_count && !wrong;++i) {
+        const KmFrameImage *p=&f->images[i]; int32_t image=0,place=0; bool found=false; const TermPlace *best=NULL; if(i && p->pane!=f->images[i-1].pane) below=NULL;
         if(p->holders && !km_tty_holder(t,(unsigned)i+1,&image,&place)) { wrong="no numbers for placeholders"; break; }
         for(unsigned k=0;k<there->place_count && !found;++k) {
             const TermPlace *g=&there->places[k]; if(p->holders!=g->holders) continue;
             if(p->holders) { found=g->image==((uint32_t)image&0xffffff) && g->id==((uint32_t)place&0xffffff) && g->cols_asked==p->how.cols && g->rows_asked==p->how.rows; continue; }
-            found=g->x==(int)p->x && g->y==(int)p->y && g->from_x==p->from_x*CELL_WIDTH && g->from_y==p->from_y*CELL_HEIGHT && g->width==p->cols*CELL_WIDTH &&
-                g->height==p->rows*CELL_HEIGHT && g->z==p->how.z && !g->left && !g->top && !g->cols_asked && !g->rows_asked;
+            /* It can be higher than the program said, but above what is below it, and on the same side of the text. */
+            bool here=g->x==(int)p->x && g->y==(int)p->y && g->from_x==p->from_x*CELL_WIDTH && g->from_y==p->from_y*CELL_HEIGHT && g->width==p->cols*CELL_WIDTH &&
+                g->height==p->rows*CELL_HEIGHT && g->z>=p->how.z && (g->z<0)==(p->how.z<0) && !g->left && !g->top && !g->cols_asked && !g->rows_asked;
+            if(!here || k>=KM_COUNT(used) || used[k] || (below && g->z!=-1 && (g->z<below->z || (g->z==below->z && g->image<below->image)))) continue;
+            if(!best || g->z<best->z || (g->z==best->z && g->image<best->image)) best=g;
         }
+        if(best) { used[best-there->places]=found=true; below=best; }
         if(!found) wrong="an image is not where it should be"; else ++count;
-    }
+    } }
     if(!wrong && !sixels && count!=there->place_count) wrong="images that nobody wants";
     if(wrong) fprintf(stderr,"%s, seed %lu, step %d: %s\n",type->name,seed,step,wrong);
     return !wrong;

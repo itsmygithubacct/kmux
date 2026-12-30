@@ -259,7 +259,17 @@ static Put *find_put(Images *s, const Sent *n, const KmFrameImage *part, bool st
     }
     return other;
 }
-static bool want_kitty(KmTty *t, KmFrameImage part, size_t index) {
+/* The images of a pane come from the lowest to the highest. At the same z a terminal has what came later on top, but new
+ * data for the lower one of two images comes later, too. Then the upper one, and what would be level with it, goes one
+ * higher; but not to the other side of the text or of the backgrounds. */
+typedef struct { bool on; unsigned pane; int64_t z; uint32_t id; } Height;
+static int32_t find_height(Height *below, const KmFrameImage *part, uint32_t id) {
+    int64_t z=part->how.z; const int64_t most=z<INT32_MIN/2?INT32_MIN/2-1:z<0?-1:INT32_MAX;
+    if(below->on && below->pane==part->pane && below->z>=z) z=below->z+(id<below->id);
+    if(z>most) z=most;
+    *below=(Height){true,part->pane,z,id}; return (int32_t)z;
+}
+static bool want_kitty(KmTty *t, KmFrameImage part, size_t index, Height *below) {
     Images *s=t->images; Sent *n=find_sent(s,part.image); if(!n) n=add_sent(s,part.image);
     if(!part.holders || !n->wanted) { n->x=(int64_t)part.x-part.from_x; n->y=(int64_t)part.y-part.from_y; n->how=part.how; n->pane=part.pane; }
     bool stands_in=!n->ready; n->wanted=true; n->used=++s->tick;
@@ -268,6 +278,7 @@ static bool want_kitty(KmTty *t, KmFrameImage part, size_t index) {
         n=stand_in(s,&part); if(!n) return false;
         n->used=++s->tick; part.how=n->how;
     }
+    if(!part.holders) part.how.z=find_height(below,&part,n->id);
     Put *p=find_put(s,n,&part,stands_in); bool changed=!p || p->lost || !same_part(&p->part,&part);
     if(!p) {
         if(s->put_count==s->put_capacity) { s->put_capacity=s->put_capacity?s->put_capacity*2:16; s->puts=km_realloc(s->puts,s->put_capacity,sizeof(*s->puts)); }
@@ -295,9 +306,10 @@ bool km_tty_images_begin(KmTty *t, const KmFrame *f) {
     for(size_t i=0;i<s->put_count;++i) s->puts[i].seen=false;
     for(size_t i=0;i<s->drawn_count;++i) { s->drawn[i].seen=false; s->drawn[i].draw=s->drawn[i].lost; s->drawn[i].lost=false; }
     km_free(s->holders); s->holder_count=f->image_count; s->holders=km_alloc((f->image_count+1)*sizeof(*s->holders));
+    Height below={0};
     for(size_t i=0;i<f->image_count;++i) {
         const KmFrameImage *part=&f->images[i];
-        if(part->image->sixel && sixel) changed|=want_sixel(t,part); else if(kitty) changed|=want_kitty(t,*part,i);
+        if(part->image->sixel && sixel) changed|=want_sixel(t,part); else if(kitty) changed|=want_kitty(t,*part,i,&below);
     }
     for(size_t i=0;i<s->put_count;++i) changed|=!s->puts[i].seen;
     size_t kept=0;

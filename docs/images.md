@@ -89,8 +89,8 @@ A file on a slow file system holds up the server while it is read.
 - Compressed data and PNG are not decoded. Only their start is checked, so damaged data gets `OK` and the terminal shows
   nothing.
 - `ESC [ 2 J` does not end an upload in chunks. A reset (`ESC c`) does.
-- Of images at the same height the later one is on top, as in Kitty; the specification says the one with the higher id. An image
-  that gets new data, or is sent again after the terminal had forgotten it, can come to the top.
+- Of images at the same height the later one is on top, as in Kitty; the specification says the one with the higher id. For
+  an image with new data kmux may use a z that is higher by one for those above it. That is not possible for z=-1.
 - An image with both columns and rows keeps its shape, as specified. Kitty before that change stretches it, but not
   when kmux has to cut it at an edge. A scaled image that is cut can be a few pixels larger or smaller.
 - Error texts for files have no details, and some rare errors have other names (`ENOSPC` when there is no room).
