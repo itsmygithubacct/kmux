@@ -5,6 +5,10 @@
 #include "cell.h"
 /* UTF-8 and character widths. Widths are our own tables, not the C library's, so every
  * machine agrees. They must match tmux 3.8a in a UTF-8 locale. */
+/* The length of a character that starts with this byte, 2 to 4, or 0 if none does. */
+static inline unsigned km_utf8_length(uint8_t first) {
+    return first>=0xC2 && first<=0xDF?2:first>=0xE0 && first<=0xEF?3:first>=0xF0 && first<=0xF4?4:0;
+}
 int km_utf8_decode(const char *, size_t, uint32_t *codepoint); /* bytes used, 0 if short, -1 if bad */
 size_t km_utf8_encode(uint32_t, char out[4]);  /* 0 if it has no encoding */
 int km_utf8_width(uint32_t codepoint);         /* -1 for controls, else 0, 1 or 2 */
