@@ -5,6 +5,7 @@
 #include "model.h"
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <limits.h>
 #include <signal.h>
 #include <stdio.h>
@@ -240,7 +241,8 @@ int km_front_run(int argc, char **argv, unsigned flags, const char *features, ch
         fprintf(stderr,"exec failed: %s\n",strerror(errno)); return 1;
     }
     if(flags&(KM_CLIENT_CONTROL|KM_CLIENT_CONTROL_QUIET)) {
-        km_block(0); km_block(1); /* the server made them non-blocking */
+        /* The server made them non-blocking. A terminal that no longer reads must not hold us up. */
+        struct pollfd room={.fd=1,.events=POLLOUT}; if(poll(&room,1,1000)>0) { km_block(0); km_block(1); }
         if(*why) printf("%%exit %s\n",why); else printf("%%exit\n");
         fflush(stdout); if(front_flags&KM_CLIENT_WAIT_EXIT) wait_empty_line();
         if(flags&KM_CLIENT_CONTROL_QUIET) printf("\033\\");

@@ -126,6 +126,7 @@ KmWinlink *km_session_next(KmSession *s, KmWinlink *from, int step, bool with_al
     return NULL;
 }
 bool km_session_unlink(KmSession *s, KmWinlink *l) {
+    if(s->places.count==1) { km_session_end(s); return true; } /* its last window goes with it, after session-closed */
     if(s->current==l) {
         KmWinlink *next=km_session_last(s);
         if(!next) next=km_session_next(s,l,-1,false);
@@ -135,8 +136,7 @@ bool km_session_unlink(KmSession *s, KmWinlink *l) {
     if(s->current==l) s->current=NULL;
     km_notify("window-unlinked",s,l->window,NULL,NULL); free_place(l);
     if(s->group) km_group_synchronise(s);
-    if(s->places.count) return false;
-    km_session_end(s); return true;
+    return false;
 }
 /* The last window is gone: where its clients go is up to detach-on-destroy. */
 void km_session_end(KmSession *s) {

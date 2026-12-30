@@ -24,7 +24,10 @@ static void source_free(Source *source) {
 static KmResult source_done(KmItem *item, void *data) {
     Source *source=data;
     --*depth_of(source->client);
-    for(size_t i=0;i<source->errors.count;++i) km_item_print(item,"%s",source->errors.items[i]);
+    for(size_t i=0;i<source->errors.count;++i) {
+        KmClient *client=item->client; const char *text=source->errors.items[i];
+        if(client && client->control) km_control_notice(client,"%%config-error %s",text); else km_item_print(item,"%s",text);
+    }
     source_free(source);
     return KM_DONE;
 }

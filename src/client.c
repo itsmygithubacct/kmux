@@ -96,9 +96,13 @@ static void each_terminal_option(KmClient *c, const char *option, bool features)
         for(const char *p=km_option_item(o,i);matches;++p) {
             if(*p && !(*p==':' && p[1]!=':')) { if(*p==':') ++p; km_buf_add_byte(&word,(uint8_t)*p); continue; }
             const char *text=km_buf_string(&word);
-            if(first) { matches=!fnmatch(text,c->term,0); first=false; }
-            else if(features) km_tty_add_features(c->tty,text);
-            else km_tty_apply(c->tty,text);
+            if(first) {
+                matches=!fnmatch(text,c->term,0); first=false;
+                if(matches && features && *p) { /* all at once: nothing after an unknown name counts */
+                    char *list=km_strdup(p+1); for(char *at=list;*at;++at) if(*at==':') *at=',';
+                    km_tty_add_features(c->tty,list); km_free(list); matches=false;
+                }
+            } else km_tty_apply(c->tty,text);
             km_buf_clear(&word);
             if(!*p) break;
         }
@@ -107,6 +111,13 @@ static void each_terminal_option(KmClient *c, const char *option, bool features)
 }
 void km_client_terminal_options(KmClient *c) {
     if(!c->tty) return;
+    KmTtyOptions *now=km_tty_options(c->tty); const KmOptions *o=c->session?c->session->options:km_server.session_options;
+    const char *inside=km_options_string(km_server.options,"default-terminal"); cc_t erase=c->termios?c->termios->c_cc[VERASE]:0;
+    now->escape_time_ms=(unsigned)km_options_number(km_server.options,"escape-time");
+    now->assume_paste_ms=(unsigned)km_options_number(o,"assume-paste-time");
+    now->erase=erase==_POSIX_VDISABLE?0:erase;
+    now->clear_on_attach=km_options_number(km_server.options,"clear-on-attach")!=0;
+    now->standout_italics=!strcmp(inside,"screen") || !strncmp(inside,"screen-",7);
     each_terminal_option(c,"terminal-features",true); each_terminal_option(c,"terminal-overrides",false);
     const KmOption *keys=km_options_get(km_server.options,"user-keys");
     for(unsigned i=0;i<KM_USER_KEYS;++i) if(c->user_keys&(1ull<<(i%64)) || !i) km_tty_user_key(c->tty,i,NULL);
@@ -140,7 +151,7 @@ bool km_client_open(KmClient *c, char **error) {
     if(c->ttyname && !strcmp(c->ttyname,_PATH_TTY)) { *error=km_printf("can't use %s",c->ttyname); return false; }
     if(!(c->flags&KM_CLIENT_TERMINAL)) { *error=km_strdup("not a terminal"); return false; }
     KmTtyConfig config={.term=c->term,.capabilities=(const char *const *)c->capabilities.items,.features=c->features,
-        .utf8=(c->flags&KM_CLIENT_UTF8)!=0,.escape_time_ms=(unsigned)km_options_number(km_server.options,"escape-time")};
+        .colorterm=km_environ_get(c->environ,"COLORTERM"),.utf8=(c->flags&KM_CLIENT_UTF8)!=0,.escape_time_ms=(unsigned)km_options_number(km_server.options,"escape-time")};
     static const char *const none[]={NULL};
     if(!config.capabilities) config.capabilities=none;
     c->tty=km_tty_new(&config,&tty_host,c,&c->out,error); if(!c->tty) return false;
@@ -182,6 +193,7 @@ void km_client_set_session(KmClient *c, KmSession *s) {
     if(old && old->current) km_pane_focus(old->current->window->active);
     KmWindow *w=s->current->window; w->latest=c; km_windows_fit(); km_pane_focus(w->active);
     km_session_touch(s); s->attached_time=km_time(); s->current->alerts=0;
+    km_client_terminal_options(c);
     if(old!=s) km_notify("client-session-changed",s,NULL,NULL,c);
     km_status_start(c); km_client_redraw(c); km_config_show_errors(s); km_server_check_unattached();
 }
