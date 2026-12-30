@@ -24,6 +24,7 @@ kmux is new code that behaves like tmux 3.8a. This page is for people who change
 | Objects | `model` `session` `window` `pane` `spawn` `environ` | All of the above |
 | Prompts | `prompt` `prompt_text` `prompt_complete` `prompt_draw` `prompt_history` | Options, formats and command names. Not where they are shown |
 | Server | `server` `client` `queue` `target` `variables` `draw` `status` `input` `prompt_pane` | Objects |
+| Modes | `mode` `tree` `tree_draw` `choose_*` `switcher` `customize*` `editor` | Objects and prompts |
 | Commands | `cmd_*` `command_table` | Everything |
 
 Modules use each other only through their headers. A module that would need to know about an object
@@ -52,6 +53,22 @@ the terminal writer leaves those alone. They are drawn again when the prompt clo
 The history file belongs to the user. It is written only if all of it was read and nobody has changed it since. If
 it did change, it is read again and the new lines are put after it. The new file gets a name of its own first and
 then takes the place of the old one.
+
+## Lists to choose from
+
+`choose-tree`, `choose-client`, `choose-buffer`, `customize-mode` and `switch-mode` replace what a pane shows. Each
+is a `KmMode`; `cmd_choose.c` opens them. The first four share `tree.c`, which has the lines, keys, tags, search,
+filter, questions and help, and `tree_draw.c`, which has what they draw with. A `KmTreeKind` says what is different:
+`build` adds the lines, `draw` makes the preview and `act` gets the keys the list has no use for.
+
+- The list is built again whenever something changes. A line is known by its tag, so tags must stay the same for the
+  same thing. Items keep numbers or names, or a reference to a client, and are checked when they are used: anything
+  in a list can be gone by then. `build` may run inside any call that changes the list, and frees all items.
+- Commands and questions can close the mode that started them. Work that is done later keeps `km_tree_id()` and asks
+  `km_tree_find()`; the list itself counts who is using it.
+- `editor.c` opens a text in the user's editor in a modal pane, and gives back the text when the program ends well.
+- `tests/unit/tree_cases.h` was recorded from tmux. The groups `tree_*`, `customize_*`, `buffer_*`, `client_list`,
+  `switcher` and `find_window` in `tests/e2e/compare.py` compare the modes on a real server.
 
 ## Rules for code
 
