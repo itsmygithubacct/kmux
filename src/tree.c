@@ -21,7 +21,6 @@
 #include "config.h"
 #include "cmd.h"
 #include "colour.h"
-#include "menu.h"
 #include "variables.h"
 #include <ctype.h>
 #include <string.h>
