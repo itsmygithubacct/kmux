@@ -148,7 +148,8 @@ void km_server_kill(void) {
         KmClient *c=km_server.clients.items[i];
         if(c->flags&KM_CLIENT_SUSPENDED) km_client_lost(c);
         /* A command that asked for this has its own result. */
-        else if(c->attached || km_queue_running(c)==NULL) km_client_exit(c,1,"server exited");
+        else if(c->attached && !c->control) km_client_exit(c,1,"server exited");
+        else if(c->control || km_queue_running(c)==NULL) km_client_exit(c,c->exit_status,NULL);
     }
     while(km_server.sessions.count) km_session_destroy(km_list_last(&km_server.sessions),true);
 }

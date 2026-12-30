@@ -20,10 +20,10 @@ enum { EXIT_WAIT_MS=10000 };
 enum { GONE=KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED|KM_CLIENT_EXITING };
 
 KmClient *km_client_ref(KmClient *c) { ++c->references; return c; }
-static void terminal_close(KmClient *);
+static void terminal_close(KmClient *); static void stop_timers(KmClient *);
 void km_client_unref(KmClient *c) {
     if(!c || --c->references) return;
-    terminal_close(c); km_queue_free(c->queue); km_environ_free(c->environ);
+    stop_timers(c); km_timer_stop(&c->exit_timer); terminal_close(c); km_queue_free(c->queue); km_environ_free(c->environ);
     if(c->in_fd>=0) close(c->in_fd);
     if(c->out_fd>=0) close(c->out_fd);
     for(size_t i=0;i<KM_COUNT(c->status);++i) { km_screen_free(c->status[i]); km_free(c->status_text[i]); km_free(c->status_ranges[i].items); }
@@ -185,9 +185,13 @@ void km_client_set_session(KmClient *c, KmSession *s) {
     if(old!=s) km_notify("client-session-changed",s,NULL,NULL,c);
     km_status_start(c); km_client_redraw(c); km_config_show_errors(s); km_server_check_unattached();
 }
+static void stop_timers(KmClient *c) {
+    KmTimer *all[]={&c->status_timer,&c->repeat_timer,&c->message_timer,&c->click_timer};
+    for(size_t i=0;i<KM_COUNT(all);++i) km_timer_stop(all[i]);
+}
 static void left_session(KmClient *c) {
-    KmSession *s=c->session; if(!s) return;
-    c->session=NULL; km_timer_stop(&c->status_timer); km_timer_stop(&c->repeat_timer); km_timer_stop(&c->message_timer);
+    KmSession *s=c->session; stop_timers(c); if(!s) return;
+    c->session=NULL;
     if(s->current) km_pane_focus(s->current->window->active);
     for(size_t i=0;i<km_server.windows.count;++i) { KmWindow *w=km_server.windows.items[i]; if(w->latest==c) w->latest=NULL; }
     km_notify("client-detached",s,NULL,NULL,c); km_windows_fit(); km_server_check_unattached();
