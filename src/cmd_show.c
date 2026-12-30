@@ -49,6 +49,7 @@ static void show_message(KmItem *item, const char *text, int delay) {
         km_client_message(client,delay,text);
         if(delay<0 && client->session) delay=(int)km_options_number(client->session->options,"display-time");
         if(delay && km_args_has(args,'N')) client->message_ignore_keys=true;
+        client->message_ignore_styles=false; client->message_no_freeze=km_args_has(args,'C');
     }
 }
 KmResult km_cmd_display_message(KmCommand *command, KmItem *item) {

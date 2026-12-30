@@ -19,6 +19,7 @@
 #include "control.h"
 #include "mode.h"
 #include "model.h"
+#include "prompt.h"
 #include "queue.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -91,6 +92,13 @@ static bool on_query(void *data, const char *what, unsigned index, bool bel) { r
 static const KmVtHost host={.reply=on_reply,.event=on_event,.rename=on_rename,.clipboard=on_clipboard,
                             .passthrough=on_passthrough,.query=on_query};
 
+/* Clients with a message or prompt that freezes the panes see it later. */
+static void redraw_output(KmPane *p) {
+    for(size_t i=0;i<km_server.clients.count;++i) {
+        KmClient *c=km_server.clients.items[i];
+        if(c->session && c->session->current && c->session->current->window==p->window && !km_client_frozen(c)) km_client_redraw(c);
+    }
+}
 static void feed(void *data, KmBuf *input) {
     KmPane *p=data; size_t n=km_buf_length(input); const uint8_t *bytes=km_buf_data(input);
     if(!n) return;
@@ -102,7 +110,7 @@ static void feed(void *data, KmBuf *input) {
     km_vt_feed(p->vt,bytes,n); km_buf_consume(input,n);
     if(p->mode && p->mode->output) p->mode->output(p);
     km_window_alert(p->window,KM_ALERT_ACTIVITY); km_window_check_name(p->window);
-    if(!p->synchronising) km_pane_redraw(p);
+    if(!p->synchronising) redraw_output(p);
 }
 static void finish_if_ended(KmPane *p) {
     if(p->dead || !p->closed) return;
@@ -174,6 +182,7 @@ void km_pane_free(KmPane *p) {
     if(!p) return;
     if(km_server.marked==p) { km_server.marked=NULL; km_server.marked_place=NULL; }
     if(p->waiter) { KmItem *item=p->waiter; p->waiter=NULL; km_item_continue(item); }
+    km_prompt_free(p->prompt); p->prompt=NULL;
     km_mode_close_all(p); km_server_reaped_cancel(p); km_timer_stop(&p->sync_timer); km_timer_stop(&p->bar.timer);
     km_style_ranges_free(&p->border_ranges);
     /* Closing the PTY sends SIGHUP to its foreground programs. */

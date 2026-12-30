@@ -100,7 +100,7 @@ static const KmCommandEntry clear_history={
 static const KmCommandEntry clear_prompt_history={
     .name="clear-prompt-history", .alias="clearphist", .args={"T:",0,0,NULL},
     .usage="[-T prompt-type]",
-    .flags=KM_CMD_AFTER_HOOK, .run=unimplemented
+    .flags=KM_CMD_AFTER_HOOK, .run=km_cmd_clear_prompt_history
 };
 static const KmCommandEntry clock_mode={
     .name="clock-mode", .alias=NULL, .args={"t:",0,0,NULL},
@@ -112,12 +112,12 @@ static const KmCommandEntry command_prompt={
     .name="command-prompt", .alias=NULL, .args={"1CbeFiklI:NPp:t:T:",0,1,either},
     .usage="[-1CbeFiklNP] [-I inputs] [-p prompts] [-t target-client] [-T prompt-type] "
            "[template]",
-    .flags=KM_CMD_CLIENT_TFLAG, .run=unimplemented
+    .flags=KM_CMD_CLIENT_TFLAG, .run=km_cmd_command_prompt
 };
 static const KmCommandEntry confirm_before={
     .name="confirm-before", .alias="confirm", .args={"bc:p:t:y",1,1,either},
     .usage="[-by] [-c confirm-key] [-p prompt] [-t target-client] command",
-    .flags=KM_CMD_CLIENT_TFLAG, .run=unimplemented
+    .flags=KM_CMD_CLIENT_TFLAG, .run=km_cmd_confirm_before
 };
 static const KmCommandEntry copy_mode={
     .name="copy-mode", .alias=NULL, .args={"dekHMqSs:t:u",0,0,NULL},
@@ -526,7 +526,7 @@ static const KmCommandEntry show_options={
 static const KmCommandEntry show_prompt_history={
     .name="show-prompt-history", .alias="showphist", .args={"T:",0,0,NULL},
     .usage="[-T prompt-type]",
-    .flags=KM_CMD_AFTER_HOOK, .run=unimplemented
+    .flags=KM_CMD_AFTER_HOOK, .run=km_cmd_show_prompt_history
 };
 static const KmCommandEntry show_window_options={
     .name="show-window-options", .alias="showw", .args={"F:gvt:",0,1,NULL},

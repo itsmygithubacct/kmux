@@ -5,6 +5,7 @@
 #include "buffers.h"
 #include "config.h"
 #include "model.h"
+#include "prompt.h"
 #include "queue.h"
 #include "utf8.h"
 #include <errno.h>
@@ -214,6 +215,7 @@ _Noreturn void km_server_run(int fd, char *path, bool foreground) {
     km_signals_watch(watched,KM_COUNT(watched),on_signal);
     listen_on(fd); km_loop_before_sleep(before_sleep);
     int result=km_loop_run(); if(result<0) km_log("poll failed: %s",strerror(errno));
+    km_prompt_history_save();
     /* The socket stays, as with tmux: "no server running" instead of a missing file. */
     exit(result<0);
 }
