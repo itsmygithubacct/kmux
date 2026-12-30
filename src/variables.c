@@ -18,6 +18,7 @@
  */
 #define _GNU_SOURCE
 #include "variables.h"
+#include "choose.h"
 #include "cmd.h"
 #include "copy.h"
 #include "mode.h"
@@ -82,20 +83,9 @@ static char *config_files(const View *v) {
 }
 static char *next_session_id(const View *v) { (void)v; return km_printf("$%u",km_server.next_session); }
 static char *server_sessions(const View *v) { (void)v; return km_printf("%zu",km_server.sessions.count); }
-static char *buffer_mode_format(const View *v) { (void)v; return km_strdup("#[fg=themelightgrey]#{t/p:buffer_created}: #[default]#{buffer_sample}"); }
-static char *client_mode_format(const View *v) { (void)v; return km_strdup("#[fg=themelightgrey]#{t/p:client_activity}: session #[default]#{session_name}"); }
-static char *tree_mode_format(const View *v) {
-    (void)v;
-    return km_strdup("#{?pane_format,"
-        "#{?pane_marked,#[fg=thememagenta],}#{?pane_floating_flag,#[underscore],}"
-        "#{pane_current_command}#[fg=themelightgrey]#{pane_flags}"
-        "#{?#{&&:#{pane_title},#{!=:#{pane_title},#{host_short}}},: \"#{pane_title}\",}"
-        ",window_format,"
-        "#{?window_marked_flag,#[fg=thememagenta],}#{window_name}#[fg=themelightgrey]#{window_flags}"
-        "#{?#{&&:#{==:#{window_panes},1},#{&&:#{pane_title},#{!=:#{pane_title},#{host_short}}}},: \"#{pane_title}\",}"
-        ",#[fg=themelightgrey]#{session_windows} windows"
-        "#{?session_grouped, (group #{session_group}: #{session_group_list}),}#{?session_attached, (attached),}}");
-}
+static char *buffer_mode_format(const View *v) { (void)v; return km_strdup(km_choose_buffer_mode.default_format); }
+static char *client_mode_format(const View *v) { (void)v; return km_strdup(km_choose_client_mode.default_format); }
+static char *tree_mode_format(const View *v) { (void)v; return km_strdup(km_choose_tree_mode.default_format); }
 
 /* ---- Buffers */
 static const KmBuffer *buffer_of(const View *v) { return v->given->buffer?v->given->buffer:km_buffers_top(); }

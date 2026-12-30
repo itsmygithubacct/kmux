@@ -168,6 +168,7 @@ def commands(s):
 @group
 def attach(s):
     s.run("attach-session"); s.run("new-session", "-d", "-s", "one", "-x", "80", "-y", "24", "cat")
+    s.run("display-message", "-p", "#{buffer_mode_format} #{client_mode_format} #{tree_mode_format}")
     s.run("attach-session"); s.open("attach-session", "-t", "one"); s.screen("attached", styles=True)
     s.run("ls", "-F", "#{session_name} #{session_attached}")
     s.run("list-clients", "-F", "#{client_width}x#{client_height} #{client_session} #{client_termname} #{client_utf8}")
