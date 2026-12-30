@@ -654,5 +654,96 @@
     0.1
    ]
   ]
+ },
+ "keys while the terminal is locked or suspended": {
+  "steps": [
+   [
+    "wait",
+    [
+     "set-option",
+     "-g",
+     "lock-command",
+     "sleep 0.6"
+    ]
+   ],
+   [
+    "open",
+    0,
+    80,
+    24,
+    [
+     "attach-session"
+    ]
+   ],
+   [
+    "sleep",
+    0.3
+   ],
+   [
+    "wait",
+    [
+     "lock-session"
+    ]
+   ],
+   [
+    "sleep",
+    0.2
+   ],
+   [
+    "type",
+    0,
+    "abc\r"
+   ],
+   [
+    "sleep",
+    0.2
+   ],
+   [
+    "check"
+   ],
+   [
+    "sleep",
+    0.6
+   ],
+   [
+    "wait",
+    [
+     "suspend-client"
+    ]
+   ],
+   [
+    "sleep",
+    0.2
+   ],
+   [
+    "type",
+    0,
+    "abc\r"
+   ],
+   [
+    "sleep",
+    0.2
+   ],
+   [
+    "check"
+   ],
+   [
+    "signal",
+    0,
+    "CONT"
+   ],
+   [
+    "sleep",
+    0.2
+   ],
+   [
+    "type",
+    0,
+    "abc\r"
+   ],
+   [
+    "check"
+   ]
+  ]
  }
 }

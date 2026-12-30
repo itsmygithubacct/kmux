@@ -30,6 +30,7 @@ many times faster. Each fault is written to the folder of `--out` as a list of s
 
 ## What counts as a hang
 
-A server hangs if it uses 30 seconds of processor time without answering, or does not answer for 90 seconds. The checks
+A server hangs if it uses 30 seconds of processor time without answering. If it does not answer for 90 seconds and does
+nothing, it is blocked: that is always a fault, usually a read or write that waits. A hang may only be slow. The checks
 make some work up to a hundred times slower, above all in the list modes, which draw everything again for each key. So do
 the same steps with a normal build before you look for an endless loop: if that one answers, it was only slow.

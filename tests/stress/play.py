@@ -173,9 +173,10 @@ class Round:
 
     def check(self):
         if not self.alive(): raise Fault("the server has gone")
-        status, out = self.ask("list-panes", "-a", "-F", "#{window_id} #{window_width} #{window_height} #{pane_id} #{pane_active} #{pane_left} #{pane_top} #{pane_width} #{pane_height} #{pane_floating_flag} #{window_zoomed_flag} #{window_panes}")
+        before = self.cpu(); status, out = self.ask("list-panes", "-a", "-F", "#{window_id} #{window_width} #{window_height} #{pane_id} #{pane_active} #{pane_left} #{pane_top} #{pane_width} #{pane_height} #{pane_floating_flag} #{window_zoomed_flag} #{window_panes}")
         if status == "TIMEOUT":
-            if self.alive(): self.stop(); raise Fault("hang")
+            busy = self.cpu() - before > self.hang / 2
+            if self.alive(): self.stop(); raise Fault("hang" if busy else "blocked: no answer, and it does nothing")
         # No sessions are left. A command-error hook that fails as well says it again.
         if status == 1 and set(out.strip().splitlines()) <= {"no current target", "no server running"}: return
         if status: raise Fault("the server has gone" if not self.alive() else f"list-panes failed: {status} {out[:200]}")
@@ -256,8 +257,8 @@ def play(binary, seed, steps, leaks=True, hang=HANG):
     except Fault as e: found[str(e)] = ""
     finally:
         reports = r.reports()
-        if any(not n.startswith("client") for n in reports): found = {n: t for n, t in found.items() if "gone" not in n and "listens" not in n} if "hang" not in found and "does not end after kill-server" not in found else found
-        if any("hang" in n or "kill-server" in n for n in found): found = {n: "\n".join(reports.values()) for n in found}  # we ended it: where it was is another place each time
+        if any(not n.startswith("client") for n in reports): found = {n: t for n, t in found.items() if "gone" not in n and "listens" not in n} if not any(n.startswith(("hang", "blocked")) for n in found) and "does not end after kill-server" not in found else found
+        if any(n.startswith(("hang", "blocked")) or "kill-server" in n for n in found): found = {n: "\n".join(reports.values()) for n in found}  # we ended it: where it was is another place each time
         else: found = {**found, **reports}
         r.clean()
     return found, done

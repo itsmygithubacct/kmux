@@ -86,7 +86,7 @@ class Maker:
         for flag, kind in values:
             if r.random() < (0.6 if flag in "ts" else few): words += ["-" + flag, self.value(kind, depth)]
             # Four thousand million keys take as long in tmux.
-            if words[-2:-1] == ["-N"] and name == "send-keys" and re.fullmatch(r"\+?\d{6,}", words[-1]): words[-1] = "10001"
+            if words[-2:-1] == ["-N"] and name == "send-keys" and re.fullmatch(r"\+?\d{4,}", words[-1]): words[-1] = "1000"
         if r.random() < 0.02: words.append("-" + self.pick("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"))
         if name in ("set-option", "set-window-option"): return ["set-option", *self.option()]
         if name == "set-hook" and r.random() < 0.8: return ["set-hook", *[f for f in ("-g", "-a", "-p", "-w", "-u", "-R") if r.random() < 0.3], self.pick(self.hooks), *([] if r.random() < 0.1 else [self.hook()])]
@@ -182,7 +182,7 @@ class Maker:
             elif kind < 0.55: yield ["source", self.config()]
             elif kind < 0.60: yield ["open", slot, *r.choice([(80, 24), (80, 24), (1, 1), (2, 2), (200, 60), (500, 150), (3, 50), (100, 2)]), self.pick([["attach-session"], ["attach-session", "-t", self.pick(SESSIONS)], ["new-session", "-A", "-s", "s1", "cat"], ["attach-session", "-d"], ["attach-session", "-r"], ["new-session", "-t", "s0"]])]
             elif kind < 0.62: yield ["control", slot % 2, self.pick([["attach-session"], ["new-session", "-A", "-s", "s2", "cat"], ["attach-session", "-f", "pause-after=1,new-layouts"], ["attach-session", "-r"]])]
-            elif kind < 0.85: yield ["type", slot, self.typed()]
+            elif kind < 0.85: yield ["type", slot, self.typed()[:1500]]  # a list draws all again for each key
             elif kind < 0.90: yield ["size", slot, *r.choice([(80, 24), (1, 1), (2, 1), (1, 40), (132, 43), (400, 120), (1000, 300), (79, 23), (10, 5), (0, 0)])]
             elif kind < 0.93: yield ["read", slot, r.random() < 0.6]
             elif kind < 0.955: yield ["signal", slot, self.pick(["STOP", "CONT", "CONT", "KILL", "TERM", "HUP", "WINCH", "INT"])]
