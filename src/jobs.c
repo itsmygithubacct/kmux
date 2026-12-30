@@ -50,39 +50,20 @@ static void on_exit_status(void *data, int status) {
     finish(job);
 }
 
-KmEnviron *km_program_environ(const KmSession *session, bool without_terminal) {
-    KmEnviron *environ=km_environ_new();
-    km_environ_copy(km_server.environ,environ);
-    if(session) km_environ_copy(session->environ,environ);
-    if(!without_terminal) {
-        km_environ_set(environ,"TERM",km_options_string(km_server.options,"default-terminal"),false);
-        km_environ_set(environ,"TERM_PROGRAM","tmux",false); /* programs look for this name */
-        km_environ_set(environ,"TERM_PROGRAM_VERSION",KMUX_TMUX_VERSION,false);
-        km_environ_set(environ,"COLORTERM","truecolor",false);
-    }
-    static const char *const systemd[]={"LISTEN_PID","LISTEN_FDS","LISTEN_FDNAMES"};
-    for(size_t i=0;i<KM_COUNT(systemd);++i) km_environ_clear(environ,systemd[i]);
-    char *inside=km_printf("%s,%ld,%d",km_server.socket_path,(long)getpid(),session?(int)session->id:-1);
-    km_environ_set(environ,"TMUX",inside,false); km_free(inside);
-    return environ;
+static void go_to(KmEnviron *wanted, const char *folder) {
+    const char *home=getenv("HOME"),*places[]={folder,home?home:"/","/"};
+    for(size_t i=0;i<KM_COUNT(places);++i) if(!chdir(places[i])) { km_environ_set(wanted,"PWD",places[i],false); return; }
+    _exit(1);
 }
-void km_child_prepare(KmEnviron *wanted, const char *folder) {
-    if(folder) {
-        const char *places[]={folder,km_home(),"/"}; size_t i=0;
-        while(i<KM_COUNT(places) && chdir(places[i])) ++i;
-        if(i==KM_COUNT(places)) _exit(1);
-        km_environ_set(wanted,"PWD",places[i],false);
-    }
-    environ=km_environ_vector(wanted);
-    closefrom(STDERR_FILENO+1);
-}
-static _Noreturn void child(int fd, const char *shell, const char *command, KmEnviron *environ, const char *folder, unsigned flags) {
+static _Noreturn void child(int fd, const char *shell, const char *command, KmEnviron *wanted, const char *folder, unsigned flags) {
     km_signals_reset();
     if(dup2(fd,STDIN_FILENO)<0 || dup2(fd,STDOUT_FILENO)<0) _exit(1);
     int errors=flags&KM_JOB_ERRORS?fd:open("/dev/null",O_RDWR);
     if(errors<0 || dup2(errors,STDERR_FILENO)<0) _exit(1);
-    if(flags&KM_JOB_DEFAULT_SHELL) km_environ_set(environ,"SHELL",shell,false);
-    km_child_prepare(environ,folder);
+    if(flags&KM_JOB_DEFAULT_SHELL) km_environ_set(wanted,"SHELL",shell,false);
+    if(folder) go_to(wanted,folder);
+    environ=km_environ_vector(wanted);
+    closefrom(STDERR_FILENO+1);
     const char *name=strrchr(shell,'/');
     execl(shell,name?name+1:shell,"-c",command,(char *)NULL);
     _exit(1);
@@ -93,12 +74,16 @@ KmJob *km_job_run(const char *command, const KmEnviron *extra, KmSession *sessio
     int ends[2];
     if(socketpair(AF_UNIX,SOCK_STREAM|SOCK_CLOEXEC,0,ends)) return NULL;
     /* The configuration may want to see the TERM of the outside terminal. */
-    KmEnviron *environ=km_program_environ(session,!km_server.config_done);
-    if(extra) km_environ_copy(extra,environ);
+    KmEnviron *wanted=km_environ_for_programs(session);
+    if(!km_server.config_done) {
+        const char *outside=km_environ_get(km_server.environ,"TERM");
+        if(outside) km_environ_set(wanted,"TERM",outside,false); else km_environ_remove(wanted,"TERM");
+    }
+    if(extra) km_environ_copy(extra,wanted);
     const char *shell=flags&KM_JOB_DEFAULT_SHELL?km_shell_for(session):"/bin/sh";
     pid_t pid=fork();
-    if(!pid) child(ends[1],shell,command,environ,folder,flags);
-    km_environ_free(environ); close(ends[1]);
+    if(!pid) child(ends[1],shell,command,wanted,folder,flags);
+    km_environ_free(wanted); close(ends[1]);
     if(pid<0) { close(ends[0]); return NULL; }
     km_nonblock(ends[0]);
     KmJob *job=km_alloc(sizeof(*job));

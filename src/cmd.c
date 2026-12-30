@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MIT */
 #define _GNU_SOURCE
 #include "cmd.h"
+#include "buffers.h"
 #include "utf8.h"
-#include <pwd.h>
-#include <stdlib.h>
+#include "variables.h"
 #include <string.h>
 #include <unistd.h>
 
@@ -56,24 +56,6 @@ char *km_clean_name(const char *name, bool untrusted) {
     char *clean=km_utf8_sanitise(copy);
     km_free(copy);
     return clean;
-}
-const char *km_home(void) {
-    static char *home;
-    if(home) return home;
-    const char *value=getenv("HOME");
-    if(!value || !*value) { struct passwd *user=getpwuid(getuid()); value=user?user->pw_dir:"/"; }
-    return home=km_strdup(value);
-}
-const char *km_working_folder(const KmClient *client, const KmSession *session) {
-    /* The configuration is read for the client that started the server, which is the first. */
-    if(!km_server.config_done && km_server.clients.count) {
-        const KmClient *first=km_server.clients.items[0];
-        if(first->cwd) return first->cwd;
-    }
-    if(client && !client->session && client->cwd) return client->cwd;
-    if(session && session->cwd) return session->cwd;
-    if(client && client->session && client->session->cwd) return client->session->cwd;
-    return km_home();
 }
 const char *km_shell_for(const KmSession *session) {
     const char *shell=km_options_string(session?session->options:km_server.session_options,"default-shell");
@@ -135,48 +117,14 @@ char *km_client_flags_text(const KmClient *client) {
 }
 
 /* ---- Commands made from text or arguments */
-static char *parse_expand(void *data, const char *text) {
-    KmParseContext *context=data; KmScope scope={0};
-    if(km_target_valid(&context->scope)) scope=context->scope;
-    scope.client=context->client;
-    KmFormat *format=context->item?km_item_format(context->item,&scope):km_format_new(&scope);
-    km_format_no_jobs(format);
-    char *out=km_format_expand(format,text);
-    km_format_free(format);
-    return out;
-}
-static char *parse_variable(void *data, const char *name) {
-    (void)data;
-    const char *value=km_environ_get(km_server.environ,name);
-    if(!value && !strcmp(name,"HOME")) value=km_home();
-    return value?km_strdup(value):NULL;
-}
-static void parse_assign(void *data, const char *name, const char *value, bool hidden) {
-    (void)data;
-    km_environ_set(km_server.environ,name,value,hidden);
-}
-static char *parse_alias(void *data, const char *name) {
-    (void)data;
-    KmOption *option=km_options_get_only(km_server.options,"command-alias"); size_t length=strlen(name);
-    for(const char *key=NULL;option && (key=km_option_next(option,key))!=NULL;) {
-        const char *item=km_option_item(option,key),*equals=item?strchr(item,'='):NULL;
-        if(equals && (size_t)(equals-item)==length && !strncmp(item,name,length)) return km_strdup(equals+1);
-    }
-    return NULL;
-}
-static void parse_print(void *data, const char *text) {
-    KmParseContext *context=data;
-    if(context->item) km_item_print(context->item,"%s",text);
-}
-KmParseInput km_parse_input(KmParseContext *context) {
-    return (KmParseInput){.data=context,.expand=parse_expand,.variable=parse_variable,.assign=parse_assign,.alias=parse_alias,.print=parse_print};
-}
-KmCommandList *km_text_commands(const char *text, KmParseContext *context, char **error) {
-    KmParseInput input=km_parse_input(context); input.flags=KM_PARSE_ONE_GROUP;
+static KmCommandList *parse(const char *text, KmConfigLoad *how, const char *file, unsigned line, char **error) {
+    KmParseInput input=km_config_parse_input(how,file);
+    input.flags|=KM_PARSE_ONE_GROUP; input.line=line;
     return km_parse_text(text,strlen(text),&input,error);
 }
+KmCommandList *km_text_commands(const char *text, KmConfigLoad *how, char **error) { return parse(text,how,NULL,0,error); }
 
-struct KmDeferred { KmCommandList *list; char *text,*file; unsigned line; KmParseContext context; };
+struct KmDeferred { KmCommandList *list; char *text,*file; unsigned line; KmItem *item; KmClient *client; KmScope scope; };
 KmDeferred *km_deferred_new(KmCommand *command, KmItem *item, unsigned index, const char *fallback, bool wait, bool expand) {
     KmDeferred *deferred=km_alloc(sizeof(*deferred));
     if(index<km_args_count(command->args)) {
@@ -184,11 +132,9 @@ KmDeferred *km_deferred_new(KmCommand *command, KmItem *item, unsigned index, co
         if(list) { deferred->list=km_commands_ref(list); return deferred; }
         fallback=km_args_string(command->args,index);
     }
-    deferred->text=expand?km_expand_target(item,fallback):km_strdup(fallback);
-    deferred->context=(KmParseContext){.item=wait?item:NULL,.client=item->target_client,.scope=item->target};
-    if(item->target_client) km_client_ref(item->target_client);
-    if(command->file) deferred->file=km_strdup(command->file);
-    deferred->line=command->line;
+    *deferred=(KmDeferred){.text=expand?km_expand_target(item,fallback):km_strdup(fallback),.line=command->line,
+                           .file=command->file?km_strdup(command->file):NULL,.item=wait?item:NULL,.client=item->target_client,.scope=item->target};
+    if(deferred->client) km_client_ref(deferred->client);
     return deferred;
 }
 KmCommandList *km_deferred_commands(KmDeferred *deferred, char *const *with, unsigned count, char **error) {
@@ -196,16 +142,16 @@ KmCommandList *km_deferred_commands(KmDeferred *deferred, char *const *with, uns
     if(deferred->list) return count?km_commands_copy(deferred->list,with,count):km_commands_ref(deferred->list);
     char *text=km_strdup(deferred->text);
     for(unsigned i=0;i<count;++i) { char *next=km_template_replace(text,with[i],i+1); km_free(text); text=next; }
-    KmParseInput input=km_parse_input(&deferred->context);
-    input.file=deferred->file; input.line=deferred->line; input.flags=KM_PARSE_ONE_GROUP;
-    KmCommandList *list=km_parse_text(text,strlen(text),&input,error);
+    /* The target may be gone by now. */
+    KmConfigLoad how={.after=deferred->item,.client=deferred->client,.current=km_target_valid(&deferred->scope)?&deferred->scope:NULL};
+    KmCommandList *list=parse(text,&how,deferred->file,deferred->line,error);
     km_free(text);
     return list;
 }
 void km_deferred_free(KmDeferred *deferred) {
     if(!deferred) return;
-    km_commands_free(deferred->list);
-    if(deferred->context.client) km_client_unref(deferred->context.client);
+    if(deferred->list) km_commands_free(deferred->list);
+    km_client_unref(deferred->client);
     km_free(deferred->text); km_free(deferred->file); km_free(deferred);
 }
 KmCommandList *km_argument_commands(KmCommand *command, KmItem *item, unsigned index, bool expand) {
@@ -221,4 +167,23 @@ bool km_flag_number(KmItem *item, const KmArgs *args, char flag, const char *nam
     if(km_args_number(args,flag,low,high,out,&error)) return true;
     km_item_error(item,"%s %s",name,error); km_free(error);
     return false;
+}
+
+/* ---- Start */
+static void buffer_changed(const char *event, const char *name) {
+    KmScope scope={0}; KmFormat *formats=km_format_new(&scope);
+    km_format_add(formats,"paste_buffer","%s",name); km_format_add(formats,"hook_paste_buffer","%s",name);
+    km_hook_run(NULL,event,&scope,formats); km_format_free(formats);
+}
+static void table_removed(const char *name) {
+    for(size_t i=0;i<km_server.clients.count;++i) {
+        KmClient *client=km_server.clients.items[i];
+        if(client->key_table && !strcmp(client->key_table,name)) km_client_set_table(client,NULL);
+    }
+}
+void km_commands_init(void) {
+    km_variables_init();
+    km_buffers_on_change(buffer_changed);
+    km_buffers_set_limit((unsigned)km_options_number(km_server.options,"buffer-limit"));
+    km_bindings_on_remove(table_removed);
 }

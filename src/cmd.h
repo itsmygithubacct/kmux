@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #ifndef KMUX_CMD_H
 #define KMUX_CMD_H
+#include "config.h"
 #include "queue.h"
 #include "sort.h"
 
@@ -20,8 +21,6 @@ void km_listing_print(KmListing *, KmFormat *);            /* frees the format *
 
 /* ---- Names, folders, programs */
 char *km_clean_name(const char *, bool untrusted); /* NULL if it is not UTF-8. untrusted: no #( in it */
-const char *km_home(void);                         /* never NULL */
-const char *km_working_folder(const KmClient *, const KmSession *); /* for new programs and files */
 const char *km_shell_for(const KmSession *);       /* default-shell, or /bin/sh if that is no good */
 char *km_words_text(const KmStrings *);            /* one line, quoted where needed */
 /* ignore-size, read-only and so on, with ! to clear. */
@@ -30,10 +29,7 @@ char *km_client_flags_text(const KmClient *);
 bool km_client_attached(const KmClient *);         /* has a session and is not going away */
 
 /* ---- Commands made from text or arguments */
-/* Where text is parsed: whose formats and which target %if sees. */
-typedef struct { KmItem *item; KmClient *client; KmScope scope; } KmParseContext;
-KmParseInput km_parse_input(KmParseContext *);     /* must live as long as the input */
-KmCommandList *km_text_commands(const char *text, KmParseContext *, char **error); /* one line of text */
+KmCommandList *km_text_commands(const char *text, KmConfigLoad *, char **error); /* text that is not a file */
 /* An argument that is a command, kept to run later. */
 typedef struct KmDeferred KmDeferred;
 KmDeferred *km_deferred_new(KmCommand *, KmItem *, unsigned index, const char *fallback, bool wait, bool expand);

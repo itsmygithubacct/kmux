@@ -19,6 +19,7 @@
 #define _GNU_SOURCE
 #include "variables.h"
 #include "cmd.h"
+#include "mode.h"
 #include "utf8.h"
 #include <ctype.h>
 #include <fnmatch.h>
@@ -153,8 +154,7 @@ static char *client_user(const View *v) { return v->client && v->client->user!=(
 static bool bigger(const KmClient *client) {
     if(!client->session || !client->session->current) return false;
     const KmWindow *window=client->session->current->window;
-    unsigned rows=client->rows>client->status_lines?client->rows-client->status_lines:0;
-    return client->cols<window->cols || rows<window->rows;
+    return client->cols<window->cols || km_client_view_rows(client)<window->rows;
 }
 static char *window_bigger(const View *v) { return v->client?flag(bigger(v->client)):NULL; }
 static char *window_offset_x(const View *v) { return v->client && bigger(v->client)?km_printf("%u",v->client->view_x):NULL; }
@@ -407,16 +407,6 @@ static char *pane_command_duration(const View *v) {
     return km_printf("%lld",(long long)(end>v->pane->command_start?end-v->pane->command_start:0));
 }
 static char *pane_command_status(const View *v) { return v->pane && v->pane->command_status!=-1?km_printf("%d",v->pane->command_status):NULL; }
-char *km_window_name_from(const char *command) {
-    const char *name=command+(*command=='"'); size_t length=strcspn(name,"\"");
-    if(length>=5 && !strncmp(name,"exec ",5)) { name+=5; length-=5; }
-    while(length && (*name==' ' || *name=='-')) { ++name; --length; }
-    const char *space=memchr(name,' ',length); if(space) length=(size_t)(space-name);
-    while(length>1 && !isalnum((uint8_t)name[length-1]) && !ispunct((uint8_t)name[length-1])) --length;
-    char *copy=km_strndup(name,length),*clean=km_clean_name(*copy=='/'?basename(copy):copy,false);
-    km_free(copy);
-    return clean?clean:km_strdup("");
-}
 static char *pane_current_command(const View *v) {
     if(!v->pane || !v->pane->shell) return NULL;
     char *command=km_pane_current_command(v->pane);
@@ -440,7 +430,8 @@ static char *pane_start_command_list(const View *v) {
 static char *pane_start_path(const View *v) { return v->pane?km_strdup(v->pane->start_path?v->pane->start_path:""):NULL; }
 static char *pane_search_string(const View *v) { return v->pane?km_strdup(v->pane->search?v->pane->search:""):NULL; }
 static char *pane_synchronized(const View *v) { return v->pane?flag(km_options_number(v->pane->options,"synchronize-panes")):NULL; }
-static char *pane_in_mode(const View *v) { return v->pane?flag(v->pane->mode!=NULL):NULL; }
+static char *pane_in_mode(const View *v) { return v->pane?km_printf("%zu",km_mode_depth(v->pane)):NULL; }
+static char *pane_mode(const View *v) { return v->pane && v->pane->mode?km_strdup(v->pane->mode->name):NULL; }
 static char *pane_tty(const View *v) { return v->pane?km_strdup(v->pane->tty):NULL; }
 
 /* ---- The pane's screen. Most are about what the program draws, some about what is shown. */
@@ -543,7 +534,7 @@ static const Variable variables[]={
     C(pane_in_mode), C(pane_index), M("pane_input_off",BOOL,PANE,KmPane,input_off), C(pane_key_mode), C(pane_last),
     M("pane_last_output_time",TIME,PANE,KmPane,output_time), M("pane_last_prompt_time",TIME,PANE,KmPane,prompt_time),
     M("pane_left",INT,PANE,KmPane,x), C(pane_marked), C(pane_marked_set), C(pane_modal_flag),
-    M("pane_output_generation",U64,PANE,KmPane,output_count), M("pane_path",STRING,OWN,KmScreen,path),
+    C(pane_mode), M("pane_output_generation",U64,PANE,KmPane,output_count), M("pane_path",STRING,OWN,KmScreen,path),
     M("pane_pb_progress",UNSIGNED,OWN,KmScreen,progress_value), C(pane_pb_state), C(pane_pid), C(pane_pipe), C(pane_pipe_pid),
     C(pane_private_modes), C(pane_right), C(pane_search_string), C(pane_start_command), C(pane_start_command_list),
     C(pane_start_path), C(pane_synchronized), C(pane_tabs), M("pane_title",STRING,OWN,KmScreen,title), M("pane_top",INT,PANE,KmPane,y),
@@ -635,6 +626,17 @@ static char *environ_item(const char *name) {
     return NULL;
 }
 
+/* A mode adds its variables to a format, so ask one that has nothing else. */
+static char *mode_variable(KmPane *pane, const char *name) {
+    static bool busy;
+    if(busy || !pane || !pane->mode || !pane->mode->formats) return NULL;
+    KmFormat *format=km_format_new(NULL); char *text=km_printf("#{%s}",name);
+    busy=true; pane->mode->formats(pane,format);
+    char *value=km_format_expand(format,text); busy=false;
+    km_format_free(format); km_free(text);
+    if(!*value) { km_free(value); value=NULL; }
+    return value;
+}
 static char *variable(const KmScope *scope, const char *name, bool *is_time) {
     size_t low=0,high=KM_COUNT(variables); View v=view_of(scope);
     *is_time=false;
@@ -646,7 +648,7 @@ static char *variable(const KmScope *scope, const char *name, bool *is_time) {
     char *value=around.place && around.place==scope->winlink && !scope->pane?neighbour(name):NULL;
     if(!value && around.option) value=option_item(name);
     if(!value && around.name) value=environ_item(name);
-    return value;
+    return value?value:mode_variable(v.pane,name);
 }
 
 /* ---- Options and environment */
