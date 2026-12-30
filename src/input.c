@@ -128,6 +128,7 @@ static bool taken(KmClient *c, const Event *e) {
     if(!focus) {
         if(c->message) { if(c->message_ignore_keys) return true; km_client_clear_message(c); }
         KmPane *p=c->session->current->window->active; if(ends_dead_pane(p,e->key)) return true;
+        if(p && p==p->window->modal && p->close_on_cancel && (e->key==KM_KEY_ESCAPE || e->key==('c'|KM_KEY_CTRL))) { km_window_remove_pane(p->window,p); return true; }
         if(p && p->capture_keys && !p->closed && !p->mode && !km_key_is_mouse(e->key)) { to_pane(c,p,e); return true; }
     }
     return to_prompt(c,e) && !focus; /* the terminal's focus is news for others too */
