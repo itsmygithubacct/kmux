@@ -158,8 +158,8 @@ static void parse_assign(void *data, const char *name, const char *value, bool h
 static char *parse_alias(void *data, const char *name) {
     (void)data;
     KmOption *option=km_options_get_only(km_server.options,"command-alias"); size_t length=strlen(name);
-    for(int i=-1;option && (i=km_option_next(option,i))>=0;) {
-        const char *item=km_option_item(option,i),*equals=item?strchr(item,'='):NULL;
+    for(const char *key=NULL;option && (key=km_option_next(option,key))!=NULL;) {
+        const char *item=km_option_item(option,key),*equals=item?strchr(item,'='):NULL;
         if(equals && (size_t)(equals-item)==length && !strncmp(item,name,length)) return km_strdup(equals+1);
     }
     return NULL;
