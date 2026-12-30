@@ -58,4 +58,5 @@ char *km_socket_path(const char *label, char **error);
 int km_socket_connect(const char *path); /* -1 with errno */
 int km_socket_listen(const char *path);
 uid_t km_socket_user(int fd);            /* (uid_t)-1 if unknown */
+gid_t km_socket_group(int fd);
 #endif

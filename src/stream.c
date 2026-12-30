@@ -118,7 +118,10 @@ void km_stream_pause(KmStream *s, bool paused) {
     update(s);
 }
 void km_stream_drain(KmStream *s) {
-    if(!s->closed && !s->freed && !s->busy) { short in=POLLIN; bool paused=s->paused; s->paused=false; ready(s,s->in,in); s->paused=paused; }
+    if(s->closed || s->freed || s->busy) return;
+    /* The callbacks may free the stream, but not before this is done with it. */
+    ++s->busy; do_read(s); --s->busy;
+    if(s->freed) destroy(s); else update(s);
 }
 bool km_stream_closed(const KmStream *s) { return s->closed; }
 int km_stream_fd(const KmStream *s) { return s->in; }

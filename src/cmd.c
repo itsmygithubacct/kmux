@@ -2,6 +2,8 @@
 #define _GNU_SOURCE
 #include "cmd.h"
 #include "buffers.h"
+#include "control.h"
+#include "events.h"
 #include "utf8.h"
 #include "variables.h"
 #include <string.h>
@@ -203,9 +205,10 @@ bool km_flag_number(KmItem *item, const KmArgs *args, char flag, const char *nam
 
 /* ---- Start */
 static void buffer_changed(const char *event, const char *name) {
-    KmScope scope={0}; KmFormat *formats=km_format_new(&scope);
-    km_format_add(formats,"paste_buffer","%s",name); km_format_add(formats,"hook_paste_buffer","%s",name);
-    km_hook_run(NULL,event,&scope,formats); km_format_free(formats);
+    KmScope scope={0}; KmFormat *values=km_format_new(&scope);
+    km_control_buffer(event,name);
+    km_format_add(values,"hook_paste_buffer","%s",name);
+    km_event_fire(event,&scope,values); km_format_free(values);
 }
 static void table_removed(const char *name) {
     for(size_t i=0;i<km_server.clients.count;++i) {

@@ -634,6 +634,10 @@ static char *variable(const KmScope *scope, const char *name, bool *is_time) {
     return value?value:mode_variable(v.pane,name);
 }
 
+void km_variables_each(const KmScope *scope, void (*each)(void *, const char *, const char *), void *data) {
+    View v=view_of(scope);
+    for(size_t i=0;i<KM_COUNT(variables);++i) { char *value=value_of(&variables[i],&v); if(value) each(data,variables[i].name,value); km_free(value); }
+}
 static bool known(const char *name) {
     for(size_t low=0,high=KM_COUNT(variables);low<high;) {
         size_t middle=(low+high)/2; int order=strcmp(name,variables[middle].name);

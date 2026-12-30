@@ -3,6 +3,7 @@
 #include "queue.h"
 #include "config.h"
 #include "control.h"
+#include "events.h"
 #include "utf8.h"
 #include <ctype.h>
 #include <pwd.h>
@@ -229,6 +230,13 @@ static KmOption *hook_option(const char *name, const KmScope *s) {
     if(!o && s->winlink) o=km_options_get(s->winlink->window->options,name);
     return o;
 }
+void km_hook_text(KmItem *after_item, const char *name, const char *text, const KmOrigin *origin) {
+    KmConfigLoad how={0}; KmParseInput input=km_config_parse_input(&how,NULL); char *error=NULL; input.flags|=KM_PARSE_ONE_GROUP;
+    KmCommandList *list=km_parse_text(text,strlen(text),&input,&error);
+    if(!list) { km_log("can't parse hook %s: %s",name,error); km_free(error); return; }
+    if(after_item) km_queue_insert(after_item,list,origin); else km_queue_append(NULL,list,origin);
+    km_commands_free(list);
+}
 void km_hook_run(KmItem *after_item, const char *name, const KmScope *where, KmFormat *formats) {
     KmScope scope={0};
     if(km_target_valid(where)) scope=*where; else km_target_best(NULL,KM_FIND_QUIET,&scope);
@@ -237,6 +245,9 @@ void km_hook_run(KmItem *after_item, const char *name, const KmScope *where, KmF
     km_format_add(formats,"hook","%s",name);
     KmOrigin origin={.scope=scope,.no_hooks=true,.formats=formats};
     if(after_item) { origin.key=after_item->key; origin.mouse=after_item->mouse; }
+    if(*name=='@') { /* a user's own: one text */
+        char *text=km_option_text(o,NULL,false); km_hook_text(after_item,name,text,&origin); km_free(text); return;
+    }
     for(const char *n=km_option_next(o,NULL);n;n=km_option_next(o,n)) {
         KmCommandList *list=km_option_item_command(o,n); if(!list) continue;
         if(after_item) km_queue_insert(after_item,list,&origin); else km_queue_append(NULL,list,&origin);
@@ -244,8 +255,6 @@ void km_hook_run(KmItem *after_item, const char *name, const KmScope *where, KmF
 }
 void km_notify(const char *event, KmSession *s, KmWindow *w, KmPane *p, KmClient *c) {
     km_control_event(event,s,w,p,c);
-    /* What a hook does must not start hooks again. */
-    if(server_queue.running && server_queue.running->state->no_hooks) return;
     KmWinlink *l=s && w?km_window_place_in(w,s):s?s->current:w && w->places.count?w->places.items[0]:NULL;
     KmScope scope={0};
     if(p && !s) { if(!km_target_from_pane(p,&scope)) scope=(KmScope){0}; }
@@ -254,9 +263,8 @@ void km_notify(const char *event, KmSession *s, KmWindow *w, KmPane *p, KmClient
     else if(c && c->session) scope=(KmScope){.session=c->session,.winlink=c->session->current,.pane=c->session->current?c->session->current->window->active:NULL};
     scope.client=c;
     KmFormat *f=km_format_new(&scope);
-    if(c) km_format_add(f,"hook_client","%s",c->name?c->name:"");
-    if(s) { km_format_add(f,"hook_session","$%u",s->id); km_format_add(f,"hook_session_name","%s",s->name); }
-    if(w) { km_format_add(f,"hook_window","@%u",w->id); km_format_add(f,"hook_window_name","%s",w->name); }
-    if(p) km_format_add(f,"hook_pane","%%%u",p->id);
-    km_hook_run(NULL,event,&scope,f); km_format_free(f);
+    /* An event of a client is about everything it shows. */
+    if(c && scope.session) { s=scope.session; l=scope.winlink; w=l?l->window:NULL; p=scope.pane; }
+    km_event_describe(f,s,w,s && w && l?l->index:-1,p,c);
+    km_event_fire(event,&scope,f); km_format_free(f);
 }

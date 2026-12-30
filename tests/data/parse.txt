@@ -10,7 +10,7 @@ set -g @a b # comment\nset -g @b c	c:2: set-option -g @a b ; set-option -g @b c\
 set -g @a b\n# comment\nset -g @b c	c:1: set-option -g @a b\nc:3: set-option -g @b c\n
 # only a comment
 # comment continued \\\nset -g @a b
-#{not a format}\nset -g @a b
+#{not a format}\nset -g @a b	c:2: set-option -g @a b\n
 set -g @a b#c	c:1: set-option -g @a "b#c"\n
 set -g @a #c	c:1: set-option -g @a\n
 set -g @a '#c'	c:1: set-option -g @a "#c"\n

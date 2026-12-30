@@ -20,10 +20,10 @@ enum { EXIT_WAIT_MS=10000 };
 enum { GONE=KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED|KM_CLIENT_EXITING };
 
 KmClient *km_client_ref(KmClient *c) { ++c->references; return c; }
-static void terminal_close(KmClient *);
+static void terminal_close(KmClient *); static void stop_timers(KmClient *);
 void km_client_unref(KmClient *c) {
     if(!c || --c->references) return;
-    terminal_close(c); km_queue_free(c->queue); km_environ_free(c->environ);
+    stop_timers(c); km_timer_stop(&c->exit_timer); terminal_close(c); km_queue_free(c->queue); km_environ_free(c->environ);
     if(c->in_fd>=0) close(c->in_fd);
     if(c->out_fd>=0) close(c->out_fd);
     for(size_t i=0;i<KM_COUNT(c->status);++i) { km_screen_free(c->status[i]); km_free(c->status_text[i]); km_free(c->status_ranges[i].items); }
@@ -185,9 +185,13 @@ void km_client_set_session(KmClient *c, KmSession *s) {
     if(old!=s) km_notify("client-session-changed",s,NULL,NULL,c);
     km_status_start(c); km_client_redraw(c); km_config_show_errors(s); km_server_check_unattached();
 }
+static void stop_timers(KmClient *c) {
+    KmTimer *all[]={&c->status_timer,&c->repeat_timer,&c->message_timer,&c->click_timer};
+    for(size_t i=0;i<KM_COUNT(all);++i) km_timer_stop(all[i]);
+}
 static void left_session(KmClient *c) {
-    KmSession *s=c->session; if(!s) return;
-    c->session=NULL; km_timer_stop(&c->status_timer); km_timer_stop(&c->repeat_timer); km_timer_stop(&c->message_timer);
+    KmSession *s=c->session; stop_timers(c); if(!s) return;
+    c->session=NULL;
     if(s->current) km_pane_focus(s->current->window->active);
     for(size_t i=0;i<km_server.windows.count;++i) { KmWindow *w=km_server.windows.items[i]; if(w->latest==c) w->latest=NULL; }
     km_notify("client-detached",s,NULL,NULL,c); km_windows_fit(); km_server_check_unattached();
@@ -234,7 +238,7 @@ void km_client_lost(KmClient *c) {
     if(c->flags&KM_CLIENT_DEAD) return;
     bool known=c->name && c->flags&(KM_CLIENT_CONTROL|KM_CLIENT_TERMINAL);
     c->flags|=KM_CLIENT_DEAD; km_timer_stop(&c->exit_timer); km_list_remove(&km_server.clients,c);
-    km_files_lost(c); km_queue_client_lost(c); left_session(c);
+    km_files_lost(c); km_waits_end(c); km_queue_client_lost(c); left_session(c);
     if(known) km_notify("client-closed",NULL,NULL,NULL,c);
     if(c->control) km_control_stop(c);
     km_peer_free(c->peer); c->peer=NULL; terminal_close(c); km_client_unref(c);
@@ -357,7 +361,7 @@ static void received(void *data, KmMessage *m) {
 }
 KmClient *km_client_new(int fd) {
     KmClient *c=km_alloc(sizeof(*c));
-    c->id=next_client++; c->references=1; c->in_fd=c->out_fd=-1; c->user=km_socket_user(fd);
+    c->id=next_client++; c->references=1; c->in_fd=c->out_fd=-1; c->user=km_socket_user(fd); c->group=km_socket_group(fd);
     c->created=c->activity_time=km_time(); c->activity_point=km_activity_next(); c->environ=km_environ_new();
     c->queue=km_queue_new(c); c->fg=c->bg=KM_COLOUR_NONE; c->last_key=KM_KEY_NONE; c->cols=80; c->rows=24;
     c->peer=km_peer_new(fd,received,c); km_list_add(&km_server.clients,c);
@@ -379,4 +383,18 @@ void km_clients_before_sleep(void) {
         km_client_flush(c); km_client_unref(c);
     }
     km_list_free(&all);
+}
+
+void km_client_theme_colours(KmClient *c, int32_t colours[KM_THEME_COLOURS]) {
+    const char *choice=km_options_choice(km_server.options,"theme");
+    bool light=!strcmp(choice,"light");
+    if(!light && strcmp(choice,"dark")) light=c->theme==KM_THEME_UNKNOWN?km_colour_is_light(c->bg)==1:c->theme==KM_THEME_LIGHT;
+    if(!strcmp(choice,"terminal")) { for(unsigned i=0;i<KM_THEME_COLOURS;++i) colours[i]=km_colour_theme_terminal(i); return; }
+    KmScope scope=km_scope(c,NULL,NULL,NULL); KmFormat *f=km_format_new(&scope); km_format_no_jobs(f);
+    for(unsigned i=0;i<KM_THEME_COLOURS;++i) {
+        const char *name=km_colour_theme_option(i,light),*value=name?km_options_string(km_server.options,name):NULL;
+        char *text=km_format_expand(f,value?value:""); int32_t colour=km_colour_parse(text); km_free(text);
+        colours[i]=colour==KM_COLOUR_NONE || colour&KM_COLOUR_THEME?KM_COLOUR_DEFAULT:colour;
+    }
+    km_format_free(f);
 }

@@ -210,7 +210,7 @@ int km_front_run(int argc, char **argv, unsigned flags, const char *features, ch
     if(fd<0 && (errno==ECONNREFUSED || errno==ENOENT) && flags&KM_CLIENT_START_SERVER && !(flags&KM_CLIENT_NO_START)) {
         if((fd=start_server(path,flags))<0) return 1;
     } else if(fd<0) {
-        if(errno==ECONNREFUSED || errno==ENOENT) fprintf(stderr,"no server running on %s\n",path);
+        if(errno==ECONNREFUSED) fprintf(stderr,"no server running on %s\n",path);
         else fprintf(stderr,"error connecting to %s (%s)\n",path,strerror(errno));
         return 1;
     }
