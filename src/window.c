@@ -40,7 +40,9 @@ KmWindow *km_window_new(unsigned cols, unsigned rows) {
 }
 KmWindow *km_window_ref(KmWindow *w) { ++w->references; return w; }
 void km_window_unref(KmWindow *w) {
-    if(!w || --w->references) return;
+    if(!w) return;
+    if(w->references==1) km_notify("window-closed",NULL,w,NULL,NULL);
+    if(--w->references) return;
     ++w->references; /* closing panes must not come back here */
     while(w->panes.count) { KmPane *p=km_list_last(&w->panes); --w->panes.count; km_pane_free(p); }
     km_list_remove(&km_server.windows,w);
@@ -214,12 +216,14 @@ void km_window_adopt_pane(KmWindow *w, KmPane *p) {
     km_pane_options(p); km_window_apply_layout(w);
 }
 void km_window_remove_pane(KmWindow *w, KmPane *p) {
-    bool zoomed=km_window_unzoom(w);
+    /* The zoom ends, unless the pane only floated above it. */
+    KmPane *zoomed=km_window_zoomed_pane(w); bool again=zoomed && zoomed!=p && p->over_zoom;
+    km_window_unzoom(w);
     if(w->layout && w->panes.count>1) km_layout_remove(w->layout,p->id);
     km_window_release_pane(w,p);
     km_pane_free(p);
     if(!w->panes.count) { km_window_close(w); return; }
-    if(zoomed && w->active) km_window_zoom(w,w->active);
+    if(again && w->active) km_window_zoom(w,w->active->over_zoom && w->active->floating?zoomed:w->active);
     km_window_apply_layout(w); km_notify("window-layout-changed",NULL,w,NULL,NULL);
 }
 /* Takes the window out of every session. */

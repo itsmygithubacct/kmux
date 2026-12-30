@@ -110,8 +110,8 @@ bool km_session_select(KmSession *s, KmWinlink *l) {
     if(old) { km_list_remove(&s->last,old); km_list_insert(&s->last,0,old); }
     km_list_remove(&s->last,l);
     s->current=l; l->visited=true;
-    if(l->alerts) { l->alerts=0; }
-    if(l->window->alerting) km_window_clear_alerts(l->window);
+    /* Choosing it counts as activity, so if nobody sees the session it can be marked again. */
+    km_window_clear_alerts(l->window); km_window_alert(l->window,KM_ALERT_ACTIVITY);
     km_session_touch(s); km_windows_fit(); km_session_redraw(s);
     km_notify("session-window-changed",s,l->window,NULL,NULL);
     return true;
@@ -126,6 +126,7 @@ KmWinlink *km_session_next(KmSession *s, KmWinlink *from, int step, bool with_al
     return NULL;
 }
 bool km_session_unlink(KmSession *s, KmWinlink *l) {
+    if(s->places.count==1) { km_session_end(s); return true; }
     if(s->current==l) {
         KmWinlink *next=km_session_last(s);
         if(!next) next=km_session_next(s,l,-1,false);
@@ -135,8 +136,7 @@ bool km_session_unlink(KmSession *s, KmWinlink *l) {
     if(s->current==l) s->current=NULL;
     km_notify("window-unlinked",s,l->window,NULL,NULL); free_place(l);
     if(s->group) km_group_synchronise(s);
-    if(s->places.count) return false;
-    km_session_end(s); return true;
+    return false;
 }
 /* The last window is gone: where its clients go is up to detach-on-destroy. */
 void km_session_end(KmSession *s) {
@@ -170,6 +170,7 @@ void km_session_end(KmSession *s) {
 }
 void km_session_renumber(KmSession *s) {
     int index=(int)km_options_number(s->options,"base-index");
+    if(s->places.count>(size_t)INT32_MAX-(size_t)index+1) return; /* they do not fit */
     for(size_t i=0;i<s->places.count;++i) ((KmWinlink *)s->places.items[i])->index=index++;
     km_session_redraw(s);
 }

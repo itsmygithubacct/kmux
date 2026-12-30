@@ -213,7 +213,7 @@ void km_item_error(KmItem *i, const char *format, ...) {
     km_free(text);
 }
 KmFormat *km_item_format(KmItem *i, const KmScope *scope) {
-    KmFormat *f=km_format_new(scope);
+    KmScope full=*scope; full.asker=i->client; KmFormat *f=km_format_new(&full);
     if(i->state->formats) km_format_merge(f,i->state->formats);
     if(i->command) km_format_add(f,"command","%s",i->command->entry->name);
     return f;

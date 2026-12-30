@@ -154,8 +154,7 @@ KmResult km_cmd_kill_pane(KmCommand *command, KmItem *item) {
     if(!pane) { km_item_error(item,"no active pane to kill"); return KM_FAILED; }
     KmWindow *window=pane->window;
     if(window->panes.count==1) { km_window_close(window); km_windows_fit(); return KM_DONE; }
-    KmZoom zoom=km_zoom_push(window,false,pane->over_zoom);
-    km_window_remove_pane(window,pane); km_zoom_pop(&zoom);
+    km_window_remove_pane(window,pane);
     return KM_DONE;
 }
 

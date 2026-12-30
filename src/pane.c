@@ -173,7 +173,11 @@ void km_pane_close(KmPane *p) {
 void km_pane_free(KmPane *p) {
     if(!p) return;
     if(km_server.marked==p) { km_server.marked=NULL; km_server.marked_place=NULL; }
-    if(p->waiter) { KmItem *item=p->waiter; p->waiter=NULL; km_item_continue(item); }
+    if(p->waiter) {
+        KmItem *item=p->waiter; p->waiter=NULL;
+        if(item->client && !item->client->session) item->client->exit_status=128+SIGHUP;
+        km_item_continue(item);
+    }
     km_mode_close_all(p); km_server_reaped_cancel(p); km_timer_stop(&p->sync_timer);
     /* Closing the PTY sends SIGHUP to its foreground programs. */
     km_stream_free(p->io); km_stream_free(p->pipe); km_vt_free(p->vt); km_screen_free(p->screen);

@@ -88,7 +88,7 @@ KmScope km_scope(KmClient *c, KmSession *s, KmWinlink *l, KmPane *p) {
     if(!l && p && s) l=km_window_place_in(p->window,s);
     if(!l && s) l=s->current;
     if(!p && l) p=l->window->active;
-    return (KmScope){c,s,l,p};
+    return (KmScope){.client=c,.session=s,.winlink=l,.pane=p};
 }
 void km_server_add_message(const char *format, ...) {
     va_list ap; va_start(ap,format); char *text=km_vprintf(format,ap); va_end(ap);

@@ -5,7 +5,7 @@
 
 /* Paste buffers. One made without a name gets the next bufferN and is automatic: only those count
  * against buffer-limit, and only the newest of those is pasted by default. */
-typedef struct {
+typedef struct KmBuffer {
     char *name; uint8_t *data; size_t size; /* data is not terminated */
     int64_t created; uint64_t order; bool automatic;
 } KmBuffer;

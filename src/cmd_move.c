@@ -101,6 +101,7 @@ static KmResult join(KmItem *item) {
     if(!good) { km_item_error(item,"size or position %s",error); km_free(error); return KM_FAILED; }
     km_window_ref(from);
     if(from!=to) { km_window_release_pane(from,pane); if(from->panes.count) km_window_apply_layout(from); }
+    changed(from);
     km_window_adopt_pane(to,pane); km_windows_fit();
     if(!km_args_has(args,'d')) {
         km_window_select_pane(to,pane); km_session_select(session,km_session_place(session,index));

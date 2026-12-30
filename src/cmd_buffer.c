@@ -44,12 +44,12 @@ KmResult km_cmd_set_buffer(KmCommand *command, KmItem *item) {
     return good?KM_DONE:KM_FAILED;
 }
 KmResult km_cmd_list_buffers(KmCommand *command, KmItem *item) {
-    const KmArgs *args=command->args; const char *text=km_args_get(args,'F'),*filter=km_args_get(args,'f'); KmSort sort; KmScope none={0};
+    const KmArgs *args=command->args; const char *text=km_args_get(args,'F'),*filter=km_args_get(args,'f'); KmSort sort;
     if(!km_sort_args(item,args,&sort)) return KM_FAILED;
     if(!text) text="#{buffer_name}: #{buffer_size} bytes: \"#{buffer_sample}\"";
     KmListing listing={.item=item,.text=text,.filter=filter}; KmList buffers=km_sorted_buffers(&sort);
     for(size_t i=0;i<buffers.count;++i) {
-        KmFormat *format=km_item_format(item,&none); km_variables_add_buffer(format,buffers.items[i]); km_listing_print(&listing,format);
+        KmScope scope={.buffer=buffers.items[i]}; km_listing_print(&listing,km_item_format(item,&scope));
     }
     km_list_free(&buffers);
     return KM_DONE;

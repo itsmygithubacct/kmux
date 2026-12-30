@@ -103,7 +103,7 @@ static bool size_to(KmItem *item, char flag, KmSplit split, const char *name) {
     KmBorderStatus status=km_window_border_status(window);
     if(rows && ((status==KM_BORDER_STATUS_TOP && pane->y==1) ||
                 (status==KM_BORDER_STATUS_BOTTOM && pane->y+(int)pane->rows==(int)window->rows-1))) ++size;
-    if(!pane->floating) km_layout_resize_pane_to(window->layout,pane->id,split,(unsigned)size);
+    if(!pane->floating) { km_layout_resize_pane_to(window->layout,pane->id,split,(unsigned)size); changed(window); }
     else if(!km_layout_resize_floating_to(window->layout,pane->id,split,(unsigned)size,&error)) {
         km_item_error(item,"size %s",error); km_free(error); return false;
     }
@@ -116,7 +116,6 @@ KmResult km_cmd_resize_pane(KmCommand *command, KmItem *item) {
     if(km_args_has(args,'Z')) { if(!km_window_unzoom(window)) km_window_zoom(window,pane); return KM_DONE; }
     if(!pane->floating) km_window_unzoom(window);
     if(km_args_has(args,'x') && !size_to(item,'x',KM_SPLIT_LEFTRIGHT,"width")) return KM_FAILED;
-    if(km_args_has(args,'x')) km_window_apply_layout(window);
     if(km_args_has(args,'y') && !size_to(item,'y',KM_SPLIT_TOPBOTTOM,"height")) return KM_FAILED;
     for(const char *flag="UDLR";*flag;++flag) {
         if(!km_args_has(args,*flag)) continue;
@@ -124,7 +123,7 @@ KmResult km_cmd_resize_pane(KmCommand *command, KmItem *item) {
         KmSplit split=*flag=='L' || *flag=='R'?KM_SPLIT_LEFTRIGHT:KM_SPLIT_TOPBOTTOM;
         if(!text) text=km_args_count(args)?km_args_string(args,0):"1";
         if(!km_number(text,INT_MIN,INT_MAX,&by,&why)) { km_item_error(item,"adjustment %s",why); return KM_FAILED; }
-        if(!pane->floating) { km_layout_resize_pane(window->layout,pane->id,split,(int)(less && by>INT_MIN?-by:by),true); continue; }
+        if(!pane->floating) { km_layout_resize_pane(window->layout,pane->id,split,(int)(less && by>INT_MIN?-by:by),true); changed(window); continue; }
         opposite=opposite || less; /* and it stays so for the flags that follow, as in tmux */
         if(!km_layout_resize_floating(window->layout,pane->id,split,(int)by,opposite,&error)) {
             km_item_error(item,"adjustment %s",error); km_free(error); return KM_FAILED;
