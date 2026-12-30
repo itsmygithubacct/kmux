@@ -122,8 +122,9 @@ static void mode_key(KmItem *item, KmPane *pane, KmKey key) {
 }
 static bool send_key(KmItem *item, const KmArgs *args, KmKey key) {
     KmClient *client=item->target_client; KmPane *pane=item->target.pane;
+    if(!km_target_valid(&item->target)) return true; /* the key before this one closed a mode, and the pane with it */
     if(!km_args_has(args,'K') && pane->mode && pane->mode->key_table) { mode_key(item,pane,key); return true; }
-    if(!km_args_has(args,'K')) return km_pane_key(item->target.pane,client,key,NULL);
+    if(!km_args_has(args,'K')) return km_pane_key(pane,client,key,NULL);
     if(client) km_client_key_after(client,item,key|KM_KEY_SENT);
     return true;
 }

@@ -14,7 +14,8 @@
 
 struct KmState { unsigned references; KmScope current; KmKey key; KmMouse mouse; bool from_control,no_hooks,repeat; KmFormat *formats; };
 struct KmQueue { KmClient *client; KmItem *first,*running; bool active; };
-static KmQueue server_queue; static unsigned next_group; static uint64_t next_number;
+static KmQueue server_queue; static KmList lost; /* clients that have gone while a command of theirs still waits, for a job or a pane */
+static unsigned next_group; static uint64_t next_number;
 
 KmQueue *km_queue_new(KmClient *c) { KmQueue *q=km_alloc(sizeof(*q)); q->client=c; return q; }
 static KmQueue *queue_of(KmClient *c) { return c?c->queue:&server_queue; }
@@ -188,9 +189,6 @@ static unsigned run_queue(KmQueue *q) {
     q->running=NULL; q->active=false;
     return done;
 }
-/* Clients that are gone while an item still waits, for example for the job of run-shell. The item keeps its client
- * until it can end. */
-static KmList lost;
 void km_queues_run(void) {
     unsigned done;
     do {
