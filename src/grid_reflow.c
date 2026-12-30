@@ -96,7 +96,9 @@ void km_grid_reflow(KmGrid *g, unsigned cols, unsigned *cx, unsigned *row) {
         for(y=0;y<end;++y) {
             if(grid_line(g,y)->flags&KM_LINE_WRAPPED) cell+=grid_line(g,y)->used; else { cell=0; ++line; }
         }
-        if(*cx>=grid_line(g,end)->used) at_end=true; else cell+=*cx;
+        /* A restored cursor can be below the last line. */
+        if(*row>last) line+=*row-last;
+        if(*row>last || *cx>=grid_line(g,end)->used) at_end=true; else cell+=*cx;
     }
     g->cols=cols<1?1:cols>KM_GRID_MAX?KM_GRID_MAX:cols;
     reflow(g);

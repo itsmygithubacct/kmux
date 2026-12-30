@@ -43,6 +43,8 @@ void km_grid_get(const KmGrid *, unsigned x, unsigned row, KmCell *);
 void km_grid_set(KmGrid *, unsigned x, unsigned row, const KmCell *);
 void km_grid_set_padding(KmGrid *, unsigned x, unsigned row, int32_t bg);
 /* A run of printable ASCII in the style of one cell. */
+/* Make a line at least this many cells long, as text of that length would. */
+void km_grid_expand(KmGrid *, unsigned row, unsigned cells);
 void km_grid_set_ascii(KmGrid *, unsigned x, unsigned row, const KmCell *style, const char *, unsigned count);
 /* Whether tmux would not store this cell because it looks like what is there. It does not
  * compare links and underline colours, which shows in what capture-pane prints. */

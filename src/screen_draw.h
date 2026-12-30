@@ -14,7 +14,8 @@ void km_draw_left(KmScreen *, unsigned);
 void km_draw_backspace(KmScreen *);
 
 void km_draw_cell(KmScreen *, const KmCell *);  /* wraps, inserts, combines */
-void km_draw_text(KmScreen *, const KmCell *style, const char *ascii, size_t);
+/* more is how much text is known to follow. tmux grows a line for all of it at once. */
+void km_draw_text(KmScreen *, const KmCell *style, const char *ascii, size_t, size_t more);
 void km_draw_line_feed(KmScreen *, bool wrapped, int32_t bg);
 void km_draw_reverse_index(KmScreen *, int32_t bg);
 void km_draw_scroll_up(KmScreen *, unsigned, int32_t bg);

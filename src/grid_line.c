@@ -62,10 +62,13 @@ static Extra *extra(Line *l) { if(!l->extra) l->extra=km_alloc(sizeof(Extra)); r
 static bool needs_item(const KmCell *c) {
     enum { WIDE_COLOUR=KM_COLOUR_RGB|KM_COLOUR_THEME };
     return c->attr>0xFF || c->size>1 || c->width>1 || (c->fg&WIDE_COLOUR) || (c->bg&WIDE_COLOUR) ||
-           c->us!=KM_COLOUR_DEFAULT || c->link || (c->flags&KM_CELL_TAB);
+           c->us!=KM_COLOUR_DEFAULT || c->link || (c->flags&KM_CELL_TAB) || (!c->size && !(c->flags&KM_CELL_PADDING));
 }
 static void set_item(Line *l, Cell *cell, const KmCell *c) {
-    Extra *e=extra(l); uint8_t size=c->size>KM_CELL_BYTES?KM_CELL_BYTES:c->size;
+    /* tmux has five bits for the size. So a full cell loses its text, and the bit that is
+     * over makes it two columns wide. After that nothing combines with it any more. */
+    Extra *e=extra(l); bool full=c->size>=KM_CELL_BYTES && !(c->flags&KM_CELL_TAB);
+    uint8_t size=full?0:c->size,width=full?2:c->width;
     if(!(cell->flags&CELL_EXTENDED)) {
         if(e->count==e->capacity) rebuild(l,e->count/2+4,e->bytes_capacity-e->bytes_used);
         e->items[e->count]=(Item){0}; cell_set_index(cell,e->count++);
@@ -84,7 +87,7 @@ static void set_item(Line *l, Cell *cell, const KmCell *c) {
     } else if(!(c->flags&KM_CELL_TAB)) memcpy(&text,c->text,size);
     else size=0;
     *i=(Item){.text=text,.fg=c->fg,.bg=c->bg,.us=c->us,.link=c->link,.attr=c->attr,
-              .flags=c->flags&(uint8_t)~KM_CELL_CLEARED,.size=size,.width=c->width};
+              .flags=c->flags&(uint8_t)~KM_CELL_CLEARED,.size=size,.width=width};
     l->flags|=KM_LINE_EXTENDED; if(c->link) l->flags|=KM_LINE_LINK;
 }
 static void set_cell(Line *l, unsigned x, const KmCell *c) {
@@ -119,6 +122,8 @@ static void expand(Line *l, unsigned cols, unsigned n, int32_t bg) {
     reserve(l,n);
     for(unsigned x=old;x<n;++x) clear_cell(l,x,bg,false);
 }
+
+void line_expand(Line *l, unsigned cols, unsigned n) { expand(l,cols,n,KM_COLOUR_DEFAULT); }
 
 void line_free(Line *l) {
     km_free(l->u.cells);
