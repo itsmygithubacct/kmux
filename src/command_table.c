@@ -75,21 +75,21 @@ static const KmCommandEntry choose_buffer={
     .usage="[-kNrZ] [-F format] [-f filter] [-K key-format] [-O sort-order] [-t target-pane] "
            "[template]",
     .target={'t',KM_TARGET_PANE,0},
-    .run=unimplemented
+    .run=km_cmd_choose
 };
 static const KmCommandEntry choose_client={
     .name="choose-client", .alias=NULL, .args={"F:f:hiK:kNO:rt:yZ",0,1,either},
     .usage="[-hikNrZ] [-F format] [-f filter] [-K key-format] [-O sort-order] [-t target-pane] "
            "[template]",
     .target={'t',KM_TARGET_PANE,0},
-    .run=unimplemented
+    .run=km_cmd_choose
 };
 static const KmCommandEntry choose_tree={
     .name="choose-tree", .alias=NULL, .args={"F:f:GhK:kNO:rst:wyZ",0,1,either},
     .usage="[-GhkNrswZ] [-F format] [-f filter] [-K key-format] [-O sort-order] "
            "[-t target-pane] [template]",
     .target={'t',KM_TARGET_PANE,0},
-    .run=unimplemented
+    .run=km_cmd_choose
 };
 static const KmCommandEntry clear_history={
     .name="clear-history", .alias="clearhist", .args={"Ht:",0,0,NULL},
@@ -129,7 +129,7 @@ static const KmCommandEntry customize_mode={
     .name="customize-mode", .alias=NULL, .args={"F:f:kNt:yZ",0,0,NULL},
     .usage="[-kNZ] [-F format] [-f filter] [-t target-pane]",
     .target={'t',KM_TARGET_PANE,0},
-    .run=unimplemented
+    .run=km_cmd_choose
 };
 static const KmCommandEntry delete_buffer={
     .name="delete-buffer", .alias="deleteb", .args={"b:",0,0,NULL},
@@ -580,7 +580,7 @@ static const KmCommandEntry switch_mode={
     .name="switch-mode", .alias=NULL, .args={"F:kst:wZ",0,1,either},
     .usage="[-kswZ] [-F format] [-t target-pane] [command]",
     .target={'t',KM_TARGET_PANE,0},
-    .run=unimplemented
+    .run=km_cmd_choose
 };
 static const KmCommandEntry unbind_key={
     .name="unbind-key", .alias="unbind", .args={"anqT:",0,1,NULL},

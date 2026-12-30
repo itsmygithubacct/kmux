@@ -38,9 +38,10 @@ static void mark_inside(Map *m, unsigned pane) {
     int64_t x0=p->x,x1=x0+p->cols-1,y0=p->y,y1=y0+p->rows-1;
     if(p->floating) { clip(&x0,&x1,0,s->window_cols); clip(&y0,&y1,0,s->window_rows); }
     clip(&x0,&x1,s->view_x,m->cols); clip(&y0,&y1,s->view_y,m->view_rows);
-    for(int64_t y=y0;y<=y1;++y) for(int64_t x=x0;x<=x1;++x) {
-        MapCell *c=window_cell(m,x,y);
-        if(c) *c=(MapCell){.kind=MAP_PANE,.owner=(uint16_t)pane,.at={(int32_t)(x-p->x),(int32_t)(y-p->y)}};
+    if(x1>s->window_cols) x1=s->window_cols;
+    for(int64_t y=y0;y<=y1;++y) {
+        MapCell *c=x0<=x1?window_cell(m,x0,y):NULL; /* the rest of the row is there as well */
+        if(c) for(int64_t x=x0;x<=x1;++x) *c++=(MapCell){.kind=MAP_PANE,.owner=(uint16_t)pane,.at={(int32_t)(x-p->x),(int32_t)(y-p->y)}};
     }
 }
 static unsigned bar_columns(const KmScenePane *p) {

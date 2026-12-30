@@ -234,7 +234,3 @@ KmResult km_cmd_rename_window(KmCommand *command, KmItem *item) {
     km_window_set_name(item->target.winlink->window,name,true); km_free(name);
     return KM_DONE;
 }
-/* It shows what it finds in choose-tree. */
-KmResult km_cmd_find_window(KmCommand *command, KmItem *item) {
-    km_item_error(item,"%s: not implemented in kmux yet",command->entry->name); return KM_FAILED;
-}

@@ -69,6 +69,7 @@ bool km_tty_has_capability(const KmTty *, const char *name); /* for #{I/c:name} 
 char *km_tty_describe(const KmTty *, unsigned index); /* a line of show-messages -T; NULL after the last */
 unsigned km_tty_colours(const KmTty *);
 bool km_tty_utf8(const KmTty *);                    /* from the client, or the utf8 feature */
+const char *km_acs_utf8(uint8_t letter);           /* a letter with KM_ATTR_CHARSET as text; NULL if there is none */
 const char *km_tty_type(const KmTty *);             /* what the terminal said it is, "" if nothing */
 
 /* The client process reads terminfo itself, since only it is sure to see the user's files.

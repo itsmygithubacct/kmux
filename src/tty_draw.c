@@ -475,7 +475,7 @@ void km_tty_draw(KmTty *t, const KmFrame *f) {
         cells+=n; changed+=n>0;
     }
     /* Do not let a large change be seen half done. */
-    bool large=changed>1 && cells>LARGE,sync=large && km_tty_has(t,KM_TTYC_SYNC);
+    bool large=changed>1 && cells>LARGE,sync=(large || (f->together && cells)) && km_tty_has(t,KM_TTYC_SYNC);
     if(sync) km_tty_put_1(t,KM_TTYC_SYNC,1); else if(large) km_tty_hide_cursor(t);
     if(changed>1) { scroll_if_shorter(t,f,changed); erase_below(t); }
     prepare_joins(t,f);

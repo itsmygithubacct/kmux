@@ -42,18 +42,7 @@ static void describe_pane(const Picture *d, KmPane *p, KmScenePane *out) {
     *out=(KmScenePane){.screen=km_pane_shown(p),.x=p->x,.y=p->y,.cols=p->cols,.rows=p->rows,.floating=p->floating,
                        .index=index>0?(unsigned)index:0,.palette=&p->palette,.status=km_pane_border_status(p)};
     out->lines=(KmLines)km_options_number(p->floating?p->options:w->options,"pane-border-lines");
-    /* window-active-style gives what it has, window-style the rest, then the program's own colours. */
-    const KmScope alone={.pane=p}; KmStyle style;
-    km_options_style(p->options,"window-style",&alone,&style);
-    int32_t fg=style.cell.fg,bg=style.cell.bg; int dim=style.dim;
-    if(fg==KM_COLOUR_DEFAULT) fg=p->palette.fg;
-    if(bg==KM_COLOUR_DEFAULT) bg=p->palette.bg;
-    if(active) {
-        km_options_style(p->options,"window-active-style",&alone,&style); dim=style.dim;
-        if(style.cell.fg!=KM_COLOUR_DEFAULT) fg=style.cell.fg; else if(p->palette.fg!=KM_COLOUR_DEFAULT) fg=p->palette.fg;
-        if(style.cell.bg!=KM_COLOUR_DEFAULT) bg=style.cell.bg; else if(p->palette.bg!=KM_COLOUR_DEFAULT) bg=p->palette.bg;
-    }
-    out->fg=fg; out->bg=bg; out->dim=dim>0?(unsigned)dim:0;
+    const KmPaneStyle style=km_pane_style(p); out->fg=style.fg; out->bg=style.bg; out->dim=style.dim>0?(unsigned)style.dim:0;
     const KmScope scope=km_scope(d->client,NULL,NULL,p);
     out->border=option_cell(p->options,active?"pane-active-border-style":"pane-border-style",&scope);
     describe_bar(p,out);
@@ -151,7 +140,7 @@ void km_client_draw(KmClient *c) {
     s->border=option_cell(w->options,"pane-border-style",&scope); s->inside=fill(w,true); s->outside=fill(w,false);
     s->pane_status=border_text; s->data=&d;
     const char *bars=km_options_choice(w->options,"pane-scrollbars");
-    s->mouse=km_options_number(options,"mouse")!=0;
+    s->mouse=km_options_number(options,"mouse")!=0; s->plain_bold=km_tty_has_capability(c->tty,"Nobr");
     s->mouse_moves=km_options_number(options,"focus-follows-mouse") || !strcmp(bars,"modal") || !strcmp(bars,"auto-hide");
     km_client_theme_colours(c,d.theme); s->theme=d.theme; s->default_fg=own_colour(c,true); s->default_bg=own_colour(c,false);
     if(s->focus) for(size_t i=0;i<s->pane_count;++i) if(d.shown[i].screen->mode&KM_MODE_MOUSE_ALL) s->mouse_moves=true;
@@ -170,7 +159,7 @@ void km_client_draw(KmClient *c) {
         KmFormat *format=km_format_new(&scope); title=km_format_expand_time(format,km_options_string(options,"set-titles-string")); km_format_free(format);
     }
     f->title=title; f->path=w->active->screen->path;
-    km_tty_draw(c->tty,f);
+    f->together=c->together; c->together=false; km_tty_draw(c->tty,f);
     f->title=f->path=NULL; km_free(title);
     for(size_t i=0;i<d.made.count;++i) km_screen_free(d.made.items[i]);
     km_list_free(&d.made); km_list_free(&d.panes); km_free(d.shown);

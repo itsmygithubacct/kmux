@@ -69,16 +69,16 @@ bool km_pane_answer(KmPane *p, const char *what, unsigned index, bool bel) {
         if(c->session && c->session->current && c->session->current->window==p->window) from=c;
     }
     if(!strcmp(what,"theme")) {
-        if(!from || from->theme==KM_THEME_UNKNOWN) return false;
-        km_vt_send_theme(p->vt,from->theme==KM_THEME_LIGHT); return true;
+        p->theme=km_pane_theme(p); p->style_changed=false; if(p->theme==KM_THEME_UNKNOWN) return false;
+        km_vt_send_theme(p->vt,p->theme==KM_THEME_LIGHT); return true;
     }
     if(!strcmp(what,"palette")) {
         KmClient *c=ask_whom(p); if(!c) return false;
         remember(c,p,false,index); km_vt_wait_palette(p->vt,index,bel); km_tty_ask_palette(c->tty,index); km_client_flush(c); return true;
     }
     int32_t colour=KM_COLOUR_NONE;
-    if(!strcmp(what,"fg")) { colour=p->palette.fg; if(km_colour_is_default(colour)) colour=from?from->fg:p->control_fg; }
-    else if(!strcmp(what,"bg")) { colour=p->palette.bg; if(km_colour_is_default(colour)) colour=from?from->bg:p->control_bg; }
+    if(!strcmp(what,"fg")) { colour=p->control_fg; if(colour==KM_COLOUR_NONE) { colour=km_pane_style(p).fg; if(km_colour_is_default(colour) && from) colour=from->fg; } }
+    else if(!strcmp(what,"bg")) { colour=km_pane_background(p); }
     else if(!strcmp(what,"cursor")) colour=p->screen->cursor_colour;
     if(colour==KM_COLOUR_NONE || km_colour_is_default(colour)) return false;
     km_vt_send_colour(p->vt,what,index,colour,bel); return true;

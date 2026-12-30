@@ -71,7 +71,7 @@ KmResult km_cmd_refresh_client(KmCommand *command, KmItem *item) {
     if(km_args_has(args,'B')) { for(unsigned i=0;i<km_args_values(args,'B');++i) km_control_subscribe(client,km_args_value(args,'B',i)); return KM_DONE; }
     if(km_args_has(args,'C')) return control_size(item,km_args_get(args,'C'));
     if(!km_args_has(args,'S')) km_client_redraw(client);
-    if(client->session) km_status_update(client);
+    client->force_status=true; km_client_redraw_status(client);
     return KM_DONE;
 }
 

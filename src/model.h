@@ -38,7 +38,9 @@ struct KmPane {
     char *shell,*start_path;
     bool dead;                   /* ended, and kept by remain-on-exit */
     bool closed,reaped;          /* the PTY hung up; waitpid() gave exit_status. Both: it has ended */
-    bool empty,input_off,focused,style_changed; int exit_status;
+    bool empty,input_off,focused; int exit_status;
+    bool style_changed;          /* see if programs have to hear of another theme */
+    bool theme_updates; int theme; /* mode 2031 is on; the KM_THEME_ it knows of */
     int64_t dead_time,activity_time;
     uint64_t output_bytes;       /* all output so far; control clients count from it */
     KmStream *pipe; pid_t pipe_pid; bool pipe_out; /* pipe-pane; out: it gets what the program writes */
@@ -110,7 +112,8 @@ struct KmClient {
     unsigned cols,rows,cell_width,cell_height; /* of its terminal */
     KmTty *tty; KmStream *io; KmBuf out; KmFrame *frame; KmComposer composer; struct termios *termios;
     bool window_sizes;           /* control mode: has asked for the size of a window at least once */
-    bool redraw,redraw_status,changed_size,pasting; uint64_t written,discarded;
+    bool redraw,redraw_status,force_status /* run its jobs again */,ask_size /* the kernel does not know the pixels */,
+         together /* a program ended a synchronized update */,changed_size,pasting; uint64_t written,discarded;
     int32_t fg,bg;               /* the terminal's own colours, KM_COLOUR_NONE if unknown */
     KmScreen *status[5]; char *status_text[5]; KmStyleRanges status_ranges[5]; KmCell status_base; KmTimer status_timer,cycle_timer;
     char *key_table; bool repeating; KmTimer repeat_timer; KmKey last_key; /* key_table NULL: the default one */
@@ -158,7 +161,7 @@ static inline uint64_t km_activity_next(void) { extern uint64_t km_activity_last
 
 /* session.c */
 KmSession *km_session_new(const char *name /* NULL picks a number */, const char *cwd, KmEnviron *takes,
-                          KmGroup *);
+                          const char *prefix /* of a picked name, or NULL */);
 void km_session_destroy(KmSession *, bool notify);
 KmSession *km_session_ref(KmSession *);
 void km_session_unref(KmSession *);
@@ -181,6 +184,7 @@ void km_group_add(KmGroup *, KmSession *);
 void km_group_synchronise(KmSession *from);        /* the others get the same windows */
 void km_group_follow(KmSession *);                 /* the other way: this one gets the group's windows */
 void km_session_touch(KmSession *);                /* activity now */
+void km_session_style_changed(KmSession *);        /* its panes may have another theme */
 
 /* window.c */
 KmWindow *km_window_new(unsigned cols, unsigned rows);
@@ -191,6 +195,7 @@ void km_window_set_name(KmWindow *, const char *, bool fixed);
 void km_window_resize(KmWindow *, unsigned cols, unsigned rows);
 void km_window_apply_layout(KmWindow *);           /* after a layout change: moves and resizes panes */
 bool km_window_select_pane(KmWindow *, KmPane *);  /* false if it was active already */
+bool km_window_focus_pane(KmWindow *, KmPane *);   /* the same, but a floating pane also comes to the front */
 KmPane *km_window_pane_at(const KmWindow *, int x, int y);
 int km_window_pane_index(const KmWindow *, const KmPane *);
 KmPane *km_window_neighbour(const KmWindow *, const KmPane *, int dx, int dy);
@@ -243,6 +248,11 @@ bool km_pane_set_pipe(KmPane *, int fd, bool in, bool out);
 void km_pane_place(KmPane *, int x, int y, unsigned cols, unsigned rows, bool floating);
 /* To the mode or the program. False if the key cannot be sent to a program. */
 bool km_pane_key(KmPane *, KmClient *, KmKey, const KmMouse *);
+typedef struct { int32_t fg,bg; int dim; } KmPaneStyle;
+KmPaneStyle km_pane_style(const KmPane *);         /* window-style and the like, then what the program set */
+int32_t km_pane_background(const KmPane *);        /* KM_COLOUR_NONE if nobody knows */
+int km_pane_theme(const KmPane *);                 /* KM_THEME_: what the terminals say, or a guess from the background */
+void km_panes_tell_theme(void);                    /* where style_changed is set */
 void km_pane_write(KmPane *, const void *, size_t); /* as if typed; follows synchronize-panes */
 void km_pane_focus(KmPane *);                      /* tells the program if it gained or lost focus; NULL is fine */
 void km_pane_exited(KmPane *, int status);
@@ -275,7 +285,8 @@ void km_client_view(KmClient *, const char *line); /* output of a command, in a 
 void km_pane_view(KmPane *, const char *line);     /* the same for a pane */
 void km_client_redraw(KmClient *);
 void km_client_redraw_status(KmClient *);
-void km_client_key(KmClient *, KmKey, const KmMouse *); /* typed, or from send-keys -K */
+void km_client_key(KmClient *, KmKey, const KmMouse *);
+void km_client_key_after(KmClient *, KmItem *, KmKey); /* send-keys -K */
 void km_client_paste(KmClient *, const void *, size_t);
 void km_client_set_table(KmClient *, const char *name); /* NULL for the default, see key-table */
 /* The terminal's answers, for the pane that asked. */

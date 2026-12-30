@@ -116,4 +116,30 @@ static void test_text(void) {
                       "attr=CHARSET[80] fg=default[8] bg=default[8] us=default[8] link=http://a linkid=i\n")==dump);
     km_free(dump); km_links_free(links); km_grid_free(g);
 }
-int main(void) { test_cells(); test_scrolling(); test_reflow(); test_memory(); test_text(); return test_result(); }
+/* A copy that follows is the same as a new one. */
+static void test_follow(void) {
+    KmGrid *g=km_grid_new(20,4,30),*copy=km_grid_copy(g); KmGridCounters since=km_grid_counters(g); char text[24]; unsigned again=0;
+    for(int i=0;i<200;++i) {
+        snprintf(text,sizeof(text),"line %d",i);
+        if(i%3) km_grid_scroll_region(g,0,3,8,true);
+        if(i%7==0) km_grid_scroll_region(g,1,2,8,true);
+        put(g,0,km_grid_history(g)+(unsigned)i%4,text);
+        if(i==90) km_grid_clear_history(g);
+        if(i==120) km_grid_resize_rows(g,3,2,false);
+        if(i==121) km_grid_resize_rows(g,4,2,false);
+        if(i%5) continue;
+        if(!km_grid_follow(copy,g,since)) { km_grid_free(copy); copy=km_grid_copy(g); ++again; }
+        since=km_grid_counters(g);
+        char *a=km_grid_dump(g,NULL),*b=km_grid_dump(copy,NULL); CHECK_TEXT(b,a); km_free(a); km_free(b);
+        CHECK_INT(km_grid_history(copy),km_grid_history(g)); CHECK_INT(km_grid_line_time(copy,0),km_grid_line_time(g,0));
+    }
+    CHECK_INT(again,3);
+    km_grid_free(g); km_grid_free(copy);
+}
+static void test_plain_text(void) {
+    KmGrid *g=km_grid_new(12,1,0); KmBuf out={0};
+    put(g,0,0,"ab"); CHECK(km_grid_add_text(g,1,0,5,&out)); CHECK_TEXT(km_buf_string(&out),"b   "); km_buf_clear(&out);
+    put_wide(g,3,0); CHECK(!km_grid_add_text(g,0,0,12,&out)); CHECK_TEXT(km_buf_string(&out),"ab 漢       ");
+    km_buf_free(&out); km_grid_free(g);
+}
+int main(void) { test_follow(); test_plain_text(); test_cells(); test_scrolling(); test_reflow(); test_memory(); test_text(); return test_result(); }
