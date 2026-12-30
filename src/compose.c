@@ -108,11 +108,24 @@ static uint32_t frame_link(Drawing *d, const KmLinks *table, uint32_t link) {
 static void put(Drawing *d, unsigned x, unsigned y, const KmCell *c) { *km_frame_cell(d->frame,x,y)=*c; }
 static void blank(KmCell *c) { c->text[0]=' '; c->size=c->width=1; c->flags=0; c->link=0; c->attr&=(uint16_t)~KM_ATTR_CHARSET; }
 
-/* Draws count cells of a screen's row from column from, at x,y of the client. */
+/* tmux writes a few blanks as spaces, all in the text colour of the last one. More of them it erases if the
+ * terminal can, so they have none. Only a program that reads the screen can see that. */
+static void finish_blanks(Drawing *d, unsigned end, unsigned y, unsigned count, bool coloured) {
+    enum { ERASED=10 }; const KmScene *s=d->scene;
+    if(!count) return;
+    unsigned ways=KM_ERASES_SOME|(end>=d->frame->cols?KM_ERASES_END:0u)|(end==count?KM_ERASES_START:0u);
+    bool erased=count>=ERASED && s->erases&ways && (!coloured || s->erases&KM_ERASES_COLOUR) && !s->over_count;
+    int32_t fg=!erased?km_frame_cell(d->frame,end-1,y)->fg:KM_COLOUR_DEFAULT;
+    while(count) km_frame_cell(d->frame,end-count--,y)->fg=fg;
+}
+/* Draws count cells of a screen's row from column from, at x,y of the client. What was never written shows
+ * under, if there is one. */
 static void draw_text(Drawing *d, const KmScreen *s, unsigned from, unsigned row, unsigned count, unsigned x,
-                      unsigned y, const Look *look) {
+                      unsigned y, const Look *look, const KmCell *under) {
     unsigned line=km_grid_history(s->grid)+row,i=0; KmCell c,space;
     bool known=row<s->rows; LastColour last={0};
+    int32_t bg=look->bg; unsigned blanks=0; /* the background before this cell, not yet looked up, and columns to erase */
+    bool coloured=false; /* they are, or the pane is */
     unsigned end=known?km_grid_line_size(s->grid,line):0; /* what comes after it is empty */
     if(end>s->cols) end=s->cols;
     /* The first half of a wide character is not in this run. tmux leaves out its background as well. */
@@ -122,10 +135,13 @@ static void draw_text(Drawing *d, const KmScreen *s, unsigned from, unsigned row
         space=KM_CELL_DEFAULT; colour(d->scene,look,&space); put(d,x+i,y,&space);
     }
     while(i<count) {
-        if(from+i<end) km_grid_get(s->grid,from+i,line,&c); else c=KM_CELL_DEFAULT;
+        if(from+i<end) km_grid_get(s->grid,from+i,line,&c); else { c=KM_CELL_DEFAULT; c.flags=KM_CELL_CLEARED; }
+        if(under && c.flags&KM_CELL_CLEARED) c=*under;
         unsigned width=c.width; uint32_t link=c.link;
         bool cut=width>count-i,empty=cut || !width || !c.size || c.flags&KM_CELL_PADDING,tab=c.flags&KM_CELL_TAB;
-        c.flags&=KM_CELL_NOPALETTE; c.link=0;
+        /* Blanks with the background of the cell before them. */
+        bool erased=empty || (c.bg==bg && !c.attr && !link && (tab || c.flags&KM_CELL_CLEARED || (c.size==1 && c.text[0]==' ')));
+        bg=c.bg; c.flags&=KM_CELL_NOPALETTE; c.link=0;
         colour_again(d->scene,look,&last,&c);
         if(empty || tab) { blank(&c); if(cut) width=count-i; else if(!tab) width=1; }
         if(!empty) c.link=frame_link(d,s->links,link);
@@ -134,8 +150,10 @@ static void draw_text(Drawing *d, const KmScreen *s, unsigned from, unsigned row
             KmCell rest=c; if(!empty && !tab) { rest.size=0; rest.width=0; rest.flags|=KM_CELL_PADDING; }
             for(unsigned n=1;n<width;++n) put(d,x+i+n,y,&rest);
         }
+        if(!erased) { finish_blanks(d,x+i,y,blanks,coloured); blanks=0; } else { blanks+=width; coloured=!km_colour_is_default(bg) || !km_colour_is_default(look->bg); }
         i+=width;
     }
+    finish_blanks(d,x+i,y,blanks,coloured);
 }
 
 /* Borders. */
@@ -170,6 +188,7 @@ static KmCell border_cell(const KmScene *s, const MapCell *m) {
     c.link=0; c.flags&=KM_CELL_NOPALETTE;
     border_text(&c,p->lines,m->lines,p->index);
     if(m->kind!=MAP_BORDER) return c;
+    if(m->lines && !(m->lines&(MAP_LEFT|MAP_RIGHT))) c.flags|=KM_CELL_ISOLATE;
     if(s->marked>=0 && map_beside(m,(unsigned)s->marked)) c.attr^=KM_ATTR_REVERSE;
     if(m->arrow && s->active>=0 && map_beside(m,(unsigned)s->active)) {
         unsigned a=(unsigned)s->active;
@@ -224,18 +243,15 @@ static void draw_run(Drawing *d, const KmScreen *const *status, const KmCell fil
     case MAP_EMPTY: c=fills[1]; break;
     case MAP_PANE: {
         Look look={p->fg,p->bg,p->dim,p->palette};
-        draw_text(d,p->screen,(unsigned)m->at.x,(unsigned)m->at.y,count,x,y,&look);
+        draw_text(d,p->screen,(unsigned)m->at.x,(unsigned)m->at.y,count,x,y,&look,NULL);
         return;
     }
-    case MAP_SCREEN: draw_text(d,d->map.screens[m->owner].screen,(unsigned)m->at.x,(unsigned)m->at.y,count,x,y,&plain_look); return;
+    case MAP_SCREEN: draw_text(d,d->map.screens[m->owner].screen,(unsigned)m->at.x,(unsigned)m->at.y,count,x,y,&plain_look,NULL); return;
     case MAP_STATUS: {
-        const KmScreen *text=status[m->owner]; KmCell line=border_cell(s,m); colour(s,&plain_look,&line);
-        if(text) draw_text(d,text,(unsigned)m->at.x,0,count,x,y,&plain_look);
-        for(unsigned i=0;i<count;++i) {
-            KmCell own={.flags=KM_CELL_CLEARED}; unsigned at=(unsigned)m->at.x+i,line_row=text?km_grid_history(text->grid):0;
-            if(text && at<text->cols && at<km_grid_line_size(text->grid,line_row)) km_grid_get(text->grid,at,line_row,&own);
-            if(own.flags&KM_CELL_CLEARED) put(d,x+i,y,&line);
-        }
+        const KmScreen *text=status[m->owner]; KmCell line=border_cell(s,m);
+        if(text) { draw_text(d,text,(unsigned)m->at.x,0,count,x,y,&plain_look,&line); return; }
+        colour(s,&plain_look,&line);
+        for(unsigned i=0;i<count;++i) put(d,x+i,y,&line);
         return;
     }
     case MAP_BORDER: c=border_cell(s,m); break;
@@ -266,7 +282,7 @@ static void draw_state(Drawing *d) {
         mode=screen->mode; set_cursor(f,screen,x,(int64_t)s->focus->y+screen->cy,x<=f->cols);
     } else if(pane) {
         const KmScreen *screen=p->screen; int64_t x=(int64_t)p->x+screen->cx,y=(int64_t)p->y+screen->cy;
-        x-=s->view_x; y-=s->view_y;
+        x-=(int)s->view_x; y-=(int)s->view_y;
         bool visible=x>=0 && x<=d->map.cols && y>=0 && y<d->map.view_rows;
         /* tmux looks here with places of the client, not of the window. So if the view is not at the start of
          * the window, the cursor can be hidden by a pane that is elsewhere. And a cursor that waits to wrap
@@ -360,15 +376,19 @@ void km_compose(KmComposer *k, const KmScene *s, KmFrame *f) {
     km_free(status); km_free(sliders); km_free(d.links); map_free(&d.map);
 }
 
+/* As in tmux these numbers have no sign. A cursor left of the window or above it is very far to the right
+ * or down. And if the window is smaller than what is seen, but not in the other direction, there is no
+ * largest offset: a cursor beyond the window takes the view with it. */
+static unsigned follow(unsigned cursor, unsigned seen, unsigned all, unsigned before) {
+    unsigned most=all-seen;
+    return cursor<seen?0:cursor>most?most:cursor-before;
+}
 void km_compose_follow(const KmScene *s, unsigned *view_x, unsigned *view_y) {
     unsigned cols=s->cols,rows=s->rows>s->status_lines?s->rows-s->status_lines:0;
     *view_x=*view_y=0;
     if((cols>=s->window_cols && rows>=s->window_rows) || s->active<0) return;
     const KmScenePane *p=&s->panes[s->active];
     if(!(p->screen->mode&KM_MODE_CURSOR)) return;
-    int64_t x=(int64_t)p->x+p->screen->cx,y=(int64_t)p->y+p->screen->cy;
-    int64_t most_x=(int64_t)s->window_cols-cols,most_y=(int64_t)s->window_rows-rows;
-    /* A cursor left of the window or above it counts as very far to the right or down. */
-    if((x<0 || x>=cols) && most_x>0) *view_x=(unsigned)(x<0 || x>most_x?most_x:x-cols/2);
-    if((y<0 || y>=rows) && most_y>0) *view_y=(unsigned)(y<0 || y>most_y?most_y:y-rows+1);
+    *view_x=follow((unsigned)p->x+p->screen->cx,cols,s->window_cols,cols/2);
+    *view_y=follow((unsigned)p->y+p->screen->cy,rows,s->window_rows,rows-1);
 }

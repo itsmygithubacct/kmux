@@ -636,8 +636,8 @@ static char *colour(State *s, const char *text, const Wanted *w) {
     } else if(!strcasecmp(name,"none")) out=km_strdup("\033[0m");
     else if(c!=KM_COLOUR_NONE) {
         int base=background?40:30;
-        if(host->colour_escape) out=host->colour_escape(&s->format->scope,c,background);
-        else if(c==KM_COLOUR_DEFAULT || c==KM_COLOUR_TERMINAL || c&KM_COLOUR_THEME) out=km_printf("\033[%dm",base+9);
+        if(host->client_colour) c=host->client_colour(&s->format->scope,c);
+        if(c==KM_COLOUR_DEFAULT || c==KM_COLOUR_TERMINAL || c&KM_COLOUR_THEME) out=km_printf("\033[%dm",base+9);
         else if(c&KM_COLOUR_RGB) out=km_printf("\033[%d;2;%d;%d;%dm",base+8,c>>16&0xff,c>>8&0xff,c&0xff);
         else if(c&KM_COLOUR_256) out=km_printf("\033[%d;5;%dm",base+8,c&0xff);
         else if(c<8) out=km_printf("\033[%dm",base+c);

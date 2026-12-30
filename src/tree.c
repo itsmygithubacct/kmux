@@ -464,7 +464,6 @@ static void untag(const KmList *list) {
 }
 /* A parent and something in it are never both tagged. */
 static void toggle_tag(KmTreeItem *item) {
-    if(item->no_tag) return;
     item->tagged=!item->tagged;
     if(!item->tagged) return;
     untag(&item->children);
@@ -514,7 +513,7 @@ static bool list_key(KmTree *t, KmClient *c, KmKey *key, const KmMouse *m, unsig
     case KM_KEY_NPAGE: case CTRL('f'): page(t,true); break;
     case 'g': case KM_KEY_HOME: t->current=t->offset=0; break;
     case 'G': case KM_KEY_END: t->current=t->count-1; t->offset=t->count>t->rows?t->count-t->rows:0; break;
-    case 't': toggle_tag(current(t)); if(m) down(t,false); break;
+    case 't': if(!current(t)->no_tag) { toggle_tag(current(t)); if(m) down(t,false); } break;
     case 'T': for(unsigned i=0;i<t->count;++i) t->lines[i].item->tagged=false; break;
     case CTRL('t'):
         for(unsigned i=0;i<t->count;++i) { KmTreeItem *item=t->lines[i].item; item->tagged=item->parent?item->parent->no_tag:!item->no_tag; }

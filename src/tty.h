@@ -64,10 +64,13 @@ void km_tty_user_key(KmTty *, unsigned index, const char *sequence); /* NULL rem
 void km_tty_apply(KmTty *, const char *override);   /* one "name=value", "name" or "name@"; a : in it is just a colon */
 void km_tty_add_features(KmTty *, const char *features); /* comma separated; "name@" turns one off for good */
 char *km_tty_feature_names(const KmTty *);          /* for #{client_termfeatures} */
+/* Reads an answer to OSC 10 or 11, for control clients that pass one on. What it does not say stays. */
+bool km_tty_read_colours(const char *, int32_t *fg, int32_t *bg);
 bool km_tty_has_feature(const KmTty *, const char *name);    /* for #{I/f:name} */
 bool km_tty_has_capability(const KmTty *, const char *name); /* for #{I/c:name} */
 char *km_tty_describe(const KmTty *, unsigned index); /* a line of show-messages -T; NULL after the last */
 unsigned km_tty_colours(const KmTty *);
+bool km_tty_erases_colour(const KmTty *);            /* erased cells get the background colour */
 bool km_tty_utf8(const KmTty *);                    /* from the client, or the utf8 feature */
 const char *km_acs_utf8(uint8_t letter);           /* a letter with KM_ATTR_CHARSET as text; NULL if there is none */
 const char *km_tty_type(const KmTty *);             /* what the terminal said it is, "" if nothing */

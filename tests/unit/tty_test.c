@@ -56,7 +56,7 @@ static void test_styles(void) {
     CHECK_TEXT(styled(t,cell("a",1,KM_ATTR_BRIGHT|KM_ATTR_REVERSE,1,D,D)),"^[31m^[1m^[7ma"); CHECK_TEXT(styled(t,cell("a",1,0,93,102-10,D)),"^[93m^[102ma");
     CHECK_TEXT(styled(t,cell("a",1,0,KM_RGB(255,0,0),KM_COLOUR_256|200,D)),"^[38;5;196m^[48;5;200ma");
     CHECK_TEXT(styled(t,cell("a",1,KM_ATTR_UNDERSCORE_3,D,D,KM_RGB(1,2,3))),"^[58:2:1:2:3m^[4:3ma"); CHECK_TEXT(styled(t,cell("a",1,KM_ATTR_UNDERSCORE,D,D,KM_COLOUR_256|77)),"^[58:5:77m^[4ma");
-    CHECK_TEXT(styled(t,cell("q",1,KM_ATTR_CHARSET,D,D,D)),"─"); CHECK_TEXT(styled(t,cell("\033",1,0,D,1,D)),"^[41m "); CHECK_TEXT(styled(t,cell(" ",1,KM_ATTR_BRIGHT,1,D,D))," ");
+    CHECK_TEXT(styled(t,cell("q",1,KM_ATTR_CHARSET,D,D,D)),"─"); CHECK_TEXT(styled(t,cell("\033",1,0,D,1,D)),"^[41m "); CHECK_TEXT(styled(t,cell(" ",1,KM_ATTR_BRIGHT,1,D,D)),"^[31m^[1m ");
     CHECK_TEXT(styled(t,cell("\302\233",1,0,D,D,D))," "); CHECK_TEXT(styled(t,cell("a",1,KM_ATTR_ITALICS,D,D,D)),"^[3ma");
     km_tty_options(t)->standout_italics=true; CHECK_TEXT(styled(t,cell("a",1,KM_ATTR_ITALICS,D,D,D)),"^[7ma");
     /* From one style to the next. */
@@ -117,6 +117,18 @@ static void test_drawing(void) {
     f->wrapped[0]=true; km_tty_draw(t,f); const char *s=sent(); CHECK(strstr(s,"0101010101010101010101010101010101010101"));
     km_tty_free(t); km_frame_free(f);
 }
+/* A terminal for text in both directions is told not to order it across a border. */
+static void test_isolates(void) {
+    KmTty *kitty=open_with("xterm-kitty",kitty_caps,NULL,NULL,NULL,NULL); CHECK(!km_tty_erases_colour(kitty)); km_tty_free(kitty);
+    static const char *const bidi[]={"*:Bidi=\033[8h",NULL};
+    for(int able=0;able<3;++able) {
+        KmTty *t=open_with("xterm",xterm_caps,NULL,NULL,NULL,able?bidi:NULL); KmFrame *f=km_frame_new(20,2); km_tty_start(t); t->utf8=able!=2;
+        km_tty_draw(t,f); km_buf_clear(&out);
+        KmCell *c=km_frame_cell(f,0,0); c->text[0]='|'; c->flags=KM_CELL_ISOLATE; km_tty_draw(t,f);
+        CHECK_TEXT(sent(),able==1?"\342\201\251|\342\201\246\\015":"|\\015"); km_tty_draw(t,f); CHECK_TEXT(sent(),"");
+        km_tty_free(t); km_frame_free(f);
+    }
+}
 /* With a terminal name and answers to give, prints what is known about it, to compare with tmux. */
 static void describe(const char *term, const char *answers) {
     static const char *const defaults[]={"xterm*:clipboard:ccolour:cstyle:focus:title","screen*:title","rxvt*:ignorefkeys",NULL},*const overrides[]={"linux*:AX@",NULL};
@@ -131,6 +143,6 @@ static void describe(const char *term, const char *answers) {
 }
 int main(int argc, char **argv) {
     if(argc>2) { describe(argv[1],argv[2]); return 0; }
-    test_features(); test_styles(); test_start_stop(); test_drawing(); test_late_answer(); km_buf_free(&out);
+    test_features(); test_styles(); test_start_stop(); test_drawing(); test_isolates(); test_late_answer(); km_buf_free(&out);
     return test_result();
 }

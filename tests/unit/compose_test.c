@@ -134,8 +134,7 @@ static const char *line_text(const KmCell *c, char text[8]) {
 static bool same_cell(const KmCell *a, const KmCell *b) {
     char x[8],y[8]; const char *s=line_text(a,x),*t=line_text(b,y);
     if((a->flags&KM_CELL_PADDING) || (b->flags&KM_CELL_PADDING)) return (a->flags&KM_CELL_PADDING)==(b->flags&KM_CELL_PADDING);
-    bool blank=!strcmp(s," ") && !(a->attr&KM_ATTR_REVERSE);
-    return !strcmp(s,t) && a->bg==b->bg && (blank || a->fg==b->fg) && ((a->attr^b->attr)&(KM_ATTR_BRIGHT|KM_ATTR_REVERSE))==0;
+    return !strcmp(s,t) && a->bg==b->bg && a->fg==b->fg && ((a->attr^b->attr)&(KM_ATTR_BRIGHT|KM_ATTR_REVERSE))==0;
 }
 static void show_row(const char *name, const KmCell *row) {
     fprintf(stderr,"  %s ",name);
@@ -148,7 +147,7 @@ static bool check_screen(Look *l, FILE *f, const char *status, char **line, size
     size_t known=km_layout_order(w->layout,index,KM_COUNT(index)); (void)known;
     size_t stacked=km_layout_stack(w->layout,ids,KM_COUNT(ids)); KmPlace places[256];
     size_t placed=km_layout_places(w->layout,w->rules.border_status,places,KM_COUNT(places));
-    KmScene s=KM_SCENE_EMPTY;
+    KmScene s=KM_SCENE_EMPTY; s.erases=KM_ERASES_END|KM_ERASES_START; /* tmux-256color */
     unsigned dim,active_dim; KmCell style=parse_style(l->style,&dim),active_style=parse_style(l->active_style,&active_dim);
     KmCell border=parse_style(l->border,NULL),active_border=parse_style(l->active_border,NULL);
     for(size_t i=stacked;i-->0;) {
@@ -358,6 +357,35 @@ static void test_scroll(void) {
     km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,0); for(unsigned y=0;y<6;++y) CHECK(!f.wrapped[y]);
     km_composer_free(&k); frame_drop(&f); km_screen_free(screen);
 }
+/* What the terminal writer has to know apart from text: blanks that tmux erases, and borders between panes. */
+static void test_blanks(void) {
+    static const char *const text[]={"a         b","a          b",NULL};
+    KmScreen *screen=text_screen(20,2,text); KmScenePane p; KmScene s=single(&p,screen); KmFrame f=frame_make(20,2); KmComposer k={0};
+    p.fg=3; km_compose(&k,&s,&f);
+    CHECK_INT(km_frame_cell(&f,1,0)->fg,3); CHECK_INT(km_frame_cell(&f,9,0)->fg,3); CHECK_INT(km_frame_cell(&f,10,0)->fg,3); /* 9 blanks, and 9 at the end */
+    CHECK_INT(km_frame_cell(&f,19,0)->fg,3); CHECK_INT(km_frame_cell(&f,1,1)->fg,KM_COLOUR_DEFAULT); CHECK_INT(km_frame_cell(&f,10,1)->fg,KM_COLOUR_DEFAULT);
+    CHECK_INT(km_frame_cell(&f,11,1)->fg,3);
+    s.erases=KM_ERASES_END|KM_ERASES_START; km_compose(&k,&s,&f); CHECK_INT(km_frame_cell(&f,1,1)->fg,3); /* not in the middle */
+    s.erases=15; p.bg=4; km_compose(&k,&s,&f); CHECK_INT(km_frame_cell(&f,1,1)->fg,KM_COLOUR_DEFAULT);
+    s.erases=7; km_compose(&k,&s,&f); CHECK_INT(km_frame_cell(&f,2,1)->fg,3); s.erases=15; p.bg=KM_COLOUR_DEFAULT;
+    KmScenePane panes[2]={p,p}; panes[0].cols=9; panes[1].x=10; panes[1].cols=10; s.panes=panes; s.pane_count=2; s.active=0;
+    km_compose(&k,&s,&f); CHECK(km_frame_cell(&f,9,0)->flags&KM_CELL_ISOLATE); CHECK(!(km_frame_cell(&f,8,0)->flags&KM_CELL_ISOLATE));
+    panes[0].cols=panes[1].cols=20; panes[0].rows=1; panes[1]=panes[0]; s.pane_count=1; s.window_rows=2;
+    km_compose(&k,&s,&f); CHECK(!(km_frame_cell(&f,3,1)->flags&KM_CELL_ISOLATE));
+    km_composer_free(&k); frame_drop(&f); km_screen_free(screen);
+}
+/* The view goes with a cursor outside the window, if the window is smaller in one direction only. */
+static void test_view(void) {
+    KmScreen *screen=text_screen(20,4,NULL); KmScenePane p; KmScene s=single(&p,screen); unsigned x,y;
+    s.cols=60; s.rows=20; s.window_cols=30; s.window_rows=24; p.x=160; screen->cx=15; km_compose_follow(&s,&x,&y); CHECK_INT(x,145); CHECK_INT(y,0);
+    p.x=0; km_compose_follow(&s,&x,&y); CHECK_INT(x,0);
+    p.x=-20; km_compose_follow(&s,&x,&y); CHECK_INT((int)x,-30);
+    p.x=0; p.y=22; km_compose_follow(&s,&x,&y); CHECK_INT(y,4); p.y=19; screen->cy=1; km_compose_follow(&s,&x,&y); CHECK_INT(y,4);
+    /* Everything is 30 columns further right then. */
+    KmFrame f=frame_make(60,20); KmComposer k={0}; s.view_x=(unsigned)-30; s.view_y=0; p.x=p.y=0; p.fg=5; km_compose(&k,&s,&f);
+    CHECK_INT(km_frame_cell(&f,29,0)->fg,s.border.fg); CHECK_INT(km_frame_cell(&f,30,0)->text[0],' '); CHECK_INT(f.cx,45);
+    km_composer_free(&k); frame_drop(&f); km_screen_free(screen);
+}
 static void test_modes(void) {
     KmScreen *one=text_screen(4,2,NULL),*two=text_screen(5,2,NULL); KmFrame f=frame_make(10,3); KmComposer k={0};
     KmScenePane panes[2]={{.screen=one,.cols=4,.rows=2,.border=KM_CELL_DEFAULT},{.screen=two,.x=5,.cols=5,.rows=2,.border=KM_CELL_DEFAULT}};
@@ -401,7 +429,7 @@ static void test_hostile(void) {
 }
 int main(int argc, char **argv) {
     if(argc>1) { for(int i=1;i<argc;++i) replay(argv[i]); return test_result(); }
-    test_over(); test_colours(); test_links(); test_bars(); test_scroll(); test_modes(); test_hostile();
+    test_over(); test_colours(); test_links(); test_bars(); test_scroll(); test_blanks(); test_view(); test_modes(); test_hostile();
     replay("data/compose_cases.txt");
     return test_result();
 }
