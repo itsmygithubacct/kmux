@@ -8,7 +8,7 @@ static inline char *case_unescape(const char *s, size_t n, size_t *length) {
     KmBuf out={0};
     for(size_t i=0;i<n;++i) {
         if(s[i]!='\\' || i+1==n) { km_buf_add_byte(&out,(uint8_t)s[i]); continue; }
-        ++i;
+        if(s[++i]=='z') continue;
         if(s[i]=='x' && i+2<n) {
             char hex[3]={s[i+1],s[i+2],0};
             km_buf_add_byte(&out,(uint8_t)strtoul(hex,NULL,16)); i+=2;

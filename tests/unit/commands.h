@@ -26,6 +26,8 @@ option_entry={.name="set-option",.alias="set",.args={"aFgopqst:uUw",1,2,option_k
 split_entry={.name="split-window",.alias="splitw",.args={"bB:c:de:EfF:hIkl:m:p:PR:s:S:t:T:vWZ",0,-1,NULL},
     .usage="[-bdefhIklPvWZ] ..."},
 tree_entry={.name="choose-tree",.args={"F:f:GhK:kNO:rst:wyZ",0,1,any_kind},.usage="[-GhkNrswZ] ..."},
+show_entry={.name="show-options",.alias="show",.args={"AgF:Hpqst:vw",0,1,NULL},.usage="[-AgHpqsvw] ..."},
+window_option_entry={.name="set-window-option",.alias="setw",.args={"aFgoqt:u",1,2,option_kind},.usage="[-aFgoqu] ..."},
 messages_entry={.name="show-messages",.alias="showmsgs",.args={"JTt:",0,0,NULL},.usage="[-JT] [-t target-client]"};
 #undef PANE
 /* The others matter only for prefixes. */
@@ -52,9 +54,9 @@ const KmCommandEntry *const km_command_table[]={
     NAME("rotate-window","rotatew"),NAME("run-shell","run"),NAME("save-buffer","saveb"),
     NAME("select-layout","selectl"),NAME("select-pane","selectp"),NAME("select-window","selectw"),
     NAME("send-keys","send"),NAME("send-prefix",NULL),NAME("server-access",NULL),NAME("set-buffer","setb"),
-    NAME("set-environment","setenv"),NAME("set-hook",NULL),&option_entry,NAME("set-window-option","setw"),
+    NAME("set-environment","setenv"),NAME("set-hook",NULL),&option_entry,&window_option_entry,
     NAME("show-buffer","showb"),NAME("show-environment","showenv"),NAME("show-hooks",NULL),&messages_entry,
-    NAME("show-options","show"),NAME("show-prompt-history","showphist"),NAME("show-window-options","showw"),
+    &show_entry,NAME("show-prompt-history","showphist"),NAME("show-window-options","showw"),
     NAME("source-file","source"),&split_entry,NAME("start-server","start"),NAME("suspend-client","suspendc"),
     NAME("swap-pane","swapp"),NAME("swap-window","swapw"),NAME("switch-client","switchc"),
     NAME("switch-mode",NULL),NAME("unbind-key","unbind"),NAME("unlink-window","unlinkw"),
