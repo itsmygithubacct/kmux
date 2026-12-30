@@ -55,7 +55,7 @@ KmSession *km_session_new(const char *name, const char *cwd, KmEnviron *environ,
     if(group) km_group_add(group,s);
     return s;
 }
-void km_session_touch(KmSession *s) { s->activity_time=km_time(); }
+void km_session_touch(KmSession *s) { s->activity_time=km_time(); s->activity_point=km_activity_next(); }
 void km_session_rename(KmSession *s, const char *clean) {
     km_list_remove(&km_server.sessions,s);
     char *copy=km_strdup(clean); km_free(s->name); s->name=copy; insert_by_name(s);
@@ -149,14 +149,14 @@ void km_session_end(KmSession *s) {
         for(size_t i=0;i<n;++i) {
             KmSession *other=km_server.sessions.items[i];
             if(other==s || (loose && other->attached)) continue;
-            if(!next || other->activity_time>next->activity_time) next=other;
+            if(!next || other->activity_point>next->activity_point) next=other;
         }
     } else if(!strcmp(choice,"previous") && n>1) next=km_server.sessions.items[(at+n-1)%n];
     else if(!strcmp(choice,"next") && n>1) next=km_server.sessions.items[(at+1)%n];
     /* A client can ask to stay even if the session says to detach. */
     KmSession *newest=NULL;
     for(size_t i=0;i<n;++i) { KmSession *o=km_server.sessions.items[i];
-        if(o!=s && (!newest || o->activity_time>newest->activity_time)) newest=o; }
+        if(o!=s && (!newest || o->activity_point>newest->activity_point)) newest=o; }
     KmList clients={0};
     for(size_t i=0;i<km_server.clients.count;++i) {
         KmClient *c=km_server.clients.items[i]; if(c->session==s) km_list_add(&clients,km_client_ref(c));

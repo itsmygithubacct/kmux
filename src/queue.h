@@ -23,6 +23,7 @@ struct KmItem {
 typedef struct {                 /* where a list comes from; all may be zero */
     KmScope scope;               /* current target; empty: found from the client */
     KmKey key; KmMouse mouse; bool from_control,no_hooks; KmFormat *formats; /* copied from */
+    bool repeat;                 /* a key with bind-key -r: the client stays in its key table */
 } KmOrigin;
 KmQueue *km_queue_new(KmClient *);
 void km_queue_free(KmQueue *);
@@ -39,7 +40,9 @@ KmItem *km_queue_running(KmClient *);
 void km_item_print(KmItem *, const char *, ...) KM_PRINTF(2,3);
 void km_item_error(KmItem *, const char *, ...) KM_PRINTF(2,3);
 KmFormat *km_item_format(KmItem *, const KmScope *);  /* with the variables of a hook or mouse event */
-KmScope km_item_current(KmItem *);    /* the default target */
+KmScope km_item_current(KmItem *);    /* the default target, as the state has it; may be empty or gone */
+void km_item_set_current(KmItem *, const KmScope *); /* for later commands with the same state */
+bool km_item_repeat(const KmItem *);  /* from KmOrigin */
 bool km_item_is_hook(const KmItem *);
 
 /* target.c. Finds what -t means, following tmux's rules and with its error texts. text NULL means the

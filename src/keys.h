@@ -63,6 +63,10 @@ typedef struct {
     unsigned last_x,last_y,last_button; /* the event before; button 3 if it was a release */
     bool release;             /* an SGR report that ends in m */
     bool sgr;                 /* otherwise the old format, where button 3 is any release */
+    /* What it was on, filled by the client code: number+1 of each, 0 for nothing. The rest turns
+     * a place on the terminal into one in the window. */
+    uint32_t session,window,pane;
+    unsigned offset_x,offset_y; int status_at; /* row of the status line, -1 for none */ unsigned status_lines;
 } KmMouse;
 
 KmKey km_key_parse(const char *name);   /* "C-b", "M-Left", "MouseDown1Pane"; KM_KEY_UNKNOWN if bad */

@@ -38,6 +38,10 @@ struct KmPane {
     uint64_t output_bytes;       /* all output so far; control clients count from it */
     KmStream *pipe; pid_t pipe_pid; bool pipe_in; /* pipe-pane */
     uint64_t active_point;       /* larger means active more recently */
+    /* new-pane: stays visible over a zoomed pane; and for a modal pane, gets every key, closes on
+     * a click outside it, closes on Escape. */
+    bool over_zoom,capture_keys,close_on_click,close_on_cancel;
+    KmItem *waiter;              /* split-window -W: continue it when the program ends */
     KmTimer sync_timer; bool synchronising;       /* no redraw between DECSET 2026 on and off */
     int32_t control_fg,control_bg;
     char *search; bool search_regex;
@@ -51,8 +55,10 @@ struct KmWindow {
     unsigned cols,rows,manual_cols,manual_rows; unsigned cell_width,cell_height; /* pixels, 0 if unknown */
     KmList places;               /* KmWinlink */
     int64_t created,activity_time; unsigned alerting; /* KM_ALERT_* not seen yet */
-    KmTimer silence_timer,name_timer; KmClient *latest; /* used it last; decides its size */
+    KmTimer silence_timer,name_timer;
     bool fixed_name;             /* set by the user, so automatic-rename leaves it alone */
+    KmPane *modal;               /* new-pane -O: no other pane can be active */
+    KmClient *latest;            /* who used it last, for window-size latest; cleared when that client goes */
 };
 enum { KM_ALERT_BELL=1, KM_ALERT_ACTIVITY=2, KM_ALERT_SILENCE=4 };
 struct KmWinlink { int index; KmSession *session; KmWindow *window; unsigned alerts; bool visited; };
@@ -62,6 +68,7 @@ struct KmSession {
     KmList places;               /* KmWinlink, by index */
     KmWinlink *current; KmList last;  /* earlier current windows, latest first */
     int64_t created,activity_time,attached_time; unsigned attached; /* clients showing it */
+    uint64_t activity_point;     /* from km_activity_next() with each activity_time: a second is too coarse */
     KmGroup *group; bool destroyed; KmTimer lock_timer;
     struct termios *termios;     /* of the client that made it, for new panes */
 };
@@ -77,7 +84,7 @@ struct KmClient {
     char *term,*ttyname,*cwd,*features; KmStrings capabilities; KmEnviron *environ; KmStrings arguments;
     int in_fd,out_fd;            /* the client's own stdin and stdout, until the terminal takes them */
     KmSession *session,*last_session;
-    int64_t created,activity_time;
+    int64_t created,activity_time; uint64_t activity_point; /* as in KmSession */
     unsigned cols,rows,cell_width,cell_height; /* of its terminal */
     KmTty *tty; KmStream *io; KmBuf out; KmFrame *frame; struct termios *termios;
     bool redraw,redraw_status,changed_size; uint64_t written,discarded;
@@ -89,6 +96,8 @@ struct KmClient {
     struct KmControl *control;   /* control mode, control.h */
     KmMouse mouse,click; KmTimer click_timer;
     unsigned view_x,view_y;      /* offset into a window larger than the terminal */
+    KmWindow *view_window;       /* refresh-client -L and so on chose the offset for this one; else it follows the cursor */
+    unsigned source_depth;       /* nested source-file commands */
     int exit_status; char *exit_message; bool attached_sent;
     KmList files;                /* reads and writes the client does for the server, file.h */
     struct KmQueue *queue;
@@ -107,6 +116,7 @@ typedef struct {
     KmStrings messages;          /* for show-messages, "time: text" */
 } KmServer;
 extern KmServer km_server;
+static inline uint64_t km_activity_next(void) { extern uint64_t km_activity_last; return ++km_activity_last; }
 
 /* session.c */
 KmSession *km_session_new(const char *name /* NULL picks a number */, const char *cwd, KmEnviron *takes,
