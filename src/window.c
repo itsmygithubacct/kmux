@@ -44,7 +44,7 @@ void km_window_unref(KmWindow *w) {
     while(w->panes.count) { KmPane *p=km_list_last(&w->panes); --w->panes.count; km_pane_free(p); }
     km_list_remove(&km_server.windows,w); km_list_remove(&alert_windows,w);
     km_timer_stop(&w->silence_timer); km_timer_stop(&w->name_timer);
-    km_layout_free(w->layout); km_layout_free(w->unzoomed); km_options_free(w->options);
+    km_layout_free(w->layout); km_options_free(w->options);
     km_list_free(&w->panes); km_list_free(&w->last); km_list_free(&w->places);
     km_free(w->name); km_free(w->old_layout); km_free(w);
 }
@@ -99,14 +99,37 @@ static KmPane *pane_in(const KmWindow *w, uint32_t id) {
     for(size_t i=0;i<w->panes.count;++i) { KmPane *p=w->panes.items[i]; if(p->id==id) return p; }
     return NULL;
 }
+/* What the options say about borders and scroll bars. */
+static void layout_rules(KmWindow *w) {
+    KmLayoutRules rules={.border_status=km_window_border_status(w),
+        .bars=!strcmp(km_options_choice(w->options,"pane-scrollbars"),"on"),
+        .bars_left=!strcmp(km_options_choice(w->options,"pane-scrollbars-position"),"left")};
+    km_layout_set_rules(w->layout,&rules);
+    for(size_t i=0;i<w->panes.count;++i) {
+        KmPane *p=w->panes.items[i]; KmStyle bar; unsigned width=1;
+        if(km_options_style(p->options,"pane-scrollbars-style",NULL,&bar)) width=(unsigned)((bar.width>0?bar.width:1)+(bar.pad>0?bar.pad:0));
+        KmLayoutTraits traits={.borderless=!strcmp(km_options_choice(p->options,"pane-border-lines"),"none"),
+                               .over_zoom=p->over_zoom,.bar_hidden=p->screen->saved_grid!=NULL,.bar=width};
+        km_layout_set_traits(w->layout,p->id,&traits);
+    }
+}
+/* The numbers of the layout in its order become the order of the panes. */
+static void follow_order(KmWindow *w) {
+    size_t n=w->panes.count,known=0; uint32_t *ids=km_alloc((n+1)*sizeof(*ids)); size_t count=km_layout_order(w->layout,ids,n);
+    KmList ordered={0};
+    for(size_t i=0;i<count;++i) { KmPane *p=pane_in(w,ids[i]); if(p) { km_list_add(&ordered,p); ++known; } }
+    for(size_t i=0;i<n && known<n;++i) if(km_list_index(&ordered,w->panes.items[i])==ordered.count) { km_list_add(&ordered,w->panes.items[i]); ++known; }
+    km_list_free(&w->panes); w->panes=ordered; km_free(ids);
+}
 void km_window_apply_layout(KmWindow *w) {
     if(!w->layout) return;
-    size_t n=km_layout_count(w->layout);
-    KmPlace *places=km_alloc((n+1)*sizeof(*places));
+    layout_rules(w); follow_order(w);
+    size_t n=km_layout_count(w->layout); KmPlace *places=km_alloc((n+1)*sizeof(*places));
     n=km_layout_places(w->layout,km_window_border_status(w),places,n);
+    for(size_t i=0;i<w->panes.count;++i) ((KmPane *)w->panes.items[i])->visible=false;
     for(size_t i=0;i<n;++i) {
-        KmPane *p=pane_in(w,places[i].pane);
-        if(p) km_pane_place(p,places[i].x,places[i].y,places[i].cols,places[i].rows,places[i].floating);
+        KmPane *p=pane_in(w,places[i].pane); if(!p) continue;
+        p->visible=true; km_pane_place(p,places[i].x,places[i].y,places[i].cols,places[i].rows,places[i].floating);
     }
     km_free(places); km_window_redraw(w);
 }
@@ -125,10 +148,11 @@ void km_window_resize(KmWindow *w, unsigned cols, unsigned rows) {
 bool km_window_select_pane(KmWindow *w, KmPane *p) {
     if(w->active==p || (w->modal && p!=w->modal)) return false;
     /* A pane that is hidden by the zoomed one ends the zoom. */
-    if(w->unzoomed && p!=km_window_zoomed_pane(w) && !(p->over_zoom && p->floating)) km_window_unzoom(w);
+    if(!p->visible) km_window_unzoom(w);
     KmPane *old=w->active;
     km_list_remove(&w->last,p); if(old) { km_list_remove(&w->last,old); km_list_insert(&w->last,0,old); }
     w->active=p; p->active_point=next_active++;
+    if(w->layout) km_layout_set_active(w->layout,p->id);
     km_pane_focus(old); km_pane_focus(p);
     km_window_check_name(w); km_window_redraw(w);
     if(old) km_notify("window-pane-changed",NULL,w,p,NULL);
@@ -200,34 +224,18 @@ void km_window_close(KmWindow *w) {
     }
     km_window_unref(w);
 }
-/* While zoomed, the layout holds one pane and the real one waits in unzoomed. */
 KmPane *km_window_zoomed_pane(const KmWindow *w) {
-    if(!w->unzoomed) return NULL;
-    size_t n=km_layout_count(w->layout); KmPane *found=NULL;
-    KmPlace *places=km_alloc((n+1)*sizeof(*places));
-    n=km_layout_places(w->layout,KM_BORDER_STATUS_OFF,places,n);
-    for(size_t i=0;i<n && !found;++i) if(!places[i].floating) found=pane_in(w,places[i].pane);
-    km_free(places); return found;
+    uint32_t id=w->layout?km_layout_zoomed(w->layout):KM_PANE_NONE; return id==KM_PANE_NONE?NULL:pane_in(w,id);
 }
 void km_window_zoom(KmWindow *w, KmPane *p) {
-    if(w->unzoomed || w->panes.count<2) return;
+    if(w->panes.count<2 || km_window_zoomed_pane(w)) return;
     if(w->active!=p && !(w->active && w->active->over_zoom && w->active->floating)) km_window_select_pane(w,p);
-    w->unzoomed=w->layout; w->layout=km_layout_new(w->cols,w->rows,p->id);
-    for(size_t i=w->panes.count;i-->0;) {
-        KmPane *o=w->panes.items[i];
-        if(o!=p && o->over_zoom && o->floating) km_layout_float(w->layout,o->id,o->x,o->y,o->cols,o->rows);
-    }
+    if(!km_layout_zoom(w->layout,p->id)) return;
     km_window_apply_layout(w);
     km_notify("window-zoomed",NULL,w,NULL,NULL); km_notify("window-layout-changed",NULL,w,NULL,NULL);
 }
 bool km_window_unzoom(KmWindow *w) {
-    if(!w->unzoomed) return false;
-    KmPane *zoomed=km_window_zoomed_pane(w); KmLayout *full=w->unzoomed;
-    for(size_t i=0;i<w->panes.count;++i) {
-        KmPane *o=w->panes.items[i];
-        if(o!=zoomed && o->over_zoom && o->floating) km_layout_move_floating(full,o->id,o->x,o->y,o->cols,o->rows);
-    }
-    km_layout_free(w->layout); w->layout=full; w->unzoomed=NULL;
+    if(!w->layout || !km_layout_unzoom(w->layout)) return false;
     km_window_apply_layout(w);
     km_notify("window-unzoomed",NULL,w,NULL,NULL); km_notify("window-layout-changed",NULL,w,NULL,NULL);
     return true;

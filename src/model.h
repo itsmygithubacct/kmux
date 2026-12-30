@@ -24,7 +24,7 @@
 
 struct KmPane {
     uint32_t id; KmWindow *window; KmOptions *options;
-    unsigned cols,rows; int x,y; bool floating; /* place in the window, from its layout */
+    unsigned cols,rows; int x,y; bool floating,visible; /* place in the window, from its layout */
     KmScreen *screen;            /* what the program draws */
     KmScreen *mode_screen;       /* copy mode and the like, shown instead when not NULL */
     const struct KmMode *mode; void *mode_data; /* top mode, see mode.h */
@@ -56,10 +56,9 @@ struct KmPane {
 };
 struct KmWindow {
     uint32_t id; unsigned references; char *name; KmOptions *options;
-    KmList panes;                /* KmPane, in index order */
+    KmList panes;                /* KmPane, in index order, which is the layout's */
     KmPane *active; KmList last; /* earlier active panes, latest first */
-    KmLayout *layout; int layout_index; char *old_layout; /* for select-layout -o */
-    KmLayout *unzoomed;          /* the real layout while one pane fills the window */
+    KmLayout *layout; int layout_index; char *old_layout; /* places, zoom, order and depth of the panes; for select-layout -o */
     unsigned cols,rows,manual_cols,manual_rows; unsigned cell_width,cell_height; /* pixels, 0 if unknown */
     KmList places;               /* KmWinlink */
     int64_t created,activity_time; uint64_t activity_point; /* as in KmSession */

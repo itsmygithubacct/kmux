@@ -25,7 +25,7 @@ void km_client_draw(KmClient *c) {
     KmCell line=KM_CELL_DEFAULT; line.size=3; memcpy(line.text,"\u2502",3);
     for(unsigned y=0;y<view && y<w->rows;++y) for(unsigned x=0;x<f->cols && x<w->cols;++x) *km_frame_cell(f,x,y+(unsigned)top)=line;
     for(size_t i=0;i<w->panes.count;++i) {
-        KmPane *p=w->panes.items[i]; if(w->unzoomed && km_window_zoomed_pane(w)!=p) continue;
+        KmPane *p=w->panes.items[i]; if(!p->visible) continue;
         copy_screen(f,km_pane_shown(p),&p->palette,p->x,p->y+top,p->cols,p->y+(int)p->rows>(int)view?view-(unsigned)p->y:p->rows);
     }
     if(row>=0) { km_status_update(c); for(unsigned i=0;i<lines;++i) copy_screen(f,c->status[i],NULL,0,row+(int)i,c->cols,1); }
