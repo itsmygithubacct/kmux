@@ -149,15 +149,17 @@ int32_t km_palette_get(const KmPalette *p, int32_t c) {
     if(p->entries && p->entries[c]!=KM_COLOUR_NONE) return p->entries[c];
     return p->defaults?p->defaults[c]:KM_COLOUR_NONE;
 }
+static void palette_changed(KmPalette *p) { static uint64_t last; p->revision=++last; }
 bool km_palette_set(KmPalette *p, unsigned index, int32_t colour) {
     if(!p || index>255 || (colour==KM_COLOUR_NONE && !p->entries)) return false;
     if(!p->entries) {
         p->entries=km_realloc(NULL,256,sizeof(*p->entries));
         for(int i=0;i<256;++i) p->entries[i]=KM_COLOUR_NONE;
     }
-    p->entries[index]=colour; return true;
+    p->entries[index]=colour; palette_changed(p); return true;
 }
 void km_palette_set_defaults(KmPalette *p, const int32_t *colours) {
+    if(p->defaults || colours) palette_changed(p);
     km_free(p->defaults); p->defaults=NULL;
     if(!colours) return;
     p->defaults=km_realloc(NULL,256,sizeof(*p->defaults));
@@ -165,6 +167,7 @@ void km_palette_set_defaults(KmPalette *p, const int32_t *colours) {
 }
 void km_palette_clear(KmPalette *p) {
     if(!p) return;
+    if(p->entries) palette_changed(p);
     p->fg=p->bg=KM_COLOUR_DEFAULT; km_free(p->entries); p->entries=NULL;
 }
 void km_palette_free(KmPalette *p) { km_palette_clear(p); if(p) km_palette_set_defaults(p,NULL); }

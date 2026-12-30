@@ -26,8 +26,9 @@ struct KmTty {
     char acs[128];                      /* letter to send in the alternate character set, 0 for none */
 
     /* What the terminal shows. Cells are in the form km_tty_resolve() makes. */
-    unsigned cols,rows; KmCell *shown,*wanted;
-    KmCell *raw; bool raw_valid;        /* the last frame, so that rows that are the same are not resolved again */
+    unsigned cols,rows; KmCell *shown_cells,*wanted_cells,**shown,**wanted; /* the cells, and where the rows are in them */
+    bool *stale,*matches;               /* shown may differ from wanted in this row; will do so after the scroll of the frame */
+    bool resolve_all;                   /* wanted is not the last frame */
     uint8_t *joined; uint32_t *hashes;  /* row went on in the next one; space for finding scrolled rows */
     bool lost;                          /* nothing is known about the screen */
     uint32_t cx,cy;                     /* cx==cols while a wrap is pending */

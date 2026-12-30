@@ -6,10 +6,8 @@
 enum { COLS=60, ROWS=20 }; /* of the client in the reference */
 
 /* tty.h's side makes frames in the program. Here one is enough that never changes its size. */
-static KmFrame frame_make(unsigned cols, unsigned rows) {
-    return (KmFrame){.cols=cols,.rows=rows,.cells=km_alloc((size_t)cols*rows*sizeof(KmCell)),.wrapped=km_alloc(((size_t)rows+1)*sizeof(bool))};
-}
-static void frame_drop(KmFrame *f) { km_free(f->cells); km_free(f->wrapped); km_free(f->links); }
+static KmFrame frame_make(unsigned cols, unsigned rows) { KmFrame f={0}; km_frame_resize(&f,cols,rows); return f; }
+static void frame_drop(KmFrame *f) { KmFrame *own=km_alloc(sizeof(*own)); *own=*f; km_frame_free(own); }
 
 static int32_t parse_colour(const char *name) { return km_colour_parse(name); }
 /* Styles in the tables: words with commas, "default" for none. */
@@ -337,24 +335,25 @@ static void test_bars(void) {
     p.bar.left=true; km_compose(&k,&s,&f); CHECK(f.cursor_visible); CHECK_INT(km_frame_cell(&f,0,0)->bg,2);
     km_composer_free(&k); frame_drop(&f); km_screen_free(screen);
 }
+static void drawn(KmFrame *f) { f->moved=false; memset(f->changed,0,f->rows); }
 static void test_scroll(void) {
     KmScreen *screen=text_screen(10,6,NULL); KmScenePane p; KmScene s=single(&p,screen); KmFrame f=frame_make(10,6); KmComposer k={0};
     KmCell c=KM_CELL_DEFAULT;
 #define WRITE(row,letter) do { c.text[0]=letter; km_grid_set(screen->grid,0,km_grid_history(screen->grid)+(row),&c); } while(0)
     for(unsigned y=0;y<6;++y) WRITE(y,(char)('a'+y));
-    km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,0);
-    km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,0);
+    drawn(&f); km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,0);
+    drawn(&f); km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,0);
     WRITE(5,'z'); km_grid_scroll_history(screen->grid,KM_COLOUR_DEFAULT); km_grid_scroll_history(screen->grid,KM_COLOUR_DEFAULT); WRITE(5,'g');
-    km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,2); CHECK_INT(f.scroll_top,0); CHECK_INT(f.scroll_bottom,5);
+    drawn(&f); km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,2); CHECK_INT(f.scroll_top,0); CHECK_INT(f.scroll_bottom,5);
     km_grid_scroll_region(screen->grid,1,3,KM_COLOUR_DEFAULT,false);
-    km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,1); CHECK_INT(f.scroll_top,1); CHECK_INT(f.scroll_bottom,3);
+    drawn(&f); km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,1); CHECK_INT(f.scroll_top,1); CHECK_INT(f.scroll_bottom,3);
     /* A line that goes on in the next row. */
     unsigned first=km_grid_history(screen->grid);
     km_grid_set_line_flags(screen->grid,first+2,KM_LINE_WRAPPED); km_grid_set_line_flags(screen->grid,first+5,KM_LINE_WRAPPED);
-    km_compose(&k,&s,&f); for(unsigned y=0;y<6;++y) CHECK_INT(f.wrapped[y],y==2);
+    drawn(&f); km_compose(&k,&s,&f); for(unsigned y=0;y<6;++y) CHECK_INT(f.wrapped[y],y==2);
     /* Not when the pane is narrower than the client. */
     km_grid_scroll_history(screen->grid,KM_COLOUR_DEFAULT); p.cols=9;
-    km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,0); for(unsigned y=0;y<6;++y) CHECK(!f.wrapped[y]);
+    drawn(&f); km_compose(&k,&s,&f); CHECK_INT(f.scroll_lines,0); for(unsigned y=0;y<6;++y) CHECK(!f.wrapped[y]);
     km_composer_free(&k); frame_drop(&f); km_screen_free(screen);
 }
 /* What the terminal writer has to know apart from text: blanks that tmux erases, and borders between panes. */
@@ -427,9 +426,93 @@ static void test_hostile(void) {
     }
     km_composer_free(&k); km_screen_free(small); km_screen_free(wide);
 }
+/* Only what changed is drawn again. That has to give what a new compositor makes of the same scene, and rows without a
+ * mark have to be the ones that were there before. */
+static void scribble(KmScreen *s) {
+    unsigned y=next_random(s->rows),x=next_random(s->cols),top=km_grid_history(s->grid); KmCell c=KM_CELL_DEFAULT;
+    c.text[0]=(char)('a'+next_random(26)); if(!next_random(3)) c.fg=(int32_t)next_random(8);
+    if(!next_random(4)) c.bg=(int32_t)next_random(8);
+    char uri[8]="http:x"; uri[5]=(char)('a'+next_random(5)); if(!next_random(4)) c.link=km_links_put(s->links,uri,NULL);
+    switch(next_random(8)) {
+    case 0: km_grid_scroll_history(s->grid,KM_COLOUR_DEFAULT); break;
+    case 1: if(s->rows>1) km_grid_scroll_region(s->grid,0,1+next_random(s->rows-1),KM_COLOUR_DEFAULT,next_random(2)); break;
+    case 2: km_grid_clear(s->grid,x,top+y,s->cols-x,1,(int32_t)next_random(8)); break;
+    case 3: if(x+1<s->cols) { memcpy(c.text,"漢",3); c.size=3; c.width=2; km_grid_set(s->grid,x,top+y,&c); km_grid_set_padding(s->grid,x+1,top+y,c.bg); break; }
+        /* fall through */
+    case 4: s->cx=next_random(s->cols+1); s->cy=next_random(s->rows); s->mode^=next_random(3)?0:KM_MODE_CURSOR; break;
+    case 5: km_grid_set_line_flags(s->grid,top+y,km_grid_line_flags(s->grid,top+y)^KM_LINE_WRAPPED); break;
+    case 6: if(!next_random(6)) { km_links_reset(s->links); for(unsigned n=0;n<s->rows;++n) km_grid_clear(s->grid,0,top+n,s->cols,1,KM_COLOUR_DEFAULT); } break;
+    default: for(unsigned n=0;n<4 && x+n<s->cols;++n) km_grid_set(s->grid,x+n,top+y,&c); break;
+    }
+}
+static bool same_picture(const KmFrame *a, unsigned y, const KmFrame *b, unsigned from) {
+    for(unsigned x=0;x<a->cols;++x) {
+        KmCell c=a->row[y][x],d=b->row[from][x]; const char *one=c.link?a->links[c.link-1].uri:"",*two=d.link?b->links[d.link-1].uri:"";
+        if(strcmp(one,two)) return false;
+        if(c.size!=d.size || memcmp(c.text,d.text,c.size) || c.fg!=d.fg || c.bg!=d.bg || c.us!=d.us || c.attr!=d.attr || c.flags!=d.flags || c.width!=d.width) return false;
+    }
+    return true;
+}
+static const KmScreen *a_title(void *data, size_t pane, unsigned width) { (void)width; return ((KmScreen **)data)[pane]; }
+static void test_again(void) {
+    unsigned quick=0,marked=0,rows_seen=0;
+    for(int round=0;round<120;++round) {
+        enum { PANES=3 }; KmScreen *screens[PANES],*titles[PANES],*line=text_screen(40,1,NULL),*other=text_screen(9,3,NULL); KmScenePane panes[PANES]; KmPalette palettes[PANES];
+        int32_t theme[KM_THEME_COLOURS]={0}; KmScene s=KM_SCENE_EMPTY; bool whole=round%3==0;
+        for(int i=0;i<PANES;++i) {
+            screens[i]=text_screen(whole?40:19,i==2?4:5,NULL); titles[i]=text_screen(12,1,NULL); palettes[i]=KM_PALETTE_DEFAULT;
+            panes[i]=(KmScenePane){.screen=screens[i],.cols=screens[i]->cols,.rows=screens[i]->rows,.border=KM_CELL_DEFAULT,.fg=KM_COLOUR_DEFAULT,.bg=KM_COLOUR_DEFAULT,
+                .palette=&palettes[i],.status=round%4==1?KM_BORDER_STATUS_TOP:KM_BORDER_STATUS_OFF,.bar={.style=KM_CELL_DEFAULT,.overlay=true,.width=round%5==2?1:0}};
+        }
+        if(whole) panes[1].y=6; else panes[1].x=20;
+        panes[2].x=7; panes[2].y=whole?20:3; panes[2].floating=true; /* outside, or over both */
+        KmSceneScreen lines[1]={{line,0,11}},menu[1]={{other,4,2}};
+        s.cols=s.window_cols=40; s.rows=12; s.window_rows=11; s.status_lines=1; s.lines=lines; s.line_count=1; s.panes=panes; s.pane_count=PANES; s.active=0;
+        s.theme=theme; s.menus=menu; s.pane_status=a_title; s.data=titles;
+        KmFrame f=frame_make(40,12),was=frame_make(40,12); KmComposer k={0};
+        for(int step=0;step<25;++step) {
+            for(unsigned n=next_random(4);n--;) scribble(next_random(5)?screens[next_random(PANES)]:next_random(3)?line:next_random(2)?other:titles[next_random(PANES)]);
+            if(!next_random(4)) { KmScenePane *p=&panes[next_random(PANES)]; switch(next_random(14)) {
+                case 0: p->fg=(int32_t)next_random(8); break;
+                case 1: p->bg=(int32_t)next_random(8); break;
+                case 2: p->border.fg=(int32_t)next_random(8); break;
+                case 3: p->x+=(int)next_random(3)-1; break;
+                case 4: s.menu_count^=1; break;
+                case 5: s.active=(int)next_random(PANES); break;
+                case 6: km_palette_set((KmPalette *)&palettes[p-panes],next_random(8),(int32_t)next_random(8)); break;
+                case 7: p->lines=(KmLines)next_random(7); break;
+                case 8: s.marked=(int)next_random(PANES+1)-1; break;
+                case 9: theme[next_random(KM_THEME_COLOURS)]=(int32_t)next_random(8); break;
+                case 10: s.view_x=next_random(3); break;
+                case 11: p->dim=next_random(50); break;
+                case 12: p->screen=next_random(2)?screens[p-panes]:screens[next_random(PANES)]; break;
+                default: p->prompt=p->prompt?NULL:other; break;
+            } }
+            KmFrame all=frame_make(40,12); KmComposer fresh={0}; const KmComposed *last=k.last; bool old=step>0;
+            km_compose(&k,&s,&f); km_compose(&fresh,&s,&all); quick+=k.last==last;
+            for(unsigned y=0;y<12;++y) {
+                bool good=same_picture(&f,y,&all,y) && f.wrapped[y]==all.wrapped[y]; CHECK(good);
+                if(f.changed[y]) { ++marked; continue; }
+                unsigned from=f.moved && y>=f.scroll_top && y<=f.scroll_bottom?y+f.scroll_lines:y;
+                CHECK(old && (!f.moved || y<f.scroll_top || y>f.scroll_bottom || from<=f.scroll_bottom) && same_picture(&f,y,&was,from));
+            }
+            rows_seen+=12;
+            CHECK(f.cx==all.cx && f.cy==all.cy && f.cursor_visible==all.cursor_visible && f.mode==all.mode);
+            km_composer_free(&fresh); frame_drop(&all);
+            /* What the terminal has now. Links are numbers of the frame, so they are copied as well. */
+            km_frame_clear_links(&was); for(size_t i=0;i<f.link_count;++i) { was.links=km_realloc(was.links,f.link_count,sizeof(*was.links)); was.links[i].uri=km_strdup(f.links[i].uri); was.links[i].id=km_strdup(f.links[i].id); was.link_count=i+1; }
+            for(unsigned y=0;y<12;++y) memcpy(was.row[y],f.row[y],40*sizeof(KmCell));
+            drawn(&f);
+        }
+        km_composer_free(&k); frame_drop(&f); frame_drop(&was); km_screen_free(line); km_screen_free(other);
+        for(int i=0;i<PANES;++i) { km_screen_free(screens[i]); km_screen_free(titles[i]); km_palette_free(&palettes[i]); }
+    }
+    CHECK(quick>120*25/2); CHECK(marked<rows_seen/2); /* it is worth it */
+    fprintf(stderr,"# %u of %d scenes were the same but for lines, %u of %u rows marked\n",quick,120*25,marked,rows_seen);
+}
 int main(int argc, char **argv) {
     if(argc>1) { for(int i=1;i<argc;++i) replay(argv[i]); return test_result(); }
-    test_over(); test_colours(); test_links(); test_bars(); test_scroll(); test_blanks(); test_view(); test_modes(); test_hostile();
+    test_over(); test_colours(); test_links(); test_bars(); test_scroll(); test_blanks(); test_view(); test_modes(); test_hostile(); test_again();
     replay("data/compose_cases.txt");
     return test_result();
 }
