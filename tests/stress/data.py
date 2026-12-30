@@ -18,7 +18,7 @@ def sequence(r):
     if kind < 0.89: return "\033" + r.choice(list("78DEMHcZ=>NO\\") + ["(0", "(B", ")0", "#8", "%G", "k name\033\\"])
     if kind < 0.95: return "\033]" + r.choice(STRINGS) + r.choice(["\007", "\033\\", "", "\x18"])
     if kind < 0.98: return "\033" + r.choice("P_^X") + r.choice(["$qm", "$q q", "$q\"p", "+q544e", "tmux;\033\033]0;x\007", "q#0;2;0;0;0~~@@vv", "Gf=24,s=1,v=1;AAAA", "x" * 2000, "=1s"]) + r.choice(["\033\\", "\033\\", ""])
-    return "\n".join(["line"] * r.choice([3, 100, 3000]))
+    return "\n".join(["line"] * r.choice([3, 100, 600]))  # each is five keys, and a list draws all again for each
 
 def garbage(r, size):
     """About size bytes."""
