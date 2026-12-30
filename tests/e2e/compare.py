@@ -55,8 +55,8 @@ class Side:
         text = re.sub(r"\bkmux-(\d+)", r"tmux-\1", text)
         text = re.sub(r"(usage: |^|err: )kmux\b", r"\1tmux", text, flags=re.M)
         text = re.sub(r"[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4}", "DATE", text)
-        text = re.sub(r"/dev/pts/\d+", "TTY", text)
-        return text
+        # The number of a terminal can have one digit or two, which moves what is behind it.
+        return "\n".join(re.sub(r"([ ─])\1+", r"\1", re.sub(r"/dev/pts/\d+", "TTY", l)) if "/dev/pts/" in l else l for l in text.split("\n"))
 
     def note(self, title, text): self.log += [f"--- {title}"] + self.clean(text).splitlines()
 
