@@ -55,6 +55,13 @@ KmSession *km_session_new(const char *name, const char *cwd, KmEnviron *environ,
     return s;
 }
 void km_session_touch(KmSession *s) { s->activity_time=km_time(); s->activity_point=km_activity_next(); }
+void km_session_style_changed(KmSession *s) {
+    if(!s) return;
+    for(size_t i=0;i<s->places.count;++i) {
+        const KmList *panes=&((KmWinlink *)s->places.items[i])->window->panes;
+        for(size_t n=0;n<panes->count;++n) ((KmPane *)panes->items[n])->style_changed=true;
+    }
+}
 void km_session_rename(KmSession *s, const char *clean) {
     km_list_remove(&km_server.sessions,s);
     KmFormat *names=km_event_details(); km_format_add(names,"hook_old_name","%s",s->name); km_format_add(names,"hook_new_name","%s",clean);

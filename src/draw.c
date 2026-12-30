@@ -2,6 +2,7 @@
 /* What a client shows: describes its window, panes and status lines for compose.c. */
 #include "mode.h"
 #include "model.h"
+#include "prompt.h"
 #include <string.h>
 
 typedef struct {
@@ -9,7 +10,8 @@ typedef struct {
     KmList panes;                    /* KmPane, one for each in shown, lowest first */
     KmScenePane *shown;
     KmList made;                     /* KmScreen, only for this frame */
-    KmSceneScreen lines[KM_COUNT(((KmClient *)0)->status)+1];
+    KmSceneScreen lines[KM_COUNT(((KmClient *)0)->status)+1],focus;
+    unsigned still_row;              /* of the message or prompt */
 } Picture;
 
 static KmCell option_cell(KmOptions *options, const char *name, const KmScope *scope) {
@@ -40,18 +42,7 @@ static void describe_pane(const Picture *d, KmPane *p, KmScenePane *out) {
     *out=(KmScenePane){.screen=km_pane_shown(p),.x=p->x,.y=p->y,.cols=p->cols,.rows=p->rows,.floating=p->floating,
                        .index=index>0?(unsigned)index:0,.palette=&p->palette,.status=km_pane_border_status(p)};
     out->lines=(KmLines)km_options_number(p->floating?p->options:w->options,"pane-border-lines");
-    /* window-active-style gives what it has, window-style the rest, then the program's own colours. */
-    const KmScope alone={.pane=p}; KmStyle style;
-    km_options_style(p->options,"window-style",&alone,&style);
-    int32_t fg=style.cell.fg,bg=style.cell.bg; int dim=style.dim;
-    if(fg==KM_COLOUR_DEFAULT) fg=p->palette.fg;
-    if(bg==KM_COLOUR_DEFAULT) bg=p->palette.bg;
-    if(active) {
-        km_options_style(p->options,"window-active-style",&alone,&style); dim=style.dim;
-        if(style.cell.fg!=KM_COLOUR_DEFAULT) fg=style.cell.fg; else if(p->palette.fg!=KM_COLOUR_DEFAULT) fg=p->palette.fg;
-        if(style.cell.bg!=KM_COLOUR_DEFAULT) bg=style.cell.bg; else if(p->palette.bg!=KM_COLOUR_DEFAULT) bg=p->palette.bg;
-    }
-    out->fg=fg; out->bg=bg; out->dim=dim>0?(unsigned)dim:0;
+    const KmPaneStyle style=km_pane_style(p); out->fg=style.fg; out->bg=style.bg; out->dim=style.dim>0?(unsigned)style.dim:0;
     const KmScope scope=km_scope(d->client,NULL,NULL,p);
     out->border=option_cell(p->options,active?"pane-active-border-style":"pane-border-style",&scope);
     describe_bar(p,out);
@@ -65,6 +56,7 @@ static void describe_panes(Picture *d) {
     while(n-->0) {
         KmPane *p=km_pane_by_id(order[n]); if(!p || p->window!=w || !p->visible) continue;
         int at=(int)d->panes.count; describe_pane(d,p,&d->shown[at]); km_list_add(&d->panes,p);
+        KmScreen *prompt=km_pane_prompt_screen(p); if(prompt) { d->shown[at].prompt=prompt; km_list_add(&d->made,prompt); }
         if(p==w->active) d->scene.active=at;
         if(p==km_server.marked && km_server.marked_place==d->client->session->current) d->scene.marked=at;
     }
@@ -114,7 +106,18 @@ static void describe_lines(Picture *d) {
         for(unsigned i=0;i<n;++i) d->lines[d->scene.line_count++]=(KmSceneScreen){c->status[i],0,row+(int)i};
     }
     KmScreen *message=km_status_message(c,&at);
-    if(message) { km_list_add(&d->made,message); d->lines[d->scene.line_count++]=(KmSceneScreen){message,0,(int)at}; }
+    KmScreen *over=message?message:km_status_prompt(c,&at); if(!over) return;
+    km_list_add(&d->made,over); d->still_row=at;
+    const KmSceneScreen line={over,0,(int)at}; d->lines[d->scene.line_count++]=line;
+    if(!message) { d->focus=line; d->scene.focus=&d->focus; }
+}
+
+/* The cursor is in the prompt of the active pane, if that has one and the client has not. */
+static void focus_prompt(Picture *d) {
+    const KmScene *s=&d->scene; const KmScenePane *p=s->active>=0?&d->shown[s->active]:NULL;
+    if(s->focus || !p || !p->prompt) return;
+    int top=s->status_top?(int)s->status_lines:0;
+    d->focus=(KmSceneScreen){p->prompt,p->x-(int)s->view_x,p->y+(s->status_top?0:(int)p->rows-1)-(int)s->view_y+top}; d->scene.focus=&d->focus;
 }
 
 /* What dimming starts from where a program uses the terminal's own colour. */
@@ -131,24 +134,32 @@ void km_client_draw(KmClient *c) {
     if(c->frame->cols!=c->cols || c->frame->rows!=c->rows) km_frame_resize(c->frame,c->cols,c->rows);
     KmFrame *f=c->frame; Picture d={.client=c,.scene=KM_SCENE_EMPTY}; KmScene *s=&d.scene; const KmScope scope=km_scope(c,NULL,NULL,NULL);
     s->cols=c->cols; s->rows=c->rows; s->window_cols=w->cols; s->window_rows=w->rows;
-    describe_lines(&d); describe_panes(&d); choose_view(&d);
+    describe_lines(&d); describe_panes(&d); choose_view(&d); focus_prompt(&d);
     s->indicators=(KmIndicators)km_options_number(w->options,"pane-border-indicators");
     s->halves=km_layout_two_panes(w->layout,&s->halves_split);
     s->border=option_cell(w->options,"pane-border-style",&scope); s->inside=fill(w,true); s->outside=fill(w,false);
     s->pane_status=border_text; s->data=&d;
     const char *bars=km_options_choice(w->options,"pane-scrollbars");
-    s->mouse=km_options_number(options,"mouse")!=0;
+    s->mouse=km_options_number(options,"mouse")!=0; s->plain_bold=km_tty_has_capability(c->tty,"Nobr");
     s->mouse_moves=km_options_number(options,"focus-follows-mouse") || !strcmp(bars,"modal") || !strcmp(bars,"auto-hide");
     km_client_theme_colours(c,d.theme); s->theme=d.theme; s->default_fg=own_colour(c,true); s->default_bg=own_colour(c,false);
+    if(s->focus) for(size_t i=0;i<s->pane_count;++i) if(d.shown[i].screen->mode&KM_MODE_MOUSE_ALL) s->mouse_moves=true;
     km_compose(&c->composer,s,f);
     if(c->message) f->cursor_visible=false;
+    /* Under a message or prompt that freezes the panes only the status lines change, until all is drawn again. */
+    bool frozen=km_client_frozen(c) && !c->redraw; int row=km_status_row(c);
+    for(unsigned y=0;y<f->rows;++y) {
+        f->kept[y]=frozen && y!=d.still_row && (row<0 || y<(unsigned)row || y>=(unsigned)row+s->status_lines);
+        if(f->kept[y]) f->wrapped[y]=false;
+    }
+    if(frozen) f->scroll_lines=0;
 
     char *title=NULL;
     if(km_options_number(options,"set-titles")) {
         KmFormat *format=km_format_new(&scope); title=km_format_expand_time(format,km_options_string(options,"set-titles-string")); km_format_free(format);
     }
     f->title=title; f->path=w->active->screen->path;
-    km_tty_draw(c->tty,f);
+    f->together=c->together; c->together=false; km_tty_draw(c->tty,f);
     f->title=f->path=NULL; km_free(title);
     for(size_t i=0;i<d.made.count;++i) km_screen_free(d.made.items[i]);
     km_list_free(&d.made); km_list_free(&d.panes); km_free(d.shown);

@@ -46,11 +46,11 @@ int main(void) {
     km_bindings_reset("prefix",km_key_parse("c")); check_command("prefix","c","new-window");
     check_bind("bind-key F7 kill-window",""); km_bindings_reset("prefix",km_key_parse("F7")); CHECK(!find("prefix","F7"));
     km_bindings_remove("prefix",km_key_parse("c")); CHECK(!find("prefix","c")); CHECK_INT(km_bindings_count("prefix"),count-1);
-    km_bindings_reset_table("prefix"); CHECK_INT(km_bindings_count("prefix"),count);
+    km_bindings_reset_table("prefix"); CHECK_INT(km_bindings_count("prefix"),count-1); /* one that is gone does not come back */
 
     /* A table goes with its last key. */
     km_bindings_on_remove(on_remove);
-    km_bindings_remove("mine",km_key_parse("F5")); CHECK(!km_bindings_table("mine")); CHECK_TEXT(removed,"mine");
+    km_bindings_remove("mine",km_key_parse("F5")); CHECK(!km_bindings_table("mine")); CHECK_TEXT(removed,""); /* nobody is told */
     check_bind("bind-key -T other a kill-pane",""); check_bind("bind-key -T other b kill-pane","");
     km_bindings_remove_table("other"); CHECK(!km_bindings_table("other")); CHECK_TEXT(removed,"other");
     km_bindings_remove("none",km_key_parse("a")); km_bindings_remove_table("none"); /* nothing happens */

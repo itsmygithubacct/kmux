@@ -14,6 +14,7 @@ typedef struct {
     /* Row y ran over into row y+1 at the full width of the terminal. The writer lets the terminal
      * wrap there by itself, so that selecting text in it joins the two rows. */
     bool *wrapped;
+    bool *kept;              /* leave row y of the terminal as it is, whatever the cells say. For frozen panes */
     struct { const char *uri,*id; } *links; size_t link_count;
     unsigned cx,cy;
     bool cursor_visible;
@@ -23,6 +24,7 @@ typedef struct {
     uint32_t mode;
     const char *title;       /* NULL leaves the terminal's title alone */
     const char *path;
+    bool together;           /* a program says that this is one update: let the terminal show it at once */
     KmProgress progress; unsigned progress_value;
     /* Rows [scroll_top,scroll_bottom] moved up by scroll_lines since the last frame. Only a
      * hint to save bytes; the result must be the same if it is wrong or ignored. */

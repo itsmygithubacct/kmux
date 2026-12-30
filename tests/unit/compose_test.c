@@ -202,6 +202,12 @@ static bool check_screen(Look *l, FILE *f, const char *status, char **line, size
     km_screen_free(line_screen); km_composer_free(&composer); frame_drop(&frame);
     return good;
 }
+/* A pane hidden by a zoomed one cannot be marked. */
+static bool is_shown(const Window *w, uint32_t pane) {
+    KmPlace places[256]; size_t n=km_layout_places(w->layout,w->rules.border_status,places,KM_COUNT(places));
+    for(size_t i=0;i<n;++i) if(places[i].pane==pane) return true;
+    return false;
+}
 static void replay(const char *path) {
     FILE *f=fopen(path,"r"); CHECK(f); if(!f) return;
     char *op=NULL,*status=NULL,*state=NULL; size_t sizes[3]={0}; Look l={0}; unsigned long line=0; int bad=0,screens=0; bool skipped=false;
@@ -225,7 +231,7 @@ static void replay(const char *path) {
         if(!strncmp(op,"> draw ",7) || !strncmp(op,"> option ",9)) { *value=0; look_option(&l,name+1,value+1); *value=' '; }
         if(!strncmp(op,"> draw ",7)) continue;
         if(!strncmp(op,"> mark ",7)) {
-            uint32_t pane=pane_at(&l.window,op+7); if(pane==KM_PANE_NONE) continue;
+            uint32_t pane=pane_at(&l.window,op+7); if(pane==KM_PANE_NONE || !is_shown(&l.window,pane)) continue;
             l.marked=l.marked==pane?KM_PANE_NONE:pane;
             if(floats(&l.window,pane) && pane!=l.window.active) { km_layout_raise(l.window.layout,pane); set_active(&l.window,pane); }
             continue;

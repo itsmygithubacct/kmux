@@ -71,7 +71,7 @@ void km_tty_ask_colours(KmTty *t, bool now) {
 void km_tty_ask_size(KmTty *t) {
     if(!t->started || !t->vt100 || t->wait_size) return;
     km_buf_add_string(t->out,"\033[18t\033[14t");
-    t->wait_size=true;
+    t->wait_size=true; km_timer_start(&t->question_timer,QUESTION_TIMEOUT_MS,question_timeout,t);
 }
 void km_tty_ask_palette(KmTty *t, unsigned index) {
     if(!t->started || !t->vt100 || index>255) return;

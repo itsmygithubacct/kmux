@@ -123,11 +123,18 @@ static bool resolve_row(KmTty *t, const KmFrame *f, unsigned y) {
     for(unsigned x=cols;x<t->cols;++x) *wanted_at(t,x,y)=plain;
     return links;
 }
+/* Wants what the terminal shows. False if that is not known. */
+static bool keep_row(KmTty *t, unsigned y) {
+    for(unsigned x=0;x<t->cols;++x) if(shown_at(t,x,y)->size==UNKNOWN) return false;
+    memcpy(wanted_at(t,0,y),shown_at(t,0,y),t->cols*sizeof(*t->wanted));
+    t->raw[(size_t)y*t->cols].size=UNKNOWN; return true;
+}
 static void resolve_frame(KmTty *t, const KmFrame *f) {
     bool same_size=f->cols==t->cols && f->rows==t->rows;
     t->link_map_size=0;
     for(unsigned y=0;y<t->rows;++y) {
         if(y>=f->rows) { for(unsigned x=0;x<t->cols;++x) *wanted_at(t,x,y)=plain; continue; }
+        if(same_size && f->kept[y] && keep_row(t,y)) continue;
         const KmCell *from=&f->cells[(size_t)y*f->cols]; KmCell *raw=&t->raw[(size_t)y*t->cols]; size_t n=t->cols*sizeof(*raw);
         if(same_size && t->raw_valid && !memcmp(from,raw,n)) continue;
         bool links=resolve_row(t,f,y);
@@ -468,7 +475,7 @@ void km_tty_draw(KmTty *t, const KmFrame *f) {
         cells+=n; changed+=n>0;
     }
     /* Do not let a large change be seen half done. */
-    bool large=changed>1 && cells>LARGE,sync=large && km_tty_has(t,KM_TTYC_SYNC);
+    bool large=changed>1 && cells>LARGE,sync=(large || (f->together && cells)) && km_tty_has(t,KM_TTYC_SYNC);
     if(sync) km_tty_put_1(t,KM_TTYC_SYNC,1); else if(large) km_tty_hide_cursor(t);
     if(changed>1) { scroll_if_shorter(t,f,changed); erase_below(t); }
     prepare_joins(t,f);

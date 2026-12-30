@@ -8,17 +8,17 @@ the programs under test start shells. Exit status: 0 the same, 1 differences."""
 import difflib, os, re, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
-def visible(line):
-    """The line with its colours, without the text colour of blanks: nobody can see it, and it depends on how
+def visible(line, state):
+    """The line with its colours, where state is what the lines before left, without the text colour of blanks: nobody can see it, and it depends on how
     a blank was drawn."""
-    out, state, shown = [], {}, None
+    out, shown = [], None
     for part in re.findall(r"\033\[[\d;:]*m|.", line):
         if part.startswith("\033["):
             n = part[2:-1].replace(":", ";").split(";"); i = 0
             while i < len(n):
                 v = int(n[i] or 0); size = 1
                 if v in (38, 48, 58): size = 5 if n[i + 1:i + 2] == ["2"] else 3
-                if v == 0: state = {}
+                if v == 0: state.clear()
                 elif v in (39, 49, 59): state.pop({39: "fg", 49: "bg", 59: "us"}[v], None)
                 elif v == 38 or 30 <= v < 38 or 90 <= v < 98: state["fg"] = ";".join(n[i:i + size])
                 elif v == 48 or 40 <= v < 48 or 100 <= v < 108: state["bg"] = ";".join(n[i:i + size])
@@ -27,10 +27,12 @@ def visible(line):
                 else: state[v] = str(v)
                 i += size
             continue
-        drawn = {str(k): v for k, v in state.items() if not (k == "fg" and part == " " and not {4, 7, 9} & state.keys())}
+        drawn = {str(k): v for k, v in state.items() if not (k in ("fg", 1, 2, 3) and part == " " and not {4, 7, 9} & state.keys())}
         if drawn != shown: out.append("<" + " ".join(v for _, v in sorted(drawn.items())) + ">"); shown = drawn
         out.append(part)
-    return "".join(out)
+    # Blanks without a colour at the end: one draws them, the other leaves them out.
+    text = "".join(out)
+    return text if shown else re.sub(r"(<>)? *$", "", text)
 
 class Side:
     def __init__(self, name, binary, outer, folder):
@@ -99,10 +101,11 @@ class Side:
 
     def screen(self, title, styles=False):
         self.settle()
-        text = self.out("capture-pane", "-p", *(["-e"] if styles else []))
+        text = self.out("capture-pane", "-p", *(["-eN"] if styles else []))
         state = self.out("display-message", "-p", "cursor #{cursor_x},#{cursor_y} visible #{cursor_flag} alternate #{alternate_on} "
                          "mouse #{mouse_any_flag} keypad #{keypad_flag}")
-        self.note("screen " + title, "".join("|" + (visible(l) if styles else l) + "\n" for l in text.splitlines()) + state)
+        colours = {}
+        self.note("screen " + title, "".join("|" + (visible(l, colours) if styles else l) + "\n" for l in text.splitlines()) + state)
 
     def close(self): self.out("kill-server"); self.run("kill-server", show=False)
 
@@ -116,9 +119,10 @@ class Control:
 
     def read(self, quiet=0.3, limit=4.0):
         end = time.time() + limit; since = time.time()
-        while time.time() < end and time.time() - since < quiet:
+        while time.time() < end and (not self.data or time.time() - since < quiet): # something always comes
             new = self.process.stdout.read()
             if new: self.data += new; since = time.time()
+            elif new == b"": break # it has gone
             time.sleep(0.02)
         text, self.data = self.data.decode(errors="replace"), b""
         return text
@@ -233,6 +237,280 @@ def renaming(s):
     time.sleep(1.5); s.run("list-windows", "-F", "#{window_index} #{window_name}")
     s.run("rename-window", "mine"); time.sleep(1); s.run("list-windows", "-F", "#{window_index} #{window_name}"); s.screen("names"); s.close()
 
+def prompt_setup(s, *options, cols=80, rows=24, pane="cat"):
+    s.run("new-session", "-d", "-s", "one", "-x", str(cols), "-y", str(rows), pane, show=False)
+    for o in ("escape-time 0", "status-keys emacs", *options): s.run("set", "-g", *o.split(" ", 1), show=False)
+    s.open("attach-session", cols=cols, rows=rows); s.settle()
+
+def result(s, title): s.settle(); s.note(title, s.run("show", "-gqv", "@r", show=False))
+
+def asked(s, title, keys, *args, template="set -g @r '%%'", shot=True, text=None):
+    """Opens a prompt with a key, types, and shows the line and then what the command got."""
+    s.run("set", "-g", "@r", "none", show=False)
+    s.run("bind", "-n", "F1", "command-prompt", *args, *([template] if template else []), show=False); s.keys("F1")
+    if text: s.text(text)
+    for k in keys:
+        s.out("send-keys", *([k] if isinstance(k, str) else k))
+        if k == "Escape": time.sleep(0.15)  # not M- and the next key
+    if shot: s.screen(title, styles=True)
+    s.keys("Enter"); result(s, title)
+
+@group
+def prompt_emacs(s):
+    prompt_setup(s); s.run("set-buffer", "from a buffer\nline two", show=False); asked(s, "empty", [])
+    asked(s, "own command", ["r", "e", "f", "Tab"], template=None); s.keys("Escape")
+    for name, keys in {"left insert": ["Left", "Left", "X"], "home end": ["Home", "S", "End", "E"], "C-a C-e": ["C-a", "S", "C-e", "E"],
+                       "C-b C-f": ["C-b", "C-b", "C-b", "C-f", "X"], "delete": ["Home", "DC", "C-d", "End", "BSpace", "C-h"],
+                       "C-u": ["Left", "C-u", "n"], "C-k": ["Left", "Left", "Left", "C-k"], "C-w": ["C-w", "Z"], "C-w twice": ["C-w", "C-w", "C-y", "C-y"],
+                       "M-b": ["M-b", "X", "M-b", "M-b", "Y"], "M-f": ["Home", "M-f", "X", "M-f", "M-f", "Y"], "C-Left": ["C-Left", "X", "C-Left", "C-Left", "Y", "C-Right", "Z"],
+                       "C-t": ["C-t", "Left", "Left", "Left", "C-t", "Home", "C-t"], "C-y buffer": ["Left", "C-y"], "quoted": ["C-v", "C-a", "C-v", "Escape", "C-v", "BSpace", "C-v"],
+                       "unknown": ["C-r", "C-s", "C-o", "M-x", "F5", "PPage", "BTab", "S-Left", "C-j"]}.items():
+        asked(s, name, keys, "-I", "one two-three four")
+    asked(s, "wide", ["Left", "BSpace", "Left", "X"], text="a\u6f22b\u00e4c\u0301d")
+    asked(s, "keypad", [["-H", "1b", "4f", "70"], ["-H", "1b", "4f", "6d"]], text="n")
+    s.run("show-prompt-history"); s.close()
+
+@group
+def prompt_vi(s):
+    prompt_setup(s, "status-keys vi")
+    for name, keys in {"insert": ["C-b", "C-f", "C-d", "M-b", "C-a", "S", "C-e", "E", "Left", "C-Left", "Y", "C-w"], "escape": ["Escape"], "h i": ["Escape", "h", "h", "i", "X"],
+                       "a": ["Escape", "0", "a", "X"], "A": ["Escape", "0", "A", "X"], "I": ["Escape", "I", "X"], "C": ["Escape", "h", "h", "C", "X"],
+                       "s": ["Escape", "0", "s", "X"], "S": ["Escape", "S", "X"], "D": ["Escape", "b", "D"], "d": ["Escape", "b", "d"], "x X": ["Escape", "h", "x", "X"],
+                       "b": ["Escape", "b", "b", "i", "Y"], "B": ["Escape", "B", "B", "i", "Y"], "w": ["Escape", "0", "w", "w", "i", "Y"], "W": ["Escape", "0", "W", "W", "i", "Y"],
+                       "e": ["Escape", "0", "e", "e", "a", "Y"], "E": ["Escape", "0", "E", "E", "i", "Y"], "p": ["C-w", "Escape", "p", "p"], "keys": ["Escape", "Home", "i", "X", "Escape", "BSpace", "C-h", "DC", "Tab", "z", "$", "x"],
+                       "w from space": ["Escape", "0", "e", "l", "w", "i", "Y"], "literal": ["C-v", "Escape", "a"]}.items():
+        asked(s, name, keys, "-I", "one two-three  four")
+    asked(s, "history", ["Escape", "k", "k", "j", "k"]); asked(s, "q", ["Escape", "q"], "-I", "text"); s.close()
+
+@group
+def prompt_flags(s):
+    prompt_setup(s); r = "set -g @r '%%'"
+    asked(s, "single", ["q"], "-1"); asked(s, "single enter", ["C-m"], "-1"); asked(s, "single control", ["C-c"], "-1"); asked(s, "single arrow", ["Up", "\u00e4"], "-1")
+    asked(s, "single input", ["a"], "-1", "-I", "x"); asked(s, "single backspace", ["BSpace"], "-1")
+    asked(s, "number", ["7", "8", "x"], "-N", "-I", "5"); asked(s, "number enter", ["1"], "-N"); asked(s, "number move", ["1", "Left"], "-N")
+    for k in ("z", "C-a", "M-Up", "F12", "Enter", "Space", "\u00e4", "Escape", "BSpace", "C-Space"): asked(s, "key " + k, [k], "-k")
+    asked(s, "backspace exit", ["a", "BSpace", "BSpace"], "-e"); asked(s, "backspace exit C-h", ["C-h"], "-e")
+    asked(s, "several", ["a", "Enter", "BSpace", "b"], "-p", "one,two,three", "-I", "1,2", template="set -g @r '%1/%2/%3'")
+    asked(s, "literal", [], "-l", "-p", "a,b", "-I", "c,d"); asked(s, "format", [], "-p", "#{session_name} #{client_name}#{prompt_input}-#{prompt_flags}-#{prompt_type}", "-I", "#{pane_id}")
+    asked(s, "expanded", ["x"], "-F", template="set -g @r '#{session_name} %%'"); asked(s, "command shown", [], template="set -g @r shown")
+    asked(s, "type", ["Tab"], "-T", "search", "-I", "new-w"); asked(s, "commands", ["y"], "-1", template="set -g @r '%1' ; set -ga @r more"); s.run("command-prompt", "-T", "bad")
+    s.run("set", "-g", "@r", "", show=False); s.run("bind", "-n", "F1", "command-prompt", "-i", "-p", "(inc)", "-I", "last", "set -ga @r '[%%]'", show=False); s.keys("F1")
+    for k in ("C-r", "a", "Left", "b", "C-s", "C-r", "C-u", "C-u", "Up"): s.keys(k); result(s, "incremental " + k)
+    s.screen("incremental", styles=True); s.keys("F1"); s.keys("x"); s.keys("Enter"); result(s, "incremental Enter")
+    s.text("typed"); s.screen("after", styles=True); s.run("show-prompt-history", "-T", "command"); s.run("clear-prompt-history", "-T", "command"); s.run("showphist"); s.run("clearphist", "-T", "x"); s.close()
+
+@group
+def prompt_drawn(s):
+    prompt_setup(s, cols=60, rows=15); long = "".join(chr(97 + i % 26) for i in range(90))
+    for options in ({}, {"status": "off"}, {"status-position": "top"}, {"status-position": "top", "status": "off"}, {"status": "3", "message-line": "1"}, {"status": "2", "message-line": "4", "status-position": "top"},
+                    {"message-style": "bg=red,width=50%,align=centre"}, {"message-style": "bg=red,fill=blue,width=30,align=right"}, {"message-style": "fg=green"},
+                    {"message-format": "<#{message}#{?#{==:#{prompt_input},ab},yes,no}>"}, {"prompt-cursor-style": "blinking-bar", "prompt-cursor-colour": "red"}):
+        for k, v in options.items(): s.run("set", "-g", k, v, show=False)
+        name = " ".join(f"{k}={v}" for k, v in options.items())
+        asked(s, "drawn " + name, ["Left"] if "right" in name else [], "-p", "#[bold]label#[default] x", text="ab"); asked(s, "matches " + name, ["Tab"], text="show-"); asked(s, "long " + name, ["Left"] * 5, text=long)
+        s.run("display-message", "-d", "0", "a message #[fg=red]red", show=False); s.screen("message " + name, styles=True); s.keys("Space")
+        for k in options: s.run("set", "-gu", k, show=False)
+    asked(s, "quote at the end", ["C-v"], text=long); asked(s, "no room", [], "-p", long, text="ab"); s.out("resize-window", "-x", "30", "-y", "8"); asked(s, "small", [], text=long); s.close()
+
+@group
+def prompt_pane(s):
+    prompt_setup(s, rows=20); s.run("split-window", "-h", "cat"); s.run("set-hook", "-g", "pane-prompt-opened", "set -gF @o '#{hook}:#{hook_pane}:#{hook_prompt_type}:#{hook_window}:#{hook_session}'"); s.run("set-hook", "-g", "pane-prompt-closed", "set -gF @c '#{hook}:#{hook_pane}:#{hook_prompt_type}'")
+    s.text("below"); s.keys("Enter"); asked(s, "pane", ["Left", "x"], "-P", "-p", "(pane)", text="deep"); s.run("show", "-gv", "@o"); s.run("show", "-gv", "@c")
+    asked(s, "pane several", ["a", "Enter", "b"], "-P", "-p", "one,two", template="set -g @r '%1/%2'"); s.run("set", "-g", "status-position", "top"); asked(s, "pane top", [], "-P", text="deep")
+    s.run("set", "-g", "status-position", "bottom"); s.keys("F1"); s.run("select-pane", "-L"); s.text("other pane has it"); s.screen("other pane", styles=True); s.keys("Escape"); s.screen("closed", styles=True)
+    s.keys("F1"); s.run("kill-pane", "-t", "0"); s.screen("pane killed"); s.text("still here"); s.screen("typed"); s.close()
+
+@group
+def prompt_mouse(s):
+    prompt_setup(s, "mouse on"); click = lambda x, y, b=0: s.keys("-l", f"\033[<{b};{x};{y}M\033[<{b};{x};{y}m")
+    def with_clicks(title, clicks, *args, text="one two", keys=()):
+        s.run("bind", "-n", "F1", "command-prompt", *args, "set -g @r '%%'", show=False); s.run("set", "-g", "@r", "none", show=False); s.keys("F1"); s.text(text); s.keys(*keys) if keys else None
+        for c in clicks: click(*c)
+        s.text("X"); s.screen(title, styles=True); s.keys("Enter"); s.keys("Escape"); result(s, title)
+    with_clicks("click", [(8, 24)], "-p", "ab"); with_clicks("label", [(1, 24)], "-p", "ab"); with_clicks("past", [(8, 24), (60, 24)], "-p", "ab"); with_clicks("button 3", [(8, 24, 2)], "-p", "ab")
+    with_clicks("other row", [(8, 5)], "-p", "ab"); with_clicks("match", [(40, 24)], "-p", "ab", text="show-", keys=("Tab",)); with_clicks("between", [(9, 24)], "-p", "ab", text="show-", keys=("Tab",))
+    with_clicks("pane", [(8, 23)], "-P", "-p", "ab"); s.run("set", "-g", "status-position", "top"); with_clicks("top", [(8, 1)], "-p", "ab"); with_clicks("pane top 1", [(8, 1)], "-P", "-p", "ab"); with_clicks("pane top 2", [(8, 2)], "-P", "-p", "ab")
+    s.run("set", "-g", "status", "off"); with_clicks("top off", [(8, 1)], "-p", "ab"); s.run("set", "-g", "status-position", "bottom"); with_clicks("bottom off", [(8, 24)], "-p", "ab"); s.close()
+
+@group
+def prompt_queue(s):
+    prompt_setup(s); s.run("bind", "-n", "F1", "command-prompt \"set -g @r '%%'\" ; set -g @after yes", show=False)
+    s.out("send-keys", "F1", "a", "b", "Enter", "c", "d"); s.screen("typed at once", styles=True); result(s, "typed at once"); s.run("show", "-gv", "@after")
+    s.run("bind", "-n", "F2", "confirm-before -p sure? 'set -g @r confirmed'", show=False); s.out("send-keys", "F2", "y", "e"); s.screen("confirm at once"); result(s, "confirm at once")
+    s.keys("F2"); s.screen("confirm", styles=True); s.keys("n"); s.screen("not confirmed"); s.run("set", "-g", "@r", "none"); s.run("bind", "-n", "F2", "confirm-before", "kill-server"); s.keys("F2"); s.screen("default question"); s.keys("Enter"); result(s, "enter is no")
+    s.run("bind", "-n", "F2", "confirm-before", "-y", "-c", "x", "set -g @r yes"); s.keys("F2"); s.screen("own key"); s.keys("Enter"); result(s, "enter is yes"); s.run("confirm-before", "-c", "xx", "set -g @r yes")
+    s.run("bind", "-n", "F3", "command-prompt -b -p back \"set -g @r '%%'\" ; set -g @after now"); s.keys("F3"); s.run("show", "-gv", "@after"); s.keys("b"); s.keys("Enter"); result(s, "background")
+    s.run("bind", "-n", "F4", "command-prompt", "nosuch '%%'"); s.keys("F4"); s.keys("x"); s.keys("Enter"); s.screen("bad command", styles=True); s.keys("Escape")
+    s.run("bind", "-n", "F5", "command-prompt"); s.keys("F5"); s.text("nosuch"); s.keys("Enter"); s.screen("unknown command", styles=True); s.keys("F5"); s.text("rename-window named"); s.keys("Enter"); s.screen("renamed"); s.keys("F5"); s.keys("Enter"); s.screen("nothing typed")
+    s.out("set", "-g", "bracketed-paste-hack", "1"); s.keys("F5"); s.keys("-l", "\033[200~rename-window pasted\rrest\033[201~"); s.screen("pasted"); s.close()
+
+@group
+def prompt_freeze(s):
+    prompt_setup(s, pane="sleep 1; i=0; while [ $i -lt 400 ]; do i=$((i+1)); echo line $i; sleep 0.02; done; cat")
+    s.run("bind", "-n", "F1", "command-prompt"); s.keys("F1"); time.sleep(3); a = s.out("capture-pane", "-p"); s.keys("x"); b = s.out("capture-pane", "-p"); s.note("frozen", str(a.splitlines()[:-1] == b.splitlines()[:-1]))
+    time.sleep(8); s.keys("Escape"); s.screen("after"); s.close()
+
+@group
+def prompt_history_file(s):
+    path = s.folder + "/history"; read = lambda t: s.note(t, open(path).read() if os.path.exists(path) else "no file")
+    with open(path, "w") as f: f.write("old one\ncommand:list-keys\nsearch:word\nbad:type\nsearch:word\n\ncommand:last")
+    with open(s.config, "a") as f: f.write(f"set -g history-file {path}\n")
+    prompt_setup(s); s.run("show-prompt-history"); asked(s, "new", ["Up", "Up", "x"]); s.run("set", "-g", "prompt-history-limit", "3"); asked(s, "limit", ["y"]); s.close(); time.sleep(0.5); read("written")
+    os.unlink(path); prompt_setup(s); asked(s, "first", ["f"]); s.close(); time.sleep(0.5); read("new file"); s.note("folder", " ".join(sorted(n for n in os.listdir(s.folder) if "hist" in n)))
+
+def panes(s, *more, cols=80, rows=24):
+    """A window with three panes full of text, wide characters among it."""
+    s.run("new-session", "-d", "-s", "one", "-x", str(cols), "-y", str(rows), "printf 'aaa\\346\\274\\242%.0s' $(seq 400); exec cat", show=False)
+    for flag, letter in (("-h", "b"), ("-v", "c")):
+        s.run("split-window", flag, "printf '%s\\346\\274\\242%.0s' $(yes " + letter * 3 + " | head -400); exec cat", show=False)
+    for args in more: s.run(*args)
+
+@group
+def borders(s):
+    panes(s); s.open("attach-session"); s.screen("three panes", styles=True)
+    for lines in ("double", "heavy", "simple", "number", "spaces", "single"): s.run("set", "-g", "pane-border-lines", lines, show=False); s.screen(lines, styles=True)
+    s.run("set", "-g", "pane-border-indicators", "both"); s.screen("arrows", styles=True)
+    s.run("select-pane", "-t", "0"); s.run("kill-pane", "-t", "2"); s.screen("two panes in halves", styles=True)
+    s.run("set", "-g", "pane-active-border-style", "fg=red,bg=blue"); s.run("set", "-p", "-t", "1", "pane-border-style", "fg=#{?pane_active,cyan,magenta}")
+    s.screen("styles", styles=True); s.run("select-pane", "-m", "-t", "1"); s.screen("marked", styles=True); s.close()
+
+@group
+def border_status(s):
+    panes(s, ("set", "-g", "pane-border-status", "top")); s.open("attach-session"); s.screen("top", styles=True)
+    s.run("set", "-g", "pane-border-format", "#[fg=red]#{pane_index}#[align=right,fg=green]\u6f22 right #[align=centre,bg=blue]mid"); s.screen("format", styles=True)
+    s.run("set", "-g", "pane-border-status", "bottom"); s.screen("bottom", styles=True)
+    s.run("set", "-g", "pane-border-lines", "double"); s.run("set", "-g", "status-position", "top"); s.screen("status on top", styles=True)
+    s.run("resize-pane", "-Z"); s.screen("zoomed", styles=True); s.close()
+
+@group
+def floating(s):
+    panes(s, ("new-pane", "-x", "30", "-y", "8", "-X", "20", "-Y", "5", "cat")); s.open("attach-session"); s.screen("one", styles=True)
+    s.run("new-pane", "-x", "20", "-y", "6", "-X", "35", "-Y", "9", "cat"); s.screen("two", styles=True)
+    s.run("set", "-p", "pane-border-status", "top-floating"); s.run("set", "-p", "pane-border-lines", "heavy"); s.screen("own options", styles=True)
+    s.run("select-pane", "-t", "0"); s.screen("another is active", styles=True); s.run("resize-pane", "-Z"); s.screen("zoomed", styles=True); s.close()
+
+@group
+def scroll_bars(s):
+    panes(s, ("set", "-g", "pane-scrollbars", "on")); s.open("attach-session"); s.screen("on", styles=True)
+    s.run("set", "-g", "pane-scrollbars-style", "width=2,pad=1,fg=red"); s.screen("style", styles=True)
+    s.run("set", "-g", "pane-scrollbars-position", "left"); s.screen("left", styles=True)
+    s.run("split-window", "printf '\\033[?1049hfull screen'; exec cat"); s.screen("alternate screen", styles=True)
+    s.run("set", "-g", "pane-scrollbars", "modal"); s.screen("modal", styles=True); s.run("set", "-g", "pane-scrollbars", "auto-hide"); s.screen("hidden", styles=True)
+    s.run("set", "-g", "pane-scrollbars-timeout", "60000"); s.run("set", "-g", "mouse", "on"); s.run("set", "-g", "pane-scrollbars-position", "right"); s.settle()
+    s.text("\033[<35;80;3M"); s.screen("shown under the mouse", styles=True); s.close()
+
+@group
+def status_lines(s):
+    panes(s, ("set", "-g", "status", "3")); s.open("attach-session"); s.screen("three", styles=True)
+    s.run("set", "-g", "message-line", "1"); s.run("display-message", "-d", "0", "a message \u6f22"); s.screen("message", styles=True); s.keys("x")
+    s.run("set", "-g", "status-position", "top"); s.screen("top", styles=True); s.run("display-message", "-d", "0", "above"); s.screen("message on top", styles=True); s.keys("x")
+    s.run("set", "-g", "status", "off"); s.screen("none", styles=True); s.run("display-message", "-d", "0", "without a line"); s.screen("message over a pane", styles=True); s.keys("x"); s.close()
+
+@group
+def links(s):
+    s.run("set", "-g", "terminal-features", "xterm*:hyperlinks", ";", "new-session", "-d", "-s", "one", "-x", "80", "-y", "24",
+          "printf '\\033]8;;http://one\\033\\\\one\\033]8;;\\033\\\\ no \\033]8;id=x;http://two\\033\\\\two\\033]8;;\\033\\\\\\n'; exec cat")
+    s.run("split-window", "-h", "printf '\\033]8;id=x;http://two\\033\\\\again\\033]8;;\\033\\\\'; exec cat"); s.open("attach-session"); s.settle()
+    s.note("links", "\n".join(re.sub(r"tmux[0-9A-F]+", "ID", l) for l in s.out("capture-pane", "-pe").splitlines()[:2])); s.close()
+
+@group
+def window_styles(s):
+    panes(s, ("set", "-g", "window-style", "fg=colour244,bg=colour235,dim=30"), ("set", "-g", "window-active-style", "bg=black")); s.open("attach-session")
+    s.screen("styles", styles=True); s.run("select-pane", "-t", "0"); s.screen("other pane", styles=True); s.run("select-pane", "-t", "1", "-P", "bg=red"); s.screen("one pane", styles=True)
+    s.run("split-window", "printf '\\033]11;#102030\\007\\033]4;1;#ff00ff\\007\\033[31mred \\033[1mbold\\033[0m plain'; exec cat"); s.screen("palette", styles=True); s.close()
+
+@group
+def larger_window(s):
+    panes(s, ("set", "-g", "window-size", "manual"), ("resize-window", "-x", "120", "-y", "40")); s.open("attach-session"); s.screen("follows the cursor", styles=True)
+    s.run("select-pane", "-t", "0"); s.screen("first pane", styles=True)
+    for way in ("-R", "-D", "-U", "-L"): s.run("refresh-client", "-t", "#{client_name}", way, "7", show=False); s.keys("C-b", "S-Right" if way == "-R" else "S-Down"); s.screen(way, styles=True)
+    s.run("resize-window", "-x", "50", "-y", "15"); s.screen("smaller", styles=True); s.run("set", "-g", "fill-character", "#[fg=red]x"); s.screen("fill", styles=True); s.close()
+
+def list_setup(s, *more, cols=80, rows=24):
+    """Two sessions with windows and panes whose names and texts do not depend on time, and a client on the first."""
+    s.run("new-session", "-d", "-s", "one", "-n", "first", "-x", "80", "-y", "24", "echo pane A; exec cat", show=False)
+    s.run("new-window", "-d", "-t", "one:", "-n", "second", "echo pane B; exec cat", show=False)
+    s.run("split-window", "-d", "-t", "one:second", "echo pane C; exec cat", show=False)
+    s.run("new-session", "-d", "-s", "two", "-n", "third", "-x", "80", "-y", "24", "echo pane D; exec cat", show=False)
+    for pane, title in (("one:0.0", "ta"), ("one:1.0", "tb"), ("one:1.1", "tc"), ("two:0.0", "td")): s.run("select-pane", "-t", pane, "-T", title, show=False)
+    for line in more: s.run(*line, show=False)
+    s.open("attach-session", "-t", "one", cols=cols, rows=rows); s.settle()
+
+def pressed(s, *keys, styles=False):
+    """Each key alone, with the screen after it."""
+    for key in keys: s.keys(key); s.screen("after " + key, styles=styles)
+
+MODE = "#{pane_mode} #{pane_in_mode} #{window_zoomed_flag}"
+
+@group
+def tree_keys(s):
+    list_setup(s); s.run("choose-tree"); s.screen("choose-tree", styles=True); s.run("display-message", "-p", MODE)
+    pressed(s, "Down", "Right", "Down", "Right", "Down", "Down", "Left", "Left", "Up", "End", "Home", "M-+", "M--", styles=True)
+    pressed(s, "v", "v", "v", "O", "O", "O", "r", "n", "n", "t", "Down", "t", "T", "C-t", "T", "<", ">", "H", "F1", "q", "q"); s.run("display-message", "-p", MODE); s.close()
+
+@group
+def tree_choose(s):
+    list_setup(s); s.run("choose-tree", "-Zw"); s.screen("choose-tree -Zw", styles=True); s.run("display-message", "-p", MODE)
+    pressed(s, "Down", "Down", "Enter"); s.run("display-message", "-p", MODE + " #{window_name}"); s.run("choose-tree", "-s", "display-message 'got %%'"); pressed(s, "1"); s.screen("chosen")
+    s.run("choose-tree", "-F", "#{session_name}/#{window_index}/#{pane_index} #{tree_mode_format}", "-K", "#{line}", "-O", "name", "-r", "-w"); s.screen("own format"); pressed(s, "q")
+    s.run("choose-tree", "-N"); s.screen("no preview"); pressed(s, "q"); s.run("choose-tree", "-O", "bad"); s.run("choose-tree", "-f", "#{==:#{window_name},third}"); s.screen("filter"); pressed(s, "q")
+    s.run("choose-tree", "-f", "0"); s.screen("filter without matches"); pressed(s, "c", "q"); s.run("choose-tree", "-h"); pressed(s, "Right", "q"); s.close()
+
+@group
+def tree_prompts(s):
+    list_setup(s); s.run("choose-tree", "-w"); s.keys("C-s"); s.screen("search", styles=True); s.text("third"); s.keys("Enter"); s.screen("found"); pressed(s, "n", "N")
+    s.keys("f"); s.text("#{==:#{window_name},second}"); s.keys("Enter"); s.screen("filtered", styles=True); s.keys("f"); s.screen("filter again"); s.keys("Escape"); pressed(s, "c")
+    pressed(s, "Home", "Down", "x"); s.keys("n"); s.screen("not killed"); s.keys("x", "y"); s.screen("killed"); pressed(s, "End", "t", "Up", "t", "X"); s.keys("n"); s.screen("tagged not killed")
+    s.keys(":"); s.screen("command"); s.text("rename-window -t '%%' new"); s.keys("Enter"); s.screen("command ran"); 
+    # kmux shows the mark in the status line at once, tmux when it is drawn next.
+    tty = s.run("list-clients", "-F", "#{client_name}", show=False).strip()
+    for key in ("m", "M"): s.keys(key); s.run("refresh-client", "-t", tty, show=False); s.screen("after " + key)
+    pressed(s, "q"); s.run("list-windows", "-a", "-F", "#{session_name} #{window_name}"); s.close()
+
+@group
+def tree_follows(s):
+    """tmux makes the list again when a client on that window draws its status line."""
+    list_setup(s); again = lambda title: (s.run("refresh-client", "-t", tty, show=False), s.screen(title))
+    tty = s.run("list-clients", "-F", "#{client_name}", show=False).strip()
+    s.run("choose-tree", "-w"); s.settle(); s.run("new-window", "-d", "-t", "two:", "-n", "late", "exec cat"); again("window came")
+    s.run("kill-window", "-t", "one:second"); again("window gone"); s.run("rename-session", "-t", "two", "zwei"); again("renamed"); s.keys("End"); s.run("kill-session", "-t", "zwei"); again("session gone"); s.close()
+
+@group
+def tree_small(s):
+    list_setup(s, cols=30, rows=8); s.run("choose-tree", "-w"); s.screen("small", styles=True); pressed(s, "Down", "Down", "Down", "Down", "F1", "q", "q"); s.close()
+
+@group
+def buffer_list(s):
+    buffers = [("set-buffer", "-b", "b" + str(i), "text " + str(i) + "\nmore\ttab\033x") for i in range(4)]
+    s.run("start-server", show=False); list_setup(s, *buffers); s.run("choose-buffer", "-F", "#{buffer_name} #{buffer_size} #{buffer_sample}"); s.screen("choose-buffer", styles=True); s.run("display-message", "-p", MODE)
+    pressed(s, "Down", "O", "O", "r", "t", "d", "End", "d", "h", "F1", "q"); s.keys("C-s"); s.text("more"); s.keys("Enter"); s.screen("found in the data"); s.keys("Enter"); s.screen("pasted"); s.run("list-buffers", "-F", "#{buffer_name}")
+    s.run("choose-buffer", "-F", "x", "delete-buffer -b '%%'"); s.keys("Enter"); s.screen("own command"); s.run("list-buffers", "-F", "#{buffer_name}"); s.run("choose-buffer", "-F", "x"); pressed(s, "C-t", "D"); s.run("choose-buffer"); s.screen("no buffers"); s.close()
+
+@group
+def buffer_editor(s):
+    s.run("start-server", show=False); list_setup(s, ("set-buffer", "-b", "b", "old text"), ("set", "-s", "editor", "sh -c 'printf \"new text\\n\" > $0; read x'"))
+    s.run("choose-buffer", "-F", "#{buffer_name} #{buffer_size}"); s.keys("e"); s.settle(); s.run("list-panes", "-F", "#{pane_floating_flag} #{pane_width}x#{pane_height} #{pane_left},#{pane_top} #{pane_active}")
+    s.keys("Enter"); time.sleep(0.5); s.screen("edited"); s.run("show-buffer", "-b", "b"); s.keys("q"); s.close()
+
+@group
+def client_list(s):
+    list_setup(s); f = "#{client_session} #{client_width}"; s.run("choose-client", "-F", f); s.screen("choose-client", styles=True); s.run("display-message", "-p", MODE)
+    pressed(s, "O", "O", "O", "O", "t", "F1", "q", "q"); s.run("set", "-g", "status-position", "top"); s.run("set", "-g", "status", "2"); s.run("choose-client", "-F", f); s.screen("status at the top", styles=True); pressed(s, "d")
+    s.run("choose-client"); s.close()
+
+@group
+def switcher(s):
+    list_setup(s); s.run("switch-mode"); s.screen("switch-mode", styles=True); s.run("display-message", "-p", MODE); s.text("tw"); s.screen("typed", styles=True); pressed(s, "C-u", "Down", "Down", "Up", "Escape")
+    s.run("switch-mode", "-w"); s.screen("windows", styles=True); s.text("scd"); s.screen("fuzzy", styles=True); s.keys("Enter"); s.screen("switched"); s.run("display-message", "-p", MODE + " #{window_name}")
+    s.run("switch-mode", "-Zw", "-F", "#{window_index} #{window_name}", "display-message 'to %%'"); s.text("zzz"); s.screen("nothing"); pressed(s, "Enter", "BSpace", "C-u", "NPage", "PPage", "Enter"); s.close()
+
+@group
+def find_window(s):
+    list_setup(s)
+    for args in (["pane D"], ["-N", "sec"], ["-T", "tc"], ["-C", "pane"], ["-r", "^th"], ["-ri", "^TH"], ["-i", "SEC"], ["-Z", "A"], ["-CN", "first"], ["nothing"], []):
+        s.run("find-window", *args); s.screen("find-window " + " ".join(args)); s.run("display-message", "-p", MODE); s.keys("q")
+    s.close()
+
 def main():
     reference, candidate, *names = sys.argv[1:]
     with open("/sys/class/dmi/id/product_name") as f:
@@ -258,6 +536,8 @@ def main():
         diff = list(difflib.unified_diff(*both, "tmux", "kmux", lineterm="", n=2)); different += bool(diff)
         print(f"{'DIFFERENT' if diff else 'SAME'} {name}: {steps} steps")
         if diff: print("\n".join("    " + l for l in diff[:80]))
+        # Never lost, however much else is different.
+        for l in diff[80:][next((i for i, l in enumerate(diff[80:]) if "memory check" in l), len(diff)):][:45]: print("    " + l)
     print(f"groups the same: {len(names) - different}, different: {different}")
     return bool(different)
 sys.exit(main())
