@@ -8,17 +8,17 @@ the programs under test start shells. Exit status: 0 the same, 1 differences."""
 import difflib, os, re, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
-def visible(line):
-    """The line with its colours, without the text colour of blanks: nobody can see it, and it depends on how
+def visible(line, state):
+    """The line with its colours, where state is what the lines before left, without the text colour of blanks: nobody can see it, and it depends on how
     a blank was drawn."""
-    out, state, shown = [], {}, None
+    out, shown = [], None
     for part in re.findall(r"\033\[[\d;:]*m|.", line):
         if part.startswith("\033["):
             n = part[2:-1].replace(":", ";").split(";"); i = 0
             while i < len(n):
                 v = int(n[i] or 0); size = 1
                 if v in (38, 48, 58): size = 5 if n[i + 1:i + 2] == ["2"] else 3
-                if v == 0: state = {}
+                if v == 0: state.clear()
                 elif v in (39, 49, 59): state.pop({39: "fg", 49: "bg", 59: "us"}[v], None)
                 elif v == 38 or 30 <= v < 38 or 90 <= v < 98: state["fg"] = ";".join(n[i:i + size])
                 elif v == 48 or 40 <= v < 48 or 100 <= v < 108: state["bg"] = ";".join(n[i:i + size])
@@ -30,7 +30,9 @@ def visible(line):
         drawn = {str(k): v for k, v in state.items() if not (k == "fg" and part == " " and not {4, 7, 9} & state.keys())}
         if drawn != shown: out.append("<" + " ".join(v for _, v in sorted(drawn.items())) + ">"); shown = drawn
         out.append(part)
-    return "".join(out)
+    # Blanks without a colour at the end: one draws them, the other leaves them out.
+    text = "".join(out)
+    return text if shown else re.sub(r"(<>)? *$", "", text)
 
 class Side:
     def __init__(self, name, binary, outer, folder):
@@ -99,10 +101,11 @@ class Side:
 
     def screen(self, title, styles=False):
         self.settle()
-        text = self.out("capture-pane", "-p", *(["-e"] if styles else []))
+        text = self.out("capture-pane", "-p", *(["-eN"] if styles else []))
         state = self.out("display-message", "-p", "cursor #{cursor_x},#{cursor_y} visible #{cursor_flag} alternate #{alternate_on} "
                          "mouse #{mouse_any_flag} keypad #{keypad_flag}")
-        self.note("screen " + title, "".join("|" + (visible(l) if styles else l) + "\n" for l in text.splitlines()) + state)
+        colours = {}
+        self.note("screen " + title, "".join("|" + (visible(l, colours) if styles else l) + "\n" for l in text.splitlines()) + state)
 
     def close(self): self.out("kill-server"); self.run("kill-server", show=False)
 
@@ -352,6 +355,74 @@ def prompt_history_file(s):
     with open(s.config, "a") as f: f.write(f"set -g history-file {path}\n")
     prompt_setup(s); s.run("show-prompt-history"); asked(s, "new", ["Up", "Up", "x"]); s.run("set", "-g", "prompt-history-limit", "3"); asked(s, "limit", ["y"]); s.close(); time.sleep(0.5); read("written")
     os.unlink(path); prompt_setup(s); asked(s, "first", ["f"]); s.close(); time.sleep(0.5); read("new file"); s.note("folder", " ".join(sorted(n for n in os.listdir(s.folder) if "hist" in n)))
+
+def panes(s, *more, cols=80, rows=24):
+    """A window with three panes full of text, wide characters among it."""
+    s.run("new-session", "-d", "-s", "one", "-x", str(cols), "-y", str(rows), "printf 'aaa\\346\\274\\242%.0s' $(seq 400); exec cat", show=False)
+    for flag, letter in (("-h", "b"), ("-v", "c")):
+        s.run("split-window", flag, "printf '%s\\346\\274\\242%.0s' $(yes " + letter * 3 + " | head -400); exec cat", show=False)
+    for args in more: s.run(*args)
+
+@group
+def borders(s):
+    panes(s); s.open("attach-session"); s.screen("three panes", styles=True)
+    for lines in ("double", "heavy", "simple", "number", "spaces", "single"): s.run("set", "-g", "pane-border-lines", lines, show=False); s.screen(lines, styles=True)
+    s.run("set", "-g", "pane-border-indicators", "both"); s.screen("arrows", styles=True)
+    s.run("select-pane", "-t", "0"); s.run("kill-pane", "-t", "2"); s.screen("two panes in halves", styles=True)
+    s.run("set", "-g", "pane-active-border-style", "fg=red,bg=blue"); s.run("set", "-p", "-t", "1", "pane-border-style", "fg=#{?pane_active,cyan,magenta}")
+    s.screen("styles", styles=True); s.run("select-pane", "-m", "-t", "1"); s.screen("marked", styles=True); s.close()
+
+@group
+def border_status(s):
+    panes(s, ("set", "-g", "pane-border-status", "top")); s.open("attach-session"); s.screen("top", styles=True)
+    s.run("set", "-g", "pane-border-format", "#[fg=red]#{pane_index}#[align=right,fg=green]\u6f22 right #[align=centre,bg=blue]mid"); s.screen("format", styles=True)
+    s.run("set", "-g", "pane-border-status", "bottom"); s.screen("bottom", styles=True)
+    s.run("set", "-g", "pane-border-lines", "double"); s.run("set", "-g", "status-position", "top"); s.screen("status on top", styles=True)
+    s.run("resize-pane", "-Z"); s.screen("zoomed", styles=True); s.close()
+
+@group
+def floating(s):
+    panes(s, ("new-pane", "-x", "30", "-y", "8", "-X", "20", "-Y", "5", "cat")); s.open("attach-session"); s.screen("one", styles=True)
+    s.run("new-pane", "-x", "20", "-y", "6", "-X", "35", "-Y", "9", "cat"); s.screen("two", styles=True)
+    s.run("set", "-p", "pane-border-status", "top-floating"); s.run("set", "-p", "pane-border-lines", "heavy"); s.screen("own options", styles=True)
+    s.run("select-pane", "-t", "0"); s.screen("another is active", styles=True); s.run("resize-pane", "-Z"); s.screen("zoomed", styles=True); s.close()
+
+@group
+def scroll_bars(s):
+    panes(s, ("set", "-g", "pane-scrollbars", "on")); s.open("attach-session"); s.screen("on", styles=True)
+    s.run("set", "-g", "pane-scrollbars-style", "width=2,pad=1,fg=red"); s.screen("style", styles=True)
+    s.run("set", "-g", "pane-scrollbars-position", "left"); s.screen("left", styles=True)
+    s.run("split-window", "printf '\\033[?1049hfull screen'; exec cat"); s.screen("alternate screen", styles=True)
+    s.run("set", "-g", "pane-scrollbars", "modal"); s.screen("modal", styles=True); s.run("set", "-g", "pane-scrollbars", "auto-hide"); s.screen("hidden", styles=True)
+    s.run("set", "-g", "pane-scrollbars-timeout", "60000"); s.run("set", "-g", "mouse", "on"); s.run("set", "-g", "pane-scrollbars-position", "right"); s.settle()
+    s.text("\033[<35;80;3M"); s.screen("shown under the mouse", styles=True); s.close()
+
+@group
+def status_lines(s):
+    panes(s, ("set", "-g", "status", "3")); s.open("attach-session"); s.screen("three", styles=True)
+    s.run("set", "-g", "message-line", "1"); s.run("display-message", "-d", "0", "a message \u6f22"); s.screen("message", styles=True); s.keys("x")
+    s.run("set", "-g", "status-position", "top"); s.screen("top", styles=True); s.run("display-message", "-d", "0", "above"); s.screen("message on top", styles=True); s.keys("x")
+    s.run("set", "-g", "status", "off"); s.screen("none", styles=True); s.run("display-message", "-d", "0", "without a line"); s.screen("message over a pane", styles=True); s.keys("x"); s.close()
+
+@group
+def links(s):
+    s.run("set", "-g", "terminal-features", "xterm*:hyperlinks", ";", "new-session", "-d", "-s", "one", "-x", "80", "-y", "24",
+          "printf '\\033]8;;http://one\\033\\\\one\\033]8;;\\033\\\\ no \\033]8;id=x;http://two\\033\\\\two\\033]8;;\\033\\\\\\n'; exec cat")
+    s.run("split-window", "-h", "printf '\\033]8;id=x;http://two\\033\\\\again\\033]8;;\\033\\\\'; exec cat"); s.open("attach-session"); s.settle()
+    s.note("links", "\n".join(re.sub(r"tmux[0-9A-F]+", "ID", l) for l in s.out("capture-pane", "-pe").splitlines()[:2])); s.close()
+
+@group
+def window_styles(s):
+    panes(s, ("set", "-g", "window-style", "fg=colour244,bg=colour235,dim=30"), ("set", "-g", "window-active-style", "bg=black")); s.open("attach-session")
+    s.screen("styles", styles=True); s.run("select-pane", "-t", "0"); s.screen("other pane", styles=True); s.run("select-pane", "-t", "1", "-P", "bg=red"); s.screen("one pane", styles=True)
+    s.run("split-window", "printf '\\033]11;#102030\\007\\033]4;1;#ff00ff\\007\\033[31mred \\033[1mbold\\033[0m plain'; exec cat"); s.screen("palette", styles=True); s.close()
+
+@group
+def larger_window(s):
+    panes(s, ("set", "-g", "window-size", "manual"), ("resize-window", "-x", "120", "-y", "40")); s.open("attach-session"); s.screen("follows the cursor", styles=True)
+    s.run("select-pane", "-t", "0"); s.screen("first pane", styles=True)
+    for way in ("-R", "-D", "-U", "-L"): s.run("refresh-client", "-t", "#{client_name}", way, "7", show=False); s.keys("C-b", "S-Right" if way == "-R" else "S-Down"); s.screen(way, styles=True)
+    s.run("resize-window", "-x", "50", "-y", "15"); s.screen("smaller", styles=True); s.run("set", "-g", "fill-character", "#[fg=red]x"); s.screen("fill", styles=True); s.close()
 
 def main():
     reference, candidate, *names = sys.argv[1:]

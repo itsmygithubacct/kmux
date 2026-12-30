@@ -143,7 +143,6 @@ static KmSession *create(KmItem *item, const New *new) {
     }
     /* It has a window of its own first, as in tmux, so that numbers of windows and panes agree. The group
      * must not get that window. */
-    if(group) { km_list_remove(&group->sessions,session); session->group=NULL; }
     unsigned count=km_args_count(args); const char **words=km_alloc((count+1)*sizeof(*words)); char *folder=km_folder_argument(item);
     for(unsigned i=0;i<count;++i) words[i]=km_args_string(args,i);
     KmSpawn spawn={.session=session,.command=words,.command_count=count,.name=new->window,.cwd=folder,.index=-1,

@@ -9,7 +9,7 @@
 #include "utf8.h"
 #include <string.h>
 
-typedef struct { KmKey key; KmMouse mouse; } Event;
+typedef struct { KmKey key; KmMouse mouse; KmClient *to; /* from send-keys -K */ } Event;
 
 static const char *table_of(const KmClient *c) {
     return c->key_table?c->key_table:km_options_string(c->session->options,"key-table");
@@ -148,6 +148,15 @@ void km_client_key(KmClient *c, KmKey key, const KmMouse *m) {
     if(taken(c,&now)) return;
     /* After earlier commands, which may change what this key means. */
     Event *e=km_alloc(sizeof(*e)); *e=now; km_queue_append_key(c,queued_key,offer_key,e);
+}
+static KmResult sent_key(KmItem *i, void *data) {
+    Event *e=data; if(can_type(e->to)) handle(e->to,i,e);
+    km_client_unref(e->to); km_free(e); return KM_DONE;
+}
+/* What the key does comes before the commands that follow send-keys. */
+void km_client_key_after(KmClient *c, KmItem *item, KmKey key) {
+    Event now={.key=key}; if(!can_type(c) || taken(c,&now)) return;
+    Event *e=km_alloc(sizeof(*e)); *e=now; e->to=km_client_ref(c); km_queue_insert_callback(item,"key",sent_key,e);
 }
 /* Pasted text is typed into a prompt until something in it ends the prompt. Returns what was used. */
 static size_t paste_into_prompt(KmClient *c, const char *text, size_t n) {

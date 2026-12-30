@@ -42,7 +42,7 @@ void km_session_unref(KmSession *s) {
     km_list_free(&s->places); km_list_free(&s->last);
     km_free(s->name); km_free(s->cwd); km_free(s->termios); km_free(s);
 }
-KmSession *km_session_new(const char *name, const char *cwd, KmEnviron *environ, KmGroup *group) {
+KmSession *km_session_new(const char *name, const char *cwd, KmEnviron *environ, const KmGroup *group) {
     KmSession *s=km_alloc(sizeof(*s));
     s->references=1; s->cwd=km_strdup(cwd); s->environ=environ;
     s->options=km_options_new(km_server.session_options);
@@ -52,10 +52,16 @@ KmSession *km_session_new(const char *name, const char *cwd, KmEnviron *environ,
         s->name=group?km_printf("%s-%u",group->name,s->id):km_printf("%u",s->id);
     } while(km_session_find(s->name));
     s->created=km_time(); insert_by_name(s); km_session_touch(s);
-    if(group) km_group_add(group,s);
     return s;
 }
 void km_session_touch(KmSession *s) { s->activity_time=km_time(); s->activity_point=km_activity_next(); }
+void km_session_style_changed(KmSession *s) {
+    if(!s) return;
+    for(size_t i=0;i<s->places.count;++i) {
+        const KmList *panes=&((KmWinlink *)s->places.items[i])->window->panes;
+        for(size_t n=0;n<panes->count;++n) ((KmPane *)panes->items[n])->style_changed=true;
+    }
+}
 void km_session_rename(KmSession *s, const char *clean) {
     km_list_remove(&km_server.sessions,s);
     KmFormat *names=km_event_details(); km_format_add(names,"hook_old_name","%s",s->name); km_format_add(names,"hook_new_name","%s",clean);
