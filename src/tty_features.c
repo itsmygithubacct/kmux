@@ -59,9 +59,11 @@ static const Feature features[]={
     {"usstyle","Smulx=\\E[4::%p1%dm:Setulc=\\E[58::2::%p1%{65536}%/%d::%p1%{256}%/%{255}%&%d::%p1%{255}%&%d%;m:"
                "Setulc1=\\E[58::5::%p1%dm:ol=\\E[59m",0},
     {"utf8",NULL,0},
+    /* Not in tmux: the Kitty graphics protocol. Placeholders have numbers as colours. */
+    {"kitty","setrgbf=\\E[38;2;%p1%d;%p2%d;%p3%dm:setrgbb=\\E[48;2;%p1%d;%p2%d;%p3%dm:Setulc=\\E[58::2::%p1%{65536}%/%d::%p1%{256}%/%{255}%&%d::%p1%{255}%&%d%;m",0},
 };
-enum { FEATURE_256=0, FEATURE_CSTYLE=6, FEATURE_IGNOREFKEYS=9, FEATURE_RGB=16, FEATURE_SIXEL=17, FEATURE_UTF8=22 };
-_Static_assert(KM_COUNT(features)==FEATURE_UTF8+1,"feature numbers");
+enum { FEATURE_256=0, FEATURE_CSTYLE=6, FEATURE_IGNOREFKEYS=9, FEATURE_RGB=16, FEATURE_SIXEL=17, FEATURE_UTF8=22, FEATURE_KITTY=23 };
+_Static_assert(KM_COUNT(features)==FEATURE_KITTY+1,"feature numbers");
 
 static int find_feature(const char *name, bool ignore_case) {
     for(size_t i=0;i<KM_COUNT(features);++i)
@@ -301,7 +303,7 @@ bool km_tty_has_feature(const KmTty *t, const char *name) {
     if(i==FEATURE_UTF8) return t->utf8;
     if(i<0) return false;
     if(t->applied&1u<<i) return true;
-    if(i==FEATURE_IGNOREFKEYS || i==FEATURE_CSTYLE || i==FEATURE_SIXEL) return false;
+    if(i==FEATURE_IGNOREFKEYS || i==FEATURE_CSTYLE || i==FEATURE_SIXEL || i==FEATURE_KITTY) return false;
     if((i==FEATURE_256 || i==FEATURE_RGB) && !t->palette_256) return false;
     const char *list=features[i].capabilities; bool all=true;
     for(char *part;(part=next_part(&list));km_free(part)) {

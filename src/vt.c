@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "vt_state.h"
 #include "screen_draw.h"
+#include "image_screen.h"
 #include "utf8.h"
 #include <limits.h>
 #include <string.h>
@@ -348,7 +349,7 @@ static void csi(KmVt *vt, uint8_t ch) {
         if(n==0) km_draw_erase_screen_after(s,bg,vt->options.scroll_on_clear);
         else if(n==1) km_draw_erase_screen_before(s,bg);
         else if(n==2) km_draw_erase_screen(s,bg,vt->options.scroll_on_clear);
-        else if(n==3 && !vt_get(vt,1,0,0)) km_grid_clear_history(s->grid);
+        else if(n==3 && !vt_get(vt,1,0,0)) { km_images_clear(s,true); km_grid_clear_history(s->grid); }
         break;
     case 'K':
         if(n==0) km_draw_erase_line_after(s,bg); else if(n==1) km_draw_erase_line_before(s,bg); else if(n==2) km_draw_erase_line(s,bg);
@@ -366,7 +367,7 @@ static void csi(KmVt *vt, uint8_t ch) {
         km_draw_set_cursor(s,x,-1); break;
     }
     case 'b': if(!bad) repeat(vt,one); break;
-    case 'c': if(n==0) vt_reply(vt,"\033[?1;2c"); break;
+    case 'c': if(n==0) vt_reply(vt,"\033[?1;2;4c"); break;
     case 'd': if(!bad) km_draw_move(s,-1,one-1,true); break;
     case 'g':
         if(n==0) km_screen_set_tab(s,s->cx,false);
@@ -387,7 +388,10 @@ static void csi(KmVt *vt, uint8_t ch) {
     case 's': save_cursor(vt); break;
     case 't': window_reports(vt); break;
     case 'u': restore_cursor(vt); break;
-    case CODE('?','S'): break;
+    case CODE('?','S'): { /* what Sixel images can be: only the number of colours is known */
+        int o=vt_get(vt,2,0,0); m=vt_get(vt,1,0,0); if(vt->count>3) break;
+        if(n==1 && (m==1 || m==2 || m==4)) vt_reply(vt,"\033[?1;0;1024S"); else vt_reply(vt,"\033[?%d;3;%dS",n,o);
+        break; }
     case CODE('?','h'): case CODE('?','l'):
         for(unsigned i=0;i<vt->count;++i) private_mode(vt,vt_get(vt,i,0,-1),ch=='h');
         break;

@@ -18,6 +18,7 @@
  */
 #define _GNU_SOURCE
 #include "variables.h"
+#include "choose.h"
 #include "cmd.h"
 #include "copy.h"
 #include "mode.h"
@@ -74,7 +75,7 @@ static char *user(const View *v) {
 static char *version(const View *v) { (void)v; return km_strdup(KMUX_TMUX_VERSION); }
 static char *socket_path(const View *v) { (void)v; return text_of(km_server.socket_path); }
 static char *start_time(const View *v) { (void)v; return km_printf("%lld",(long long)km_server.started); }
-static char *sixel(const View *v) { (void)v; return flag(false); }
+static char *sixel(const View *v) { (void)v; return flag(true); }
 static char *config_files(const View *v) {
     (void)v; KmBuf out={0};
     for(size_t i=0;i<km_server.config_files.count;++i) list_add(&out,km_server.config_files.items[i]);
@@ -82,20 +83,9 @@ static char *config_files(const View *v) {
 }
 static char *next_session_id(const View *v) { (void)v; return km_printf("$%u",km_server.next_session); }
 static char *server_sessions(const View *v) { (void)v; return km_printf("%zu",km_server.sessions.count); }
-static char *buffer_mode_format(const View *v) { (void)v; return km_strdup("#[fg=themelightgrey]#{t/p:buffer_created}: #[default]#{buffer_sample}"); }
-static char *client_mode_format(const View *v) { (void)v; return km_strdup("#[fg=themelightgrey]#{t/p:client_activity}: session #[default]#{session_name}"); }
-static char *tree_mode_format(const View *v) {
-    (void)v;
-    return km_strdup("#{?pane_format,"
-        "#{?pane_marked,#[fg=thememagenta],}#{?pane_floating_flag,#[underscore],}"
-        "#{pane_current_command}#[fg=themelightgrey]#{pane_flags}"
-        "#{?#{&&:#{pane_title},#{!=:#{pane_title},#{host_short}}},: \"#{pane_title}\",}"
-        ",window_format,"
-        "#{?window_marked_flag,#[fg=thememagenta],}#{window_name}#[fg=themelightgrey]#{window_flags}"
-        "#{?#{&&:#{==:#{window_panes},1},#{&&:#{pane_title},#{!=:#{pane_title},#{host_short}}}},: \"#{pane_title}\",}"
-        ",#[fg=themelightgrey]#{session_windows} windows"
-        "#{?session_grouped, (group #{session_group}: #{session_group_list}),}#{?session_attached, (attached),}}");
-}
+static char *buffer_mode_format(const View *v) { (void)v; return km_strdup(km_choose_buffer_mode.default_format); }
+static char *client_mode_format(const View *v) { (void)v; return km_strdup(km_choose_client_mode.default_format); }
+static char *tree_mode_format(const View *v) { (void)v; return km_strdup(km_choose_tree_mode.default_format); }
 
 /* ---- Buffers */
 static const KmBuffer *buffer_of(const View *v) { return v->given->buffer?v->given->buffer:km_buffers_top(); }
@@ -492,6 +482,9 @@ static char *pane_tabs(const View *v) {
 }
 static char *history_size(const View *v) { return own(v)?km_printf("%u",km_grid_history(own(v)->grid)):NULL; }
 static char *history_limit(const View *v) { return own(v)?km_printf("%u",km_grid_history_limit(own(v)->grid)):NULL; }
+static char *history_added(const View *v) { return own(v)?km_printf("%u",km_grid_counters(own(v)->grid).added):NULL; }
+static char *history_collected(const View *v) { return own(v)?km_printf("%u",km_grid_counters(own(v)->grid).collected):NULL; }
+static char *history_generation(const View *v) { return own(v)?km_printf("%u",km_grid_counters(own(v)->grid).generation):NULL; }
 static char *history_bytes(const View *v) { return own(v)?km_printf("%zu",km_grid_bytes(own(v)->grid)):NULL; }
 /* Lines, their bytes, cells, their bytes, larger cells, their bytes. kmux has no second kind of cell, and
  * counts all memory with the cells. */
@@ -529,7 +522,7 @@ static const Variable variables[]={
     S("cursor_blinking",SHOWN,KM_MODE_CURSOR_BLINKING), C(cursor_character), C(cursor_colour), S("cursor_flag",OWN,KM_MODE_CURSOR),
     C(cursor_shape), S("cursor_very_visible",SHOWN,KM_MODE_CURSOR_VERY_VISIBLE), M("cursor_x",UNSIGNED,OWN,KmScreen,cx),
     M("cursor_y",UNSIGNED,OWN,KmScreen,cy),
-    C(history_all_bytes), C(history_bytes), C(history_limit), C(history_size), C(host), C(host_short),
+    C(history_added), C(history_all_bytes), C(history_bytes), C(history_collected), C(history_generation), C(history_limit), C(history_size), C(host), C(host_short),
     S("insert_flag",OWN,KM_MODE_INSERT), S("keypad_cursor_flag",OWN,KM_MODE_KCURSOR), S("keypad_flag",OWN,KM_MODE_KKEYPAD),
     C(last_window_index), S("mouse_all_flag",OWN,KM_MODE_MOUSE_ALL), C(mouse_any_flag), S("mouse_button_flag",OWN,KM_MODE_MOUSE_BUTTON),
     S("mouse_sgr_flag",OWN,KM_MODE_MOUSE_SGR), S("mouse_standard_flag",OWN,KM_MODE_MOUSE_STANDARD),

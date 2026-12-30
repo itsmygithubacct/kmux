@@ -78,6 +78,7 @@ static void describe_pane(const Picture *d, KmPane *p, KmScenePane *out) {
     const KmPaneStyle style=km_pane_style(p); out->fg=style.fg; out->bg=style.bg; out->dim=style.dim>0?(unsigned)style.dim:0;
     PaneLook *look=look_of(d,p); out->border=look->border;
     describe_bar(p,out,look);
+    if(!p->mode_screen) out->images=p->screen->images; else if(p->mode && p->mode->images) out->images=p->mode->images(p,&out->images_x,&out->images_y);
 }
 /* From the lowest to the top one. */
 static void describe_panes(Picture *d) {
@@ -191,6 +192,7 @@ void km_client_draw(KmClient *c) {
     if(!c->frame) c->frame=km_frame_new(c->cols,c->rows);
     if(c->frame->cols!=c->cols || c->frame->rows!=c->rows) km_frame_resize(c->frame,c->cols,c->rows);
     KmFrame *f=c->frame; Picture d={.client=c,.scene=KM_SCENE_EMPTY}; KmScene *s=&d.scene; const KmScope scope=km_scope(c,NULL,NULL,NULL);
+    km_tty_cell_size(c->tty,c->cell_width,c->cell_height); s->shows=km_tty_shows(c->tty);
     if(!c->drawn) c->drawn=km_alloc(sizeof(*c->drawn));
     struct KmDrawn *k=c->drawn; d.again=c->redraw || c->redraw_status || !k->known || k->window!=w->id || k->active!=w->active->id;
     if(d.again) {

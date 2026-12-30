@@ -23,6 +23,8 @@ typedef struct KmMode {
     KmScreen *(*screen)(KmPane *);                /* for capture-pane -M: all of its text, not only what is shown */
     /* Only copy and view mode, for the scroll bar: lines above the view, and all of the history. */
     void (*history)(KmPane *, unsigned *offset, unsigned *lines);
+    /* The images in the text it shows, and by how many cells their places on it differ. */
+    const struct KmImages *(*images)(KmPane *, int *x, int *y);
     void (*update)(KmPane *);                     /* what it lists may have changed: before a client that shows
                                                    * the pane draws its status line again */
 } KmMode;

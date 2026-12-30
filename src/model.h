@@ -115,10 +115,10 @@ struct KmClient {
     KmTty *tty; KmStream *io; KmBuf out; KmFrame *frame; KmComposer composer; struct termios *termios;
     bool window_sizes;           /* control mode: has asked for the size of a window at least once */
     struct KmDrawn *drawn;       /* what draw.c keeps from one frame to the next */
-    bool redraw,redraw_status,redraw_output /* only what programs wrote */,force_status /* run its jobs again */,ask_size /* the kernel does not know the pixels */,
+    bool redraw,redraw_status,redraw_output /* only what programs wrote */,more_output /* and more seems to follow: it can wait a little */,force_status /* run its jobs again */,ask_size /* the kernel does not know the pixels */,
          together /* a program ended a synchronized update */,changed_size,pasting; uint64_t written,discarded;
     int32_t fg,bg;               /* the terminal's own colours, KM_COLOUR_NONE if unknown */
-    KmScreen *status[5]; char *status_text[5]; KmStyleRanges status_ranges[5]; KmCell status_base; KmTimer status_timer,cycle_timer;
+    KmScreen *status[5]; char *status_text[5]; KmStyleRanges status_ranges[5]; KmCell status_base; KmTimer status_timer,cycle_timer,output_timer; uint64_t drawn_time;
     char *key_table; bool repeating; KmTimer repeat_timer; KmKey last_key; /* key_table NULL: the default one */
     uint64_t table_time;         /* when it was chosen, for prefix-timeout */
     char *message; bool message_ignore_keys,message_ignore_styles,message_no_freeze; KmTimer message_timer;
@@ -289,7 +289,7 @@ void km_client_view(KmClient *, const char *text); /* output of a command, in vi
 void km_pane_view(KmPane *, const char *line, bool plain); /* one line for a pane. plain: no escape sequences in it */
 void km_client_redraw(KmClient *);
 void km_client_redraw_status(KmClient *);
-void km_client_redraw_output(KmClient *);     /* lines, cursor and modes of panes. Formats and styles are not worked out again */
+void km_client_redraw_output(KmClient *, bool more); /* lines, cursor and modes of panes. Formats and styles are not worked out again */
 void km_client_drawn_free(KmClient *);
 void km_client_key(KmClient *, KmKey, const KmMouse *);
 void km_client_key_after(KmClient *, KmItem *, KmKey); /* send-keys -K */

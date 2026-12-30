@@ -41,6 +41,7 @@ KmFrame *km_frame_new(unsigned cols, unsigned rows);
 void km_frame_resize(KmFrame *, unsigned cols, unsigned rows); /* clears */
 void km_frame_clear(KmFrame *);                                /* everything but the size */
 void km_frame_free(KmFrame *);
+KmFrameImage *km_frame_add_image(KmFrame *);
 void km_frame_clear_links(KmFrame *);
 void km_frame_change_all(KmFrame *);                           /* marks every row */
 /* Moves rows up and sets the hint above. The lines that come free are marked and have old cells. */

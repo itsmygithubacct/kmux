@@ -168,6 +168,7 @@ def commands(s):
 @group
 def attach(s):
     s.run("attach-session"); s.run("new-session", "-d", "-s", "one", "-x", "80", "-y", "24", "cat")
+    s.run("display-message", "-p", "#{buffer_mode_format} #{client_mode_format} #{tree_mode_format}")
     s.run("attach-session"); s.open("attach-session", "-t", "one"); s.screen("attached", styles=True)
     s.run("ls", "-F", "#{session_name} #{session_attached}")
     s.run("list-clients", "-F", "#{client_width}x#{client_height} #{client_session} #{client_termname} #{client_utf8}")
@@ -887,7 +888,7 @@ def popup_with_others(s):
     overlay_setup(s); p = started(s, "display-popup", "cat"); s.run("display-message", "a message"); s.screen("message"); s.keys("a"); s.screen("key"); s.run("display-menu", *ITEMS); s.screen("menu below"); s.keys("f"); s.screen("not for the menu")
     s.run("select-window", "-t", ":second"); s.screen("other window"); s.run("select-window", "-t", ":first"); s.keys("C-b", "c"); s.screen("prefix goes in"); s.run("command-prompt"); s.screen("a prompt closes it"); ended(s, p); s.keys("q"); s.keys("Escape")
     p = started(s, "display-popup", "printf '\\033[?2004h'; cat -v"); s.run("set-buffer", "x"); s.out("set-buffer", "pasted\ntext"); s.out("paste-buffer", "-p"); s.settle(); s.screen("paste"); s.run("display-popup", "-C"); ended(s, p)
-    p = started(s, "display-popup", "printf '\\033]52;c;aGVsbG8=\\007\\033[6n\\033[c\\033]11;?\\007'; cat -v"); s.screen("asks"); s.run("show-buffer"); s.run("display-popup", "-C"); s.run("set", "-g", "set-clipboard", "on"); ended(s, p)
+    p = started(s, "display-popup", "printf '\\033]52;c;aGVsbG8=\\007\\033[6n\\033[>c\\033]11;?\\007'; cat -v"); s.screen("asks"); s.run("show-buffer"); s.run("display-popup", "-C"); s.run("set", "-g", "set-clipboard", "on"); ended(s, p)
     p = started(s, "display-popup", "printf '\\033]52;c;aGVsbG8=\\007'; cat -v"); s.run("show-buffer"); s.run("display-popup", "-C"); ended(s, p)
     p = started(s, "display-popup", "printf '\\033[?1049h\\033[?25lfull\\033[5;5Hscreen\\033]2;title\\007'; cat"); s.screen("full screen"); s.run("display-message", "-p", "#{pane_title}"); s.run("kill-session"); s.screen("session gone"); ended(s, p); s.close()
 
@@ -948,6 +949,17 @@ def jobs_at_exit(s):
         if os.path.exists(file): os.remove(file)
     s.run("new-session", "-d", "-x", "80", "-y", "24", "cat"); s.open("attach-session"); s.settle()
     s.run("copy-mode", "-u"); s.run("copy-mode", "-d", "-e", "-S"); s.run("display-message", "-p", "#{pane_in_mode} #{pane_mode}"); s.screen("left at the end"); s.close()
+
+def history_counts(s):
+    """How many lines went into the history and out of it."""
+    counts = lambda title: (time.sleep(0.4), s.note(title, s.run("display-message", "-p", "#{history_size} of #{history_limit} added #{history_added} collected #{history_collected} generation #{history_generation}", show=False)))
+    s.run("start-server", ";", "set-option", "-g", "history-limit", "50", show=False)
+    s.run("new-session", "-d", "-s", "one", "-x", "40", "-y", "10", "exec sh", ";", "set-option", "-g", "history-limit", "50", ";", "respawn-pane", "-k", "exec sh"); s.run("set-option", "-g", "history-limit", "50", show=False)
+    s.run("new-window", "exec sh"); counts("new")
+    for title, line in (("a few", "seq 1 30"), ("many", "seq 1 200"), ("cleared screen", "clear"), ("a region", "printf '\\033[2;5r\\033[5;1H\\n\\n\\n\\033[r'"), ("long lines", "seq -s, 1 300")): s.run("send-keys", line, "Enter", show=False); counts(title)
+    s.run("resize-window", "-x", "30", show=False); counts("narrower"); s.run("resize-window", "-y", "5", show=False); counts("lower"); s.run("resize-window", "-y", "15", show=False); counts("higher")
+    s.run("clear-history", show=False); counts("cleared"); s.run("send-keys", "seq 1 40", "Enter", show=False); counts("again"); s.close()
+
 
 def main():
     reference, candidate, *names = sys.argv[1:]

@@ -2,6 +2,8 @@
 /* Random frames, one after the other, drawn on a model of a terminal. After each the model has to
  * show the frame, whatever was sent. The same frames every time: a failure prints its seed.
  * With two arguments, the first seed and how many, it tries others: run that in a VM as well. */
+#include "graphics.h"
+#include "sixel.h"
 #include "tty_internal.h"
 #include "terminal.h"
 #include "tty_terms.h"
@@ -27,6 +29,9 @@ static const Type types[]={
     {"no am",no_am_caps,NULL,true,false,false,true,0,0},
     {"am@ on a terminal that wraps",no_am_caps,NULL,true,true,true,true,0,0},
     {"no xenl",no_xenl_caps,NULL,true,true,false,false,0,0},
+    {"kitty, images",kitty_caps,"hyperlinks,sync,kitty",true,true,true,false,0,0},
+    {"xterm, images",xterm_caps,"kitty",true,true,true,true,0,0},
+    {"xterm, Sixel",xterm_caps,"hyperlinks,sync,sixel",true,true,true,true,0,0},
     {"bare",bare_caps,NULL,true,true,false,false,0,0},
 };
 
@@ -112,6 +117,94 @@ static void change_frame(KmFrame *f) {
     f->cx=any(f->cols+1); f->cy=any(f->rows); f->cursor_visible=any(3);
 }
 
+/* Images. A few of them, in changing places, some shown by placeholders. */
+enum { IMAGES=5, CELL_WIDTH=4, CELL_HEIGHT=6 };
+static KmImage *images[IMAGES]; static bool sixels,pictures; static unsigned colours,holder_rows; static uint64_t places;
+static KmImage *random_image(void) {
+    unsigned cols=1+any(12),rows=1+any(5),width=cols*CELL_WIDTH,height=rows*CELL_HEIGHT; KmImage *i=km_image_new(width,height);
+    if(sixels) {
+        char text[128]; unsigned colour=colours++%100; int n=snprintf(text,sizeof(text),"q\"1;1;%u;%u#1;2;%u;0;0#1",width,height,colour);
+        for(unsigned y=0;y<rows;++y) n+=snprintf(text+n,sizeof(text)-(size_t)n,"!%u~-",width);
+        i->sixel=km_sixel_parse(text,(size_t)n,CELL_WIDTH,CELL_HEIGHT); i->id=colour; if(!i->sixel) abort();
+    } else {
+        size_t size=(size_t)width*height*3; void *data=km_alloc(size); KmImageStep *s=km_image_add_step(i); s->kind=KM_STEP_ROOT; s->data=km_blob_new(data,size); km_free(data);
+        s->format=KM_PIXELS_RGB; s->width=width; s->height=height; s->serial=s->created=km_image_next_serial();
+    }
+    return i;
+}
+static bool part_fits(const KmFrame *f, const KmFrameImage *p, const KmFrameImage *but) {
+    if(p->x+p->cols>f->cols || p->y+p->rows>f->rows) return false;
+    for(size_t i=0;i<f->image_count && sixels;++i) {
+        const KmFrameImage *o=&f->images[i]; if(o!=but && p->x<o->x+o->cols && o->x<p->x+p->cols && p->y<o->y+o->rows && o->y<p->y+p->rows) return false;
+    }
+    return true;
+}
+static void random_part(KmFrame *f) {
+    unsigned n=any(IMAGES); if(!images[n]) images[n]=random_image();
+    KmImage *i=images[n]; KmFrameImage p={.image=i,.place=++places,.pane=any(3)};
+    p.how=(KmImagePlace){.cols=i->width/CELL_WIDTH,.rows=i->height/CELL_HEIGHT,.width=i->width,.height=i->height,.cell_width=CELL_WIDTH,.cell_height=CELL_HEIGHT,.z=(int32_t)any(5)-2};
+    if(any(2)) { p.from_x=any(p.how.cols); p.from_y=any(p.how.rows); }
+    p.cols=p.how.cols-p.from_x; p.rows=p.how.rows-p.from_y; if(any(2)) { p.cols=1+any(p.cols); p.rows=1+any(p.rows); }
+    p.x=any(f->cols); p.y=any(f->rows); p.holders=!sixels && !any(4); if(part_fits(f,&p,NULL)) *km_frame_add_image(f)=p;
+}
+static void drop_image(KmFrame *f, unsigned n) {
+    size_t kept=0; if(!images[n]) return;
+    for(size_t i=0;i<f->image_count;++i) if(f->images[i].image!=images[n]) f->images[kept++]=f->images[i];
+    f->image_count=kept; images[n]->gone=true; km_image_unref(images[n]); images[n]=NULL;
+}
+/* The cells of images shown by placeholders, one row of each. */
+static void put_holders(KmFrame *f) {
+    const KmCell blank=KM_CELL_DEFAULT; unsigned y=0; holder_rows=0;
+    for(unsigned row=0;row<f->rows;++row) for(unsigned x=0;x<f->cols;++x) if(km_frame_cell(f,x,row)->flags&KM_CELL_IMAGE) *km_frame_cell(f,x,row)=blank;
+    for(size_t i=0;i<f->image_count && y<f->rows;++i) {
+        const KmFrameImage *p=&f->images[i]; unsigned x=0; if(!p->holders) continue;
+        for(;x<p->how.cols && x<f->cols;++x) {
+            KmCell c=blank; size_t n=km_utf8_encode(KM_HOLDER,c.text); n+=km_utf8_encode(km_holder_mark(0),c.text+n); n+=km_utf8_encode(km_holder_mark(x),c.text+n);
+            c.size=(uint8_t)n; c.flags=KM_CELL_IMAGE; c.fg=(int32_t)i+1; *km_frame_cell(f,x,y)=c;
+        }
+        if(x<f->cols && km_frame_cell(f,x,y)->flags&KM_CELL_PADDING) *km_frame_cell(f,x,y)=blank;
+        holder_rows=++y;
+    }
+}
+static void change_images(KmFrame *f) {
+    for(unsigned n=any(3);n--;) switch(any(6)) {
+        case 0: case 1: random_part(f); break;
+        case 2: if(f->image_count) { f->images[any((unsigned)f->image_count)]=f->images[f->image_count-1]; --f->image_count; } break;
+        case 3: drop_image(f,any(IMAGES)); break;
+        case 4: if(f->image_count) { KmFrameImage *p=&f->images[any((unsigned)f->image_count)],to=*p; to.x=any(f->cols); to.y=any(f->rows); if(part_fits(f,&to,p)) *p=to; } break;
+        default: for(size_t i=0;i<f->image_count;++i) { KmFrameImage *p=&f->images[i],to=*p; if(to.y) --to.y; if(part_fits(f,&to,p)) *p=to; } break; /* as after a new line */
+    }
+    put_holders(f);
+}
+static void draw(KmTty *t, KmFrame *f) {
+    /* The compositor writes such rows every time. */
+    if(holder_rows) memset(f->changed,true,holder_rows);
+    km_tty_draw(t,f);
+}
+/* Every part at its place, and nothing else. */
+static bool check_images(const KmTty *t, const Terminal *m, const Type *type, const KmFrame *f, unsigned long seed, int step) {
+    const TermImages *there=&m->images; unsigned count=0; const char *wrong=NULL;
+    if(!pictures) return true;
+    if(sixels) for(unsigned y=0;y<t->rows && !wrong;++y) for(unsigned x=0;x<t->cols;++x) {
+        unsigned want=0; for(size_t i=0;i<f->image_count;++i) { const KmFrameImage *p=&f->images[i]; if(x>=p->x && x<p->x+p->cols && y>=p->y && y<p->y+p->rows) want=p->image->id+1; }
+        if(there->pixels[y*t->cols+x]!=want) wrong=want?"a Sixel image is damaged":"a Sixel image is still there";
+    }
+    else for(size_t i=0;i<f->image_count && !wrong;++i) {
+        const KmFrameImage *p=&f->images[i]; int32_t image=0,place=0; bool found=false;
+        if(p->holders && !km_tty_holder(t,(unsigned)i+1,&image,&place)) { wrong="no numbers for placeholders"; break; }
+        for(unsigned k=0;k<there->place_count && !found;++k) {
+            const TermPlace *g=&there->places[k]; if(p->holders!=g->holders) continue;
+            if(p->holders) { found=g->image==((uint32_t)image&0xffffff) && g->id==((uint32_t)place&0xffffff) && g->cols_asked==p->how.cols && g->rows_asked==p->how.rows; continue; }
+            found=g->x==(int)p->x && g->y==(int)p->y && g->from_x==p->from_x*CELL_WIDTH && g->from_y==p->from_y*CELL_HEIGHT && g->width==p->cols*CELL_WIDTH &&
+                g->height==p->rows*CELL_HEIGHT && g->z==p->how.z && !g->left && !g->top && !g->cols_asked && !g->rows_asked;
+        }
+        if(!found) wrong="an image is not where it should be"; else ++count;
+    }
+    if(!wrong && !sixels && count!=there->place_count) wrong="images that nobody wants";
+    if(wrong) fprintf(stderr,"%s, seed %lu, step %d: %s\n",type->name,seed,step,wrong);
+    return !wrong;
+}
+
 static int32_t plain_colour(int32_t c) {
     if(c&KM_COLOUR_256 && !(c&KM_COLOUR_RGB)) { int n=c&0xff; return n<8?n:n<16?90+n-8:c; }
     return c;
@@ -169,24 +262,31 @@ static bool run(const Type *type, unsigned long seed, int steps) {
     KmBuf out={0}; Terminal m={.am=type->am,.xenl=type->xenl,.bce=type->bce,.narrow_emoji=type->narrow_emoji,.wide_emoji=type->wide_emoji};
     KmTtyConfig config={.term="test",.capabilities=type->caps,.features=type->features,.utf8=type->utf8,.escape_time_ms=10};
     KmTty *t=km_tty_new(&config,NULL,NULL,&out,NULL); KmFrame *f=km_frame_new(cols,rows); bool good=true;
+    sixels=type->features && strstr(type->features,"sixel"); pictures=sixels || (type->features && strstr(type->features,",kitty")) || !strcmp(type->name,"xterm, images"); holder_rows=0;
+    if(pictures) { m.images.cell_width=CELL_WIDTH; m.images.cell_height=CELL_HEIGHT; km_tty_cell_size(t,CELL_WIDTH,CELL_HEIGHT); }
     term_init(&m,cols,rows);
     km_tty_resize(t,cols,rows); km_tty_start(t); random_frame(f);
     for(int step=0;step<steps && good;++step) {
         if(step) change_frame(f);
+        if(pictures) change_images(f);
         if(any(40)==0) { km_tty_invalidate(t); term_garbage(&m,step+1u); }
         if(any(60)==0 && km_tty_has(t,KM_TTYC_SGR0)) { static const char raw[]="\033[3;3H\033[31mx"; km_tty_raw(t,raw,sizeof(raw)-1); km_tty_invalidate(t); }
         if(any(80)==0) {
             cols=1+any(any(6)?80:4); rows=2+any(24); term_free(&m); term_init(&m,cols,rows);
-            km_frame_resize(f,cols,rows); random_frame(f); km_tty_resize(t,cols,rows);
+            km_frame_resize(f,cols,rows); random_frame(f); km_tty_resize(t,cols,rows); holder_rows=0;
         }
         if(drawn) mark(f);
-        remember(f); km_tty_draw(t,f);
+        remember(f); draw(t,f);
+        for(int more=0;more<200 && km_tty_sending(t);++more) if(km_tty_send(t)) draw(t,f);
         term_write(&m,(const char *)km_buf_data(&out),km_buf_length(&out)); total+=km_buf_length(&out); full+=(size_t)cols*rows;
         km_buf_clear(&out);
-        good=check(t,&m,type,f,seed,step);
-        if(good) { if(other(2)) memset(f->changed,true,f->rows); km_tty_draw(t,f); if(km_buf_length(&out)) { fprintf(stderr,"%s, seed %lu, step %d: the same frame again sent \"%s\"\n",type->name,seed,step,visible(&out)); good=false; } }
+        good=check(t,&m,type,f,seed,step) && check_images(t,&m,type,f,seed,step);
+        if(good) { if(other(2)) memset(f->changed,true,f->rows); draw(t,f); if(km_buf_length(&out)) { fprintf(stderr,"%s, seed %lu, step %d: the same frame again sent \"%s\"\n",type->name,seed,step,visible(&out)); good=false; } }
     }
-    km_tty_stop(t); km_tty_free(t); km_frame_free(f); km_buf_free(&out); term_free(&m);
+    km_tty_stop(t); term_write(&m,(const char *)km_buf_data(&out),km_buf_length(&out));
+    if(good && pictures && (m.images.image_count || m.images.place_count)) { fprintf(stderr,"%s, seed %lu: images are left at the end\n",type->name,seed); good=false; }
+    for(unsigned i=0;i<IMAGES;++i) drop_image(f,i);
+    km_tty_free(t); km_frame_free(f); km_buf_free(&out); term_free(&m);
     return good;
 }
 int main(int argc, char **argv) {
