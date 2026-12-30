@@ -248,7 +248,7 @@ static _Noreturn void run_program(KmPane *p, const KmSession *s, KmEnviron *envi
 }
 /* Starts the program in a pane that has a place and a size. */
 static bool start(KmPane *p, const KmSpawn *how, bool again, char **error) {
-    KmSession *s=how->session; KmClient *c=how->client;
+    KmSession *s=how->session; KmClient *c=how->asked;
     if(how->command_count) {
         KmStrings words={0};
         for(unsigned i=0;i<how->command_count;++i) km_strings_add(&words,how->command[i]);

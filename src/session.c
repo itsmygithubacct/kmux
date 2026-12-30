@@ -215,6 +215,11 @@ void km_group_synchronise(KmSession *from) {
         KmSession *s=from->group->sessions.items[i]; if(s!=from) copy_places(from,s);
     }
 }
+void km_group_follow(KmSession *s) {
+    for(size_t i=0;s->group && i<s->group->sessions.count;++i) {
+        KmSession *from=s->group->sessions.items[i]; if(from!=s) { copy_places(from,s); return; }
+    }
+}
 void km_session_redraw(KmSession *s) {
     for(size_t i=0;i<km_server.clients.count;++i) { KmClient *c=km_server.clients.items[i]; if(c->session==s) km_client_redraw(c); }
 }
