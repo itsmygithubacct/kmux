@@ -88,7 +88,7 @@ const char *km_tty_type(const KmTty *);             /* what the terminal said it
  * Looks in TERMINFO, ~/.terminfo, TERMINFO_DIRS and the usual system folders. No library.
  * -1 and *error if the entry is missing. */
 int km_terminfo_read(const char *term, KmStrings *capabilities, char **error);
-/* Expand a parameterised string (tparm). Returns bytes added. */
+/* Expand a parameterised string (tparm). Returns bytes added. Strings: 0 if not all of them are used. */
 size_t km_terminfo_expand(KmBuf *out, const char *format, const int *params, unsigned count);
 size_t km_terminfo_expand_strings(KmBuf *out, const char *format, const char *const *params, unsigned count);
 #endif

@@ -307,9 +307,23 @@ size_t km_terminfo_expand(KmBuf *out, const char *format, const int *numbers, un
     for(unsigned i=0;i<count;++i) params[i].number=numbers[i];
     return expand(out,format,params,count);
 }
+/* Whether each of so many parameters is used, and as a string. Otherwise ncurses, and so tmux, do not use the string at all. */
+static bool takes_strings(const char *p, unsigned count) {
+    unsigned seen=0,last=0;
+    for(;*p;++p) {
+        if(*p!='%') continue;
+        if(!*++p) break;
+        if(*p=='p' && p[1]>='1' && p[1]<='9') { last=(unsigned)(*++p-'0'); if(last>count) return false; continue; }
+        while(*p && strchr(":-+# .0123456789",*p)) ++p;
+        if(!*p) break;
+        if((*p=='s' || *p=='l') && last) seen|=1u<<(last-1);
+    }
+    return seen==(1u<<count)-1;
+}
 size_t km_terminfo_expand_strings(KmBuf *out, const char *format, const char *const *strings, unsigned count) {
     Value params[9]={{NULL,0}};
     if(count>9) count=9;
+    if(!takes_strings(format,count)) return 0;
     for(unsigned i=0;i<count;++i) params[i].text=strings[i];
     return expand(out,format,params,count);
 }

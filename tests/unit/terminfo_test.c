@@ -107,7 +107,8 @@ int main(int argc, char **argv) {
     CHECK_TEXT(expand("%?%p1%t%?%p2%tboth%eone%;%enone%;.",1,1,0),"both."); CHECK_TEXT(expand("%?%p1%t%?%p2%tboth%eone%;%enone%;.",1,0,0),"one.");
     CHECK_TEXT(expand("%?%p1%t%?%p2%tboth%eone%;%enone%;.",0,1,0),"none.");
     CHECK_TEXT(expand("%",0,0,0),""); CHECK_TEXT(expand("%p",0,0,0),""); CHECK_TEXT(expand("%?%p1%t",0,0,0),""); CHECK_TEXT(expand("%999999999999999d%'",0,0,0)+254,"0");
-    CHECK_TEXT(expand_strings("\033]52;%p1%s;%p2%s\a","c","aGk="),"\033]52;c;aGk=\a");
+    CHECK_TEXT(expand_strings("\033]52;%p1%s;%p2%s\a","c","aGk="),"\033]52;c;aGk=\a"); CHECK_TEXT(expand_strings("%p1%:-5s|%p2%s","c","d"),"c    |d");
+    CHECK_TEXT(expand_strings("bad","c","d"),""); CHECK_TEXT(expand_strings("%p1%s","c","d"),""); CHECK_TEXT(expand_strings("%p1%s%p2%d","c","d"),""); CHECK_TEXT(expand_strings("%p1%s%p2%s%p3%s","c","d"),"");
     static const char link[]="\033]8;%?%p1%l%tid=%p1%s%;;%p2%s\033\\";
     CHECK_TEXT(expand_strings(link,"","http://x"),"\033]8;;http://x\033\\"); CHECK_TEXT(expand_strings(link,"7","u"),"\033]8;id=7;u\033\\");
     /* Any format is safe, whatever the parameters are. */
