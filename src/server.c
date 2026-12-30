@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #define _GNU_SOURCE
+#include "access.h"
 #include "bindings.h"
 #include "buffers.h"
 #include "config.h"
@@ -62,7 +63,7 @@ static void accept_client(void *data, int fd, short events) {
     }
     if(km_server.exiting) { close(client); return; }
     KmClient *c=km_client_new(client);
-    if(!km_server_user_allowed(c->user)) km_client_exit(c,1,"access not allowed");
+    if(!km_access_join(c)) km_client_exit(c,1,"access not allowed");
 }
 
 static void listen_on(int fd) {
@@ -79,14 +80,6 @@ static void mark_socket(void) {
     if(any) mode|=(mode&(S_IRUSR|S_IRGRP|S_IROTH))>>2; else mode&=~(mode_t)(S_IXUSR|S_IXGRP|S_IXOTH);
     chmod(km_server.socket_path,mode);
 }
-static KmList allowed_users; /* uid+1 as pointers; see server-access */
-bool km_server_user_allowed(uid_t user) {
-    return !user || user==getuid() || km_list_index(&allowed_users,(void *)((uintptr_t)user+1))<allowed_users.count;
-}
-void km_server_allow_user(uid_t user, bool allow) {
-    void *item=(void *)((uintptr_t)user+1); km_list_remove(&allowed_users,item); if(allow) km_list_add(&allowed_users,item);
-}
-
 KmScope km_scope(KmClient *c, KmSession *s, KmWinlink *l, KmPane *p) {
     if(l && !s) s=l->session;
     if(!s && p && c && c->session && km_window_place_in(p->window,c->session)) s=c->session;

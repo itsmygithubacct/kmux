@@ -41,6 +41,8 @@ void km_queue_client_lost(KmClient *); /* what is left fails */
 void km_item_hook(KmItem *, const char *name, const KmScope *);
 /* Runs a hook after an item, or in the server's queue. Adds to formats. */
 void km_hook_run(KmItem *after, const char *name, const KmScope *, KmFormat *formats);
+/* The same for a text of commands. name is only for the log. */
+void km_hook_text(KmItem *after, const char *name, const char *text, const KmOrigin *);
 
 /* Text for whoever asked: the client's stdout, a control reply, the message line or a pager in the
  * pane, whichever fits. error also makes the client exit with 1. */
