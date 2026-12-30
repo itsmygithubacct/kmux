@@ -20,6 +20,10 @@ struct KmItem {
     KmState *state; KmCommandList *list; unsigned group; bool waiting; void *data;
     KmResult (*callback)(struct KmItem *, void *); const char *name;
     struct KmQueue *queue; struct KmItem *next; uint64_t number; int64_t time; bool from_control;
+    /* A command that waits for a prompt sets takes_keys: keys that were typed before the prompt was there wait
+     * behind the command, and it needs them. offer is set for keys. It gives data to a prompt, once, and
+     * returns true if that used it (and has freed it). */
+    bool takes_keys; bool (*offer)(struct KmItem *, void *);
     bool fired,continued; struct KmItem *inserted; /* for queue.c */
 };
 typedef struct {                 /* where a list comes from; all may be zero */
@@ -31,6 +35,8 @@ KmQueue *km_queue_new(KmClient *);
 void km_queue_free(KmQueue *);
 void km_queue_append(KmClient * /* NULL: the server */, KmCommandList *, const KmOrigin *);
 void km_queue_append_callback(KmClient *, const char *name, KmResult (*)(KmItem *, void *), void *);
+/* A key: see offer in KmItem. */
+void km_queue_append_key(KmClient *, KmResult (*)(KmItem *, void *), bool (*offer)(KmItem *, void *), void *);
 void km_queue_insert(KmItem *after, KmCommandList *, const KmOrigin *); /* NULL origin: the same state */
 void km_queue_insert_callback(KmItem *after, const char *name, KmResult (*)(KmItem *, void *), void *);
 void km_item_continue(KmItem *);
