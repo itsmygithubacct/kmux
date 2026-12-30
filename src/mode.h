@@ -15,6 +15,8 @@ typedef struct KmMode {
     void (*command)(KmPane *, KmClient *, KmArgs *, const KmMouse *); /* send-keys -X */
     void (*formats)(KmPane *, KmFormat *);
     void (*output)(KmPane *);                     /* the program wrote something */
+    /* Only copy and view mode, for the scroll bar: lines above the view, and all of the history. */
+    void (*history)(KmPane *, unsigned *offset, unsigned *lines);
 } KmMode;
 bool km_mode_open(KmPane *, const KmMode *, KmItem *, const KmScope *, KmArgs *); /* false if it is open already */
 void km_mode_close(KmPane *);                     /* back to the mode below, or the program */
