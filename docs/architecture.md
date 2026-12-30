@@ -16,16 +16,18 @@ kmux is new code that behaves like tmux 3.8a. This page is for people who change
 | Module | Files in `src/` | Knows about |
 | --- | --- | --- |
 | Base | `base` `loop` `stream` `wire` | Nothing else |
-| Text and screens | `utf8` `colour` `links` `grid` `screen` `vt` | Base |
-| Client terminal | `terminfo` `keys` `tty` | Base, cells and frames |
-| Compositor | `compose` `compose_map` | Cells, screens, frames, layout places. No server objects |
-| Language | `args` `parse` `command` `options` `options_table` `style` `format` | Base. Reaches objects only through callbacks |
-| Layout | `layout` `layout_floating` `layout_named` `layout_text` `json` | Base. Works on numbers, not panes |
-| Objects | `model` `session` `window` `pane` `spawn` `environ` | All of the above |
+| Text and screens | `utf8*` `colour*` `links` `grid*` `screen*` `image*` `vt*` | Base |
+| Client terminal | `terminfo` `keys*` `tty*` | Base, cells and frames |
+| Compositor | `compose*` | Cells, screens, frames, layout places. No server objects |
+| Language | `args` `parse` `command` `options*` `style*` `format*` | Base. Reaches objects only through callbacks |
+| Layout | `layout*` `json` | Base. Works on numbers, not panes |
+| Objects | `model` `session` `window` `pane` `program` `environ` `buffers` `bindings*` | All of the above |
 | Prompts | `prompt` `prompt_text` `prompt_complete` `prompt_draw` `prompt_history` | Options, formats and command names. Not where they are shown |
-| Server | `server` `client` `queue` `target` `variables` `draw` `status` `input` `prompt_pane` | Objects |
-| Modes | `mode` `tree` `tree_draw` `choose_*` `switcher` `customize*` `editor` | Objects and prompts |
+| Server | `server` `client` `queue` `target` `variables*` `events` `monitor` `jobs` `files` `access` `config` `draw` `status` `input` `mouse` `control` `prompt_pane` | Objects |
+| On top of panes | `overlay` `menu` `popup` `box` | Objects and the parser for programs |
+| Modes | `mode` `copy*` `clock` `panes_mode` `tree` `tree_draw` `choose_*` `switcher` `customize*` `editor` | Objects and prompts |
 | Commands | `cmd_*` `command_table` | Everything |
+| The program | `main` `front` | `front` is the client process. It knows only the language and the messages in `wire.h` |
 
 Modules use each other only through their headers. A module that would need to know about an object
 from a lower row takes a callback instead.
@@ -53,6 +55,22 @@ the terminal writer leaves those alone. They are drawn again when the prompt clo
 The history file belongs to the user. It is written only if all of it was read and nobody has changed it since. If
 it did change, it is read again and the new lines are put after it. The new file gets a name of its own first and
 then takes the place of the old one.
+
+## Menus, popups and other things on top
+
+A menu (`menu.h`) belongs to a window. Every client that shows the window sees it and can use it, and its place is one
+in the window. A popup (`overlay.h`, `popup.c`) belongs to one client, lies over everything and is placed on the terminal.
+Both keep their own `KmScreen`, and `draw.c` puts these into the scene, so nothing below has to be drawn again or stopped.
+
+A popup runs a program as a pane does. `program.c` starts one for both. The rest differs: a popup has no number, no
+options and no history, and its program does not learn about other kinds of clients. `KmVtHost` in `popup.c` says what the
+program may do outside its box: nearly nothing.
+
+`taken()` in `input.c` is the order in which keys are offered: message, popup, dead or modal pane, menu, prompts, and then
+the key tables. A command that ran before a key can open a menu, so all but the prompts are asked again when it is the
+key's turn.
+
+`display-panes` and `clock-mode` are modes of a pane (`panes_mode.c`, `clock.c`), as in tmux 3.8a. They share the big digits.
 
 ## Lists to choose from
 
@@ -97,4 +115,5 @@ virtual machine, because panes run shells and commands from test input.
 |---|---|
 | `compare.py` | The same steps with both, with attached clients, their screens and control mode |
 | `compare_commands.py` | Many command lines with both, comparing output, errors and exit status. A new command line is one more line in `GROUPS` |
+| `hostile_client.py` | Broken and hostile messages to a kmux built with `SANITIZE=1`. Looks for crashes, a server that stops answering and descriptors left open |
 | `random_commands.py` | Random commands in a kmux built with `SANITIZE=1`, looking for crashes and servers that stop answering |

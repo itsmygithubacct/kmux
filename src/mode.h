@@ -6,7 +6,7 @@
 /* Something shown in a pane instead of its program: copy mode, choose modes, the clock. A mode draws in its
  * own screen, pane->mode_screen. The program keeps running behind it. */
 typedef struct KmMode {
-    const char *name,*default_format; bool hides_border_status /* while its pane is zoomed */,
+    const char *name,*default_format; bool hides_border_status /* and scroll bars, while its pane is zoomed */,
          no_stack; /* another mode replaces it instead of lying on top */
     bool (*open)(KmPane *, KmItem *, const KmScope *, KmArgs *); /* sets mode_data and mode_screen */
     void (*close)(KmPane *);                      /* frees mode_data; the caller frees the screen */
@@ -30,6 +30,7 @@ bool km_mode_open(KmPane *, const KmMode *, KmItem *, const KmScope *, KmArgs *)
 void km_mode_close(KmPane *);                     /* back to the mode below, or the program */
 void km_mode_close_all(KmPane *);
 void km_mode_free_all(KmPane *);   /* the same without events, for a pane that is being freed */
+const KmScreen *km_mode_screen_below(const KmPane *); /* what is under the top mode: another one, or the program */
 size_t km_mode_depth(const KmPane *);
 void km_modes_update(const KmClient *);           /* calls update() for the panes it shows */
 #endif

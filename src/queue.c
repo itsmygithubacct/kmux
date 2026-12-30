@@ -14,7 +14,8 @@
 
 struct KmState { unsigned references; KmScope current; KmKey key; KmMouse mouse; bool from_control,no_hooks,repeat; KmFormat *formats; };
 struct KmQueue { KmClient *client; KmItem *first,*running; bool active; };
-static KmQueue server_queue; static unsigned next_group; static uint64_t next_number;
+static KmQueue server_queue; static KmList lost; /* clients that have gone while a command of theirs still waits, for a job or a pane */
+static unsigned next_group; static uint64_t next_number;
 
 KmQueue *km_queue_new(KmClient *c) { KmQueue *q=km_alloc(sizeof(*q)); q->client=c; return q; }
 static KmQueue *queue_of(KmClient *c) { return c?c->queue:&server_queue; }
@@ -196,9 +197,16 @@ void km_queues_run(void) {
         for(size_t n=0;n<km_server.clients.count;++n) km_list_add(&clients,km_client_ref(km_server.clients.items[n]));
         for(size_t n=0;n<clients.count;++n) { KmClient *c=clients.items[n]; done+=run_queue(c->queue); km_client_unref(c); }
         km_list_free(&clients);
+        for(size_t n=0;n<lost.count;) {
+            KmClient *c=lost.items[n]; done+=run_queue(c->queue);
+            if(c->queue->first) ++n; else { km_list_remove(&lost,c); km_client_unref(c); }
+        }
     } while(done);
 }
-void km_queue_client_lost(KmClient *c) { run_queue(c->queue); }
+void km_queue_client_lost(KmClient *c) {
+    run_queue(c->queue);
+    if(c->queue->first) km_list_add(&lost,km_client_ref(c));
+}
 
 void km_item_print(KmItem *i, const char *format, ...) {
     va_list ap; va_start(ap,format); char *text=km_vprintf(format,ap); va_end(ap);

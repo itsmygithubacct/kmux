@@ -17,6 +17,7 @@ typedef enum {
     /* Client to server, later. */
     KM_MSG_RESIZE, KM_MSG_WAKEUP, KM_MSG_UNLOCK,
     KM_MSG_FILE_DATA, KM_MSG_FILE_END,   /* value: stream; END has errno in flags, 0 if fine */
+    KM_MSG_LEAVING,   /* the client was told to stop. value and text as in EXIT, which is the answer */
     /* Server to client. */
     KM_MSG_ATTACHED=100, /* the server now uses the terminal */
     KM_MSG_OUTPUT,       /* value: 1 or 2, for stdout or stderr */

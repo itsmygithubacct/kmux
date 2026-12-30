@@ -5,7 +5,7 @@
 Does the same things with tmux and with kmux and shows where the results differ. An attached client runs
 in a pane of a third server, always the reference, so that its real screen can be read. Only for a VM:
 the programs under test start shells. Exit status: 0 the same, 1 differences."""
-import difflib, os, re, subprocess, sys, tempfile, time
+import difflib, os, re, signal, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 def visible(line, state):
@@ -700,6 +700,19 @@ def copy_buffers(s):
         s.run("copy-mode"); s.run("send-keys", "-X", "history-top"); s.run("send-keys", "-X", "begin-selection"); s.run("send-keys", "-N", "3", "-X", "cursor-right"); x(s, *c, shot=False); shown(" ".join(c).replace(s.folder, ""))
     s.close()
 
+@group
+def signals(s):
+    """What clients say and return when they are told to stop."""
+    s.run("new-session", "-d", "-s", "one", "cat")
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        for words in (["wait-for", "never"], ["-C", "attach-session"]):
+            p = subprocess.Popen([*s.command, *words], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=s.env, cwd=s.folder)
+            time.sleep(0.6); p.send_signal(sig); text = p.communicate(timeout=5)[0].decode(errors="replace")
+            s.note(f"{sig.name} for {words[0]}: {p.returncode}", text.split("\n")[-2] if "\n" in text else text)
+        s.open("attach-session", "-t", "one"); s.settle()
+        for line in s.run("list-clients", "-F", "#{client_pid}", show=False).split(): os.kill(int(line), sig)
+        time.sleep(0.5); s.screen(f"{sig.name} for a client on a terminal")
+    s.run("list-clients"); s.close()
 
 @group
 def tree_menu(s):
@@ -715,6 +728,206 @@ def tree_menu(s):
     s.run("choose-buffer", "-F", "#{buffer_sample}"); menu("of a buffer", 20, 2, "t"); menu("deletes", 20, 1, "d"); menu("closes", 20, 1, "Escape"); s.keys("q")
     s.run("choose-client", "-F", "client"); menu("of a client", 20, 1, "t"); s.keys("q")
     s.run("customize-mode"); menu("of an option", 20, 2, "Right"); menu("on a heading", 10, 1, "Escape"); s.close()
+
+def started(s, *args):
+    """A command that waits, such as display-popup. Its status comes from ended()."""
+    p = subprocess.Popen([*s.command, *args], env=s.env, cwd=s.folder, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    time.sleep(0.2); s.settle(); return p
+def ended(s, p):
+    try: text, status = p.communicate(timeout=3)[0], p.returncode
+    except subprocess.TimeoutExpired: p.kill(); text, status = p.communicate()[0], "STILL WAITS"
+    s.note("ended", f"{text}status {status}")
+def overlay_setup(s, *options, cols=80, rows=24):
+    s.open("new-session", "-s", "one", "-n", "first", "printf 'left\\nsecond line\\n'; exec cat", cols=cols, rows=rows)
+    for o in options: s.run("set", "-g", *o.split(" ", 1), show=False)
+    s.run("split-window", "-dh", "-t", "one:first", "printf 'right\\n'; exec cat", show=False); s.run("new-window", "-d", "-n", "second", "exec cat", show=False); s.settle()
+ITEMS = ("First", "f", "set -g @r first", "Second one", "C-b", "set -g @r second", "", "-Not this", "n", "set -g @r wrong", "#{window_name} here", "Enter", "set -g @r '#{window_name}'", "Last", "", "set -g @r last")
+def picked(s): s.screen("then"); s.run("show", "-gqv", "@r"); s.run("set", "-gu", "@r", show=False)
+
+@group
+def menu_keys(s):
+    overlay_setup(s); menu = ("display-menu", "-T", "#[fg=red]A #{pane_index} title")
+    s.run(*menu, *ITEMS); s.screen("open", styles=True)
+    for key in ("Down", "Down", "j", "k", "Up", "Up", "Home", "End", "NPage", "PPage", "g", "G", "Tab", "BTab", "x"): s.keys(key); s.screen(key, styles=True)
+    s.keys("f"); picked(s)
+    for keys in (["Escape"], ["q"], ["C-c"], ["C-b"], ["Enter"], ["Down", "Down", "Enter"], ["End", "Enter"], ["C-n", "C-m"], ["n"], ["Tab", "Tab", "Tab", "Tab", "Tab"], ["BSpace"]):
+        s.run(*menu, *ITEMS, show=False); s.keys(*keys); picked(s); s.keys("Escape")
+    for choice in ("-", "1", "2", "3", "99", "-1", "x", "4294967296"): s.run(*menu, "-C", choice, *ITEMS); s.screen("choice " + choice, styles=True); s.keys("q")
+    s.close()
+
+@group
+def menu_errors(s):
+    overlay_setup(s); s.run("display-menu", "a"); s.run("display-menu", "a", "b"); s.run("display-menu", ""); s.run("display-menu", "-b", "what", "a", "a", ""); s.run("display-menu"); s.run("display-menu", "-c", "nobody", "a", "a", "")
+    s.run("display-menu", "-t", "nowhere", "a", "a", ""); s.run("display-menu", "", "", "a", "a", "", "", "", "b", "b", "", ""); s.screen("lines", styles=True); s.keys("q")
+    s.run("display-menu", "#{?0,x,}", "a", "kill-server"); s.screen("nothing left"); s.run("display-menu", "a", "a", "no-such-command"); s.keys("a"); s.screen("bad command"); s.keys("q")
+    s.run("display-menu", "a", "a", "display-message -p '#{menu}' ; set -g @r two"); s.keys("a"); picked(s); s.keys("q"); s.close()
+
+@group
+def menu_places(s):
+    overlay_setup(s, "status 2"); items = ("One", "1", "", "Two", "2", "")
+    for x in ("C", "R", "P", "M", "L", "W", "0", "7", "200", "-5", "#{popup_pane_right}", "#{e|-:#{popup_width},3}"): s.run("display-menu", "-t", ":.1", "-x", x, *items, show=False); s.screen("x " + x); s.keys("q")
+    for y in ("C", "P", "M", "L", "S", "W", "0", "9", "200", "-5", "#{popup_pane_top}", "#{popup_height}"): s.run("display-menu", "-t", ":.1", "-y", y, *items, show=False); s.screen("y " + y); s.keys("q")
+    s.run("set", "-g", "status-position", "top")
+    for x, y in (("W", "W"), ("P", "S"), ("R", "P"), ("C", "C")): s.run("display-menu", "-x", x, "-y", y, *items, show=False); s.screen(f"top {x} {y}"); s.keys("q")
+    s.run("display-menu", "-t", ":second", *items); s.screen("other window"); s.run("select-window", "-t", ":second"); s.screen("the other window", styles=True); s.keys("q"); s.screen("gone"); s.close()
+
+@group
+def menu_looks(s):
+    overlay_setup(s, "menu-style fg=yellow,bg=blue", "menu-selected-style fg=black,bg=green,bold", "menu-border-style fg=red")
+    for lines in ("single", "double", "heavy", "simple", "rounded", "padded", "none"): s.run("display-menu", "-b", lines, "-T", "#[align=centre]Title", *ITEMS, show=False); s.screen(lines, styles=True); s.keys("q")
+    s.run("set", "-g", "menu-border-lines", "double"); s.run("display-menu", "-s", "fg=cyan", "-H", "bg=magenta", "-S", "bg=white", "-T", "#[align=right,fg=red]right", *ITEMS); s.screen("own styles", styles=True); s.keys("q")
+    s.run("display-menu", "-T", "a title much longer than the names", "#[fg=red]red#[default] plain", "r", "", "a\u6f22\u5b57", "w", "", "#[align=right]right", "M-C-x", ""); s.screen("styled names", styles=True); s.keys("q")
+    s.run("display-menu", "x" * 100, "F12", "", "y" * 73, "F12", "", "-" + "z" * 90, "", ""); s.screen("too long", styles=True); s.keys("q"); s.close()
+
+@group
+def menu_small(s):
+    overlay_setup(s, cols=30, rows=8); many = [x for i in range(12) for x in (f"Item number {i}", str(i % 10), f"set -g @r {i}")]
+    s.run("display-menu", *many); s.screen("too high"); s.keys("Up"); s.screen("last"); s.keys("Enter"); picked(s); s.run("display-menu", "-x", "R", "-y", "S", *ITEMS); s.screen("fits")
+    s.out("resize-window", "-x", "20", "-y", "6"); s.screen("smaller", styles=True); s.out("resize-window", "-x", "50", "-y", "20"); s.screen("larger", styles=True); s.keys("f"); picked(s); s.close()
+
+@group
+def menu_mouse_held(s):
+    """A menu that a mouse button opened: it goes when the button does, or stays with -O."""
+    overlay_setup(s, "mouse on"); items = "First f 'set -g @r first' '' Second s 'set -g @r second' Third t 'set -g @r third'"
+    s.run("bind", "-n", "MouseDown3Pane", "display-menu -x M -y M -T 'over #{mouse_x} #{pane_index}' " + items); s.run("bind", "-n", "MouseDown2Pane", "display-menu -O -x M -y M " + items)
+    clicked(s, (2, 20, 8, "M")); s.screen("down", styles=True); clicked(s, (34, 20, 9, "M")); s.screen("first", styles=True); clicked(s, (34, 20, 10, "M"), (34, 20, 11, "M")); s.screen("second", styles=True); clicked(s, (2, 20, 11, "m")); picked(s)
+    clicked(s, (2, 60, 8, "M"), (34, 5, 5, "M")); s.screen("outside", styles=True); clicked(s, (2, 5, 5, "m")); picked(s); clicked(s, (2, 20, 8, "M"), (2, 20, 8, "m")); s.screen("let go at once"); s.keys("q")
+    clicked(s, (1, 20, 8, "M"), (1, 20, 8, "m")); s.screen("stays", styles=True); clicked(s, (35, 20, 12, "M")); s.screen("moved", styles=True); clicked(s, (0, 20, 12, "M"), (0, 20, 12, "m")); picked(s)
+    clicked(s, (1, 20, 8, "M"), (1, 20, 8, "m"), (0, 70, 20, "M"), (0, 70, 20, "m")); s.screen("click outside"); s.keys("q")
+    for extra in ([], ["-M"], ["-O"], ["-MO"]):
+        s.run("display-menu", *extra, "-x", "0", "-y", "5", *ITEMS); clicked(s, (35, 5, 4, "M")); s.screen("move", styles=True); clicked(s, (0, 5, 4, "M")); s.screen("press"); clicked(s, (0, 5, 4, "m")); picked(s)
+        clicked(s, (2, 50, 20, "M"), (2, 50, 20, "m")); s.screen("third button"); s.keys("q"); time.sleep(0.4)
+    s.close()
+
+@group
+def menu_defaults(s):
+    """The menus of the default bindings."""
+    overlay_setup(s, "mouse on")
+    for x, y in ((10, 5), (60, 5), (40, 5), (3, 24), (10, 24), (20, 24)): clicked(s, (2, x, y, "M")); s.screen(f"at {x},{y}", styles=True); clicked(s, (2, x, y, "m")); s.keys("q"); time.sleep(0.4)
+    s.keys("C-b", "<"); s.screen("window menu", styles=True); s.keys("q"); s.keys("C-b", ">"); s.screen("pane menu", styles=True); s.keys("h"); s.screen("split"); s.close()
+
+@group
+def menu_with_others(s):
+    """A menu while something else happens in the window."""
+    overlay_setup(s); s.run("display-menu", *ITEMS); s.run("send-keys", "-t", ":.0", "below", "Enter"); s.screen("output below"); s.run("select-window", "-t", ":second"); s.screen("other window"); s.keys("typed"); s.run("select-window", "-t", ":first"); s.screen("back"); s.keys("q")
+    s.run("display-menu", *ITEMS); s.run("display-menu", "Other", "o", "set -g @r other"); s.screen("second menu"); s.keys("o"); picked(s); s.run("display-menu", *ITEMS); s.run("display-message", "a message"); s.screen("message", styles=True); s.keys("j"); s.screen("key"); s.keys("q")
+    s.run("display-menu", *ITEMS); s.run("command-prompt"); s.screen("prompt"); s.keys("a"); s.screen("typed"); s.keys("q"); s.keys("Escape"); s.run("display-menu", *ITEMS); s.run("kill-pane", "-t", ":.0"); s.screen("pane gone"); s.keys("f"); picked(s)
+    s.run("display-menu", *ITEMS); s.run("copy-mode"); s.screen("copy mode"); s.keys("q"); s.keys("q"); s.screen("left"); s.run("display-menu", *ITEMS); s.run("kill-window"); s.screen("window gone"); s.close()
+
+@group
+def popup_basic(s):
+    overlay_setup(s); p = started(s, "display-popup", "printf 'in \\033[31mred\\033[m\\n'; cat"); s.screen("open", styles=True); s.text("typed"); s.keys("Enter"); s.screen("typed", styles=True); s.run("send-keys", "-t", ":.0", "below", "Enter"); s.screen("output below")
+    s.keys("C-c"); s.screen("ended"); ended(s, p)
+    for args in (["-E", "exit 3"], ["-EE", "exit 3"], ["-EE", "exit 0"], ["-E", "kill -9 $$"], ["true"], ["-k", "true"], ["-Ek", "exit 2"]):
+        p = started(s, "display-popup", *args); s.screen(" ".join(args)); s.keys("x"); s.screen("x"); s.keys("Escape"); s.screen("Escape"); ended(s, p)
+    p = started(s, "display-popup", "-E", "cat -v"); s.keys("Escape"); s.keys("Up", "F1", "M-x", "C-Left", "Enter"); s.screen("keys go in"); s.run("display-popup", "-C"); s.screen("closed"); ended(s, p); s.run("display-popup", "-C"); s.close()
+
+@group
+def popup_program(s):
+    """What the program finds."""
+    overlay_setup(s); s.run("set-environment", "FROM", "session")
+    for args in (["echo $0 $FROM $X $PWD $SHELL; stty size; stty -a | grep erase; tty | sed s/[0-9]*//g; echo pane $TMUX_PANE"], ["-e", "X=1", "-e", "FROM=me", "-d", "/", "echo $FROM $X $PWD"], ["-d", "/no/such", "pwd"], ["echo", "two  words", "$HOME"], ["-d", "#{pane_index}", "pwd"], ["/no/such/program"], ["no-such", "program"]):
+        p = started(s, "display-popup", *args); s.screen(" ".join(args)); s.keys("Escape"); ended(s, p)
+    p = started(s, "display-popup"); s.text("echo $0 $-"); s.keys("Enter"); s.screen("a shell"); s.text("exit 4"); s.keys("Enter"); s.screen("left"); s.keys("Escape"); ended(s, p)
+    s.run("set", "-g", "default-command", "echo the default; cat"); p = started(s, "display-popup"); s.screen("default-command"); s.keys("C-c"); s.keys("q"); s.screen("q"); s.keys("C-c"); ended(s, p)
+    p = started(s, "display-popup", "-E", "sleep 100"); s.run("kill-window", "-t", ":second"); s.screen("a window goes"); s.run("detach-client"); s.screen("detached"); ended(s, p); s.close()
+
+@group
+def popup_places(s):
+    overlay_setup(s, "status 2")
+    for args in ("-x C -y C", "-x R -y P", "-x P -y S", "-x W -y W", "-x M -y M", "-x L -y L", "-x 0 -y 0", "-x 200 -y 200", "-x 5 -y 12 -w 20 -h 5", "-w 100% -h 100%", "-w 3 -h 3", "-w 2 -h 2", "-w 1 -h 1", "-B -w 1 -h 1", "-B -w 10 -h 2", "-w 50% -h 30%", "-x #{popup_pane_right} -y #{popup_pane_top}", "-t :.1 -x P -y P -w 10 -h 4"):
+        p = started(s, "display-popup", *args.split(), "printf text; sleep 100"); s.screen(args); s.run("display-popup", "-C", show=False); ended(s, p)
+    for args in ("-w 0", "-w 81", "-h 25", "-w 101%", "-h x", "-w -1", "-b what", "-h 0%"): s.run("display-popup", *args.split(), "true")
+    s.run("set", "-g", "status-position", "top")
+    for args in ("-x C -y C", "-x W -y W", "-x P -y S", "-x R -y P"): p = started(s, "display-popup", *args.split(), "printf text; sleep 100"); s.screen("top " + args); s.run("display-popup", "-C", show=False); ended(s, p)
+    s.close()
+
+@group
+def popup_looks(s):
+    overlay_setup(s, "popup-style fg=yellow,bg=blue", "popup-border-style fg=red,bold"); draws = "printf 'a\\033[32mb\\033[41mc\\033[m d\\033[7me\\033[m\\033[1;34mf\\033[m\\033[90mg\\033[38;5;200mh\\033[m\\n\u6f22x\\n'; sleep 100"
+    for lines in ("single", "double", "heavy", "simple", "rounded", "padded", "none"): p = started(s, "display-popup", "-b", lines, "-T", "#[align=centre]Title #{pane_index}", draws); s.screen(lines, styles=True); s.run("display-popup", "-C", show=False); ended(s, p)
+    p = started(s, "display-popup", "-B", "-s", "bg=cyan", draws); s.screen("no border", styles=True); s.run("display-popup", "-C", show=False); ended(s, p); s.run("set", "-g", "pane-colours[2]", "#112233")
+    p = started(s, "display-popup", "-s", "fg=white", "-S", "bg=green", draws); s.screen("own styles", styles=True)
+    s.run("display-popup", "-T", "new title"); s.screen("title", styles=True); s.run("display-popup", "-b", "double", "-S", "fg=blue"); s.screen("border", styles=True); s.run("display-popup", "-B"); s.screen("without", styles=True); s.run("display-popup", "-b", "single", "-s", "bg=red"); s.screen("with", styles=True); s.run("display-popup", "-C", show=False); ended(s, p); s.close()
+
+@group
+def popup_change(s):
+    overlay_setup(s); p = started(s, "display-popup", "cat"); s.run("display-popup", "-E", "ignored"); s.keys("Escape"); s.screen("Escape goes in"); s.run("display-popup", "-N"); s.keys("Escape"); s.screen("Escape closes"); ended(s, p)
+    p = started(s, "display-popup", "-E", "stty size; cat"); s.run("display-popup", "-B", "-k"); s.screen("without a border"); s.run("display-popup", "-b", "heavy"); s.keys("C-c"); s.screen("ended"); s.keys("x"); s.screen("x"); ended(s, p); s.close()
+
+@group
+def popup_mouse(s):
+    overlay_setup(s, "mouse on"); p = started(s, "display-popup", "-x", "10", "-y", "15", "-w", "30", "-h", "8", "trap 'stty size' WINCH; stty size; printf '\\033[?1002h\\033[?1006h'; while :; do read x; echo; done"); s.screen("open")
+    clicked(s, (0, 20, 8, "M"), (32, 25, 10, "M"), (32, 30, 12, "M")); s.screen("inside"); clicked(s, (0, 30, 12, "m"), (0, 60, 20, "M"), (0, 60, 20, "m")); s.screen("outside")
+    for name, events in {"by the top": [(0, 15, 8, "M"), (32, 20, 5, "M"), (32, 40, 10, "M"), (0, 40, 10, "m")], "too far": [(0, 40, 10, "M"), (32, 1, 1, "M"), (32, 80, 24, "M"), (32, 30, 12, "M"), (0, 30, 12, "m")],
+                         "with meta": [(8, 35, 14, "M"), (40, 45, 15, "M"), (8, 45, 15, "m")], "size with meta": [(10, 45, 15, "M"), (42, 50, 18, "M"), (42, 60, 20, "M"), (10, 60, 20, "m")]}.items():
+        time.sleep(0.4); clicked(s, *events); s.screen(name)
+    for button in (0, 1, 2):
+        s.run("display-popup", "-C", show=False); ended(s, p); p = started(s, "display-popup", "-x", "10", "-y", "15", "-w", "30", "-h", "8", "cat")
+        for name, x, y in (("left", 11, 12), ("right", 40, 12), ("top", 20, 8), ("bottom", 20, 15), ("corner", 40, 15)): time.sleep(0.4); clicked(s, (button, x, y, "M"), (button + 32, x + 3, y + 1, "M"), (button + 32, x + 4, y + 2, "M"), (button, x + 4, y + 2, "m")); s.screen(f"{button} {name}")
+    s.run("display-popup", "-C", show=False); ended(s, p); s.close()
+
+@group
+def popup_resize(s):
+    overlay_setup(s); p = started(s, "display-popup", "-x", "30", "-y", "20", "-w", "40", "-h", "10", "trap 'stty size' WINCH; stty size; while :; do read x; done"); s.screen("open")
+    for cols, rows in ((60, 24), (30, 12), (10, 5), (3, 3), (90, 30)): s.out("resize-window", "-x", str(cols), "-y", str(rows)); s.screen(f"{cols}x{rows}")
+    s.run("display-popup", "-C"); ended(s, p); s.close()
+
+@group
+def popup_with_others(s):
+    overlay_setup(s); p = started(s, "display-popup", "cat"); s.run("display-message", "a message"); s.screen("message"); s.keys("a"); s.screen("key"); s.run("display-menu", *ITEMS); s.screen("menu below"); s.keys("f"); s.screen("not for the menu")
+    s.run("select-window", "-t", ":second"); s.screen("other window"); s.run("select-window", "-t", ":first"); s.keys("C-b", "c"); s.screen("prefix goes in"); s.run("command-prompt"); s.screen("a prompt closes it"); ended(s, p); s.keys("Escape"); s.keys("q")
+    p = started(s, "display-popup", "printf '\\033[?2004h'; cat -v"); s.run("set-buffer", "x"); s.out("set-buffer", "pasted\ntext"); s.out("paste-buffer", "-p"); s.settle(); s.screen("paste"); s.run("display-popup", "-C"); ended(s, p)
+    p = started(s, "display-popup", "printf '\\033]52;c;aGVsbG8=\\007\\033[6n\\033[c\\033]11;?\\007'; cat -v"); s.screen("asks"); s.run("show-buffer"); s.run("display-popup", "-C"); s.run("set", "-g", "set-clipboard", "on"); ended(s, p)
+    p = started(s, "display-popup", "printf '\\033]52;c;aGVsbG8=\\007'; cat -v"); s.run("show-buffer"); s.run("display-popup", "-C"); ended(s, p)
+    p = started(s, "display-popup", "printf '\\033[?1049h\\033[?25lfull\\033[5;5Hscreen\\033]2;title\\007'; cat"); s.screen("full screen"); s.run("display-message", "-p", "#{pane_title}"); s.run("kill-session"); s.screen("session gone"); ended(s, p); s.close()
+
+@group
+def panes_numbers(s):
+    overlay_setup(s); s.run("display-panes", "-d", "0"); s.screen("open", styles=True); s.run("list-panes", "-F", "#{pane_index} #{pane_mode} #{window_zoomed_flag} #{pane_width}x#{pane_height} #{pane_unzoomed_width}x#{pane_unzoomed_height}"); s.keys("1"); s.screen("one"); s.run("display-message", "-p", "#{pane_index}")
+    s.run("split-window", "-d", "exec cat"); s.run("split-window", "-dh", "-t", ":.0", "exec cat"); s.run("split-window", "-d", "-t", ":.1", "exec cat"); s.run("display-panes", "-d", "0"); s.screen("five", styles=True)
+    for keys in (["9"], ["C-a"], ["Up"], ["z"]): s.keys(*keys); s.run("display-message", "-p", "#{pane_index} #{pane_mode}"); s.run("display-panes", "-d", "0", show=False)
+    s.keys("q"); s.run("display-panes", "-N", "-d", "0"); s.keys("1"); s.run("display-message", "-p", "#{pane_index} #{pane_mode}"); s.keys("q"); s.run("display-panes", "-d", "0", "kill-pane -t '%%'"); s.keys("0"); s.screen("killed")
+    s.run("display-panes", "-Z", "-d", "0"); s.screen("not zoomed", styles=True); s.keys("q"); s.run("display-panes", "-d", "x"); s.run("display-panes", "-d", "-1"); s.run("display-panes", "-d", "300", "-Z"); time.sleep(0.5); s.screen("time over")
+    s.run("display-panes", "-k", "-d", "0"); s.keys("q"); s.screen("pane gone"); s.run("display-panes", "-d", "0", "what %%"); s.keys("0"); s.screen("bad command"); s.close()
+
+@group
+def panes_shapes(s):
+    overlay_setup(s, "display-panes-border-style fg=red", "display-panes-active-colour green", "display-panes-colour cyan"); s.run("set", "-g", "display-panes-format", "#[align=centre]#{pane_id} #{pane_index}")
+    for i in range(11): s.run("split-window", "-d", "-t", ":.0", "exec cat", show=False); s.run("select-layout", "tiled", show=False)
+    s.run("display-panes", "-d", "0"); s.screen("letters", styles=True); s.keys("b"); s.run("display-message", "-p", "#{pane_index}")
+    for position in ("top", "bottom"): s.run("set", "-g", "pane-border-status", position); s.run("display-panes", "-d", "0"); s.screen(position, styles=True); s.out("resize-window", "-x", "40", "-y", "12"); s.screen("smaller " + position, styles=True); s.out("resize-window", "-x", "80", "-y", "24"); s.keys("q")
+    s.run("set", "-g", "pane-border-status", "off"); s.run("new-pane", "-d", "-x", "30", "-y", "8", "-X", "5", "-Y", "3", "exec cat"); s.run("new-pane", "-d", "-x", "20", "-y", "6", "-X", "60", "-Y", "18", "exec cat"); s.run("new-pane", "-d", "-x", "20", "-y", "5", "-X", "0", "-Y", "0", "exec cat")
+    s.run("display-panes", "-d", "0"); s.screen("floating", styles=True); s.keys("q"); s.run("select-window", "-t", ":second"); s.run("split-window", "-v"); s.run("display-panes", "-d", "0", "-s", ":first", "display-message 'chose %%'"); s.screen("another window", styles=True); s.keys("2"); s.screen("chosen"); s.close()
+
+@group
+def panes_mouse(s):
+    overlay_setup(s, "mouse on"); s.run("display-panes", "-d", "0"); clicked(s, (0, 60, 10, "M"), (0, 60, 10, "m")); s.screen("clicked"); s.run("display-message", "-p", "#{pane_index} #{pane_mode}"); time.sleep(0.4)
+    s.run("display-panes", "-d", "0"); clicked(s, (64, 10, 10, "M"), (0, 41, 5, "M"), (0, 41, 5, "m")); s.screen("wheel and border"); s.run("display-message", "-p", "#{pane_index} #{pane_mode}"); s.close()
+
+@group
+def clock(s):
+    """The time itself differs, so only what is around it and that the digits are there."""
+    overlay_setup(s, "clock-mode-colour red"); s.run("clock-mode"); s.run("display-message", "-p", "#{pane_mode} #{cursor_flag} #{pane_in_mode}"); s.note("dots", str("#" in s.out("capture-pane", "-p")))
+    s.keys("x"); s.screen("left"); s.run("clock-mode", "-t", ":.1"); s.run("clock-mode", "-t", ":.1"); s.run("display-message", "-p", "-t", ":.1", "#{pane_mode} #{pane_in_mode}"); s.run("send-keys", "-t", ":.1", "x"); s.screen("both left"); s.run("clock-mode", "extra")
+    for style in ("0", "1", "2", "3", "12", "24", "12-with-seconds", "x"): s.run("set", "-g", "clock-mode-style", style)
+    s.run("clock-mode"); s.out("resize-window", "-x", "20", "-y", "5"); s.settle(); s.note("small", re.sub(r"\d", "9", s.out("capture-pane", "-pe"))); s.close()
+
+@group
+def pasted_in_pane(s):
+    """Text pasted in the terminal, for a program that wants marks around it and one that does not."""
+    overlay_setup(s); s.out("set-buffer", "some\ttext"); s.run("respawn-pane", "-k", "cat -v"); s.settle(); s.out("paste-buffer", "-p"); s.keys("Enter"); s.screen("without")
+    s.run("respawn-pane", "-k", "printf '\\033[?2004h'; cat -v"); s.settle(); s.out("paste-buffer", "-p"); s.keys("Enter"); s.screen("with"); s.run("command-prompt"); s.out("paste-buffer", "-p"); s.settle(); s.screen("in a prompt"); s.keys("Escape")
+    s.run("display-menu", *ITEMS); s.out("set-buffer", "jxf rest"); s.out("paste-buffer", "-p"); s.settle(); s.screen("in a menu"); picked(s); s.close()
+
+@group
+def cursors(s):
+    """The shape and colour of the cursor from the options, as the terminal gets them."""
+    overlay_setup(s); look = lambda name: (s.settle(), s.note(name, s.out("display-message", "-p", "#{cursor_shape} #{cursor_blinking} #{cursor_colour} #{cursor_flag}")))
+    look("start")
+    for style in ("block", "blinking-block", "underline", "blinking-underline", "bar", "blinking-bar", "default"): s.run("set", "-g", "cursor-style", style); look(style)
+    s.run("set", "-g", "cursor-colour", "red"); look("red"); s.run("set", "-g", "cursor-style", "bar"); s.run("copy-mode"); look("copy mode"); s.keys("q"); s.run("set", "-p", "cursor-style", "underline"); s.run("set", "-p", "cursor-colour", "#00ff00"); look("of the pane")
+    p = started(s, "display-popup", "cat"); look("popup"); s.run("display-popup", "-C"); ended(s, p); s.run("respawn-pane", "-k", "printf '\\033[1 q\\033]12;blue\\007'; cat"); look("the program's"); s.run("command-prompt"); look("prompt"); s.close()
 
 def main():
     reference, candidate, *names = sys.argv[1:]
