@@ -28,12 +28,15 @@ struct KmPane {
     KmScreen *screen;            /* what the program draws */
     KmScreen *mode_screen;       /* copy mode and the like, shown instead when not NULL */
     const struct KmMode *mode; void *mode_data; /* top mode, see mode.h */
+    struct KmModeSaved *mode_below;
     KmVt *vt; KmPalette palette;
     KmStream *io;                /* the PTY; NULL before the start and after the end */
     pid_t pid; char tty[64];
     KmStrings command;           /* the words it was started with; empty for the default shell */
     char *shell,*start_path;
-    bool dead,empty,input_off,marked,style_changed; int exit_status; /* as from waitpid() */
+    bool dead;                   /* ended, and kept by remain-on-exit */
+    bool closed,reaped;          /* the PTY hung up; waitpid() gave exit_status. Both: it has ended */
+    bool empty,input_off,focused,style_changed; int exit_status;
     int64_t dead_time,activity_time;
     uint64_t output_bytes;       /* all output so far; control clients count from it */
     KmStream *pipe; pid_t pipe_pid; bool pipe_in; /* pipe-pane */
@@ -156,10 +159,18 @@ KmPane *km_window_pane_at(const KmWindow *, int x, int y);
 int km_window_pane_index(const KmWindow *, const KmPane *);
 KmPane *km_window_neighbour(const KmWindow *, const KmPane *, int dx, int dy);
 void km_window_remove_pane(KmWindow *, KmPane *);  /* the window goes when the last pane does */
+void km_window_close(KmWindow *);                  /* unlinks it everywhere */
+KmPane *km_window_zoomed_pane(const KmWindow *);   /* NULL if not zoomed */
 void km_window_zoom(KmWindow *, KmPane *);
 bool km_window_unzoom(KmWindow *);
 void km_window_alert(KmWindow *, unsigned alert);  /* follows monitor-*, *-action and visual-* */
 void km_window_clear_alerts(KmWindow *);
+void km_window_watch_silence(KmWindow *);          /* starts monitor-silence again */
+char *km_window_name_from(const char *command);    /* "vim" for "exec /usr/bin/vim -R x" */
+void km_window_check_name(KmWindow *);             /* automatic-rename, soon */
+KmBorderStatus km_window_border_status(const KmWindow *);
+/* The size for a new window, from window-size and default-size. */
+void km_window_default_size(KmClient *, KmSession *, unsigned *cols, unsigned *rows, unsigned *cell_width, unsigned *cell_height);
 /* Sizes every window that follows its clients. Call after a client or an option changed. */
 void km_windows_fit(void);
 KmWinlink *km_window_place_in(const KmWindow *, const KmSession *);
@@ -169,7 +180,9 @@ typedef struct {
     KmSession *session; KmWinlink *place; KmPane *beside; /* what it is created for */
     const char *const *command; unsigned command_count;   /* 0 uses default-command */
     const char *cwd,*name; const KmEnviron *environ;      /* may be NULL */
-    KmSplit split; int size; unsigned split_flags; bool empty,detached,zoom; int index;
+    KmSplit split; int size; unsigned split_flags; bool empty,detached,zoom,kill; int index;
+    bool floating,over_zoom,modal; int x,y; /* new-pane */
+    unsigned cols,rows;          /* of a floating pane; for a window 0 means window-size decides */
     KmClient *client;
 } KmSpawn;
 KmWinlink *km_spawn_window(const KmSpawn *, char **error);
@@ -181,7 +194,15 @@ KmScreen *km_pane_shown(const KmPane *);           /* the mode's screen or the p
 void km_pane_place(KmPane *, int x, int y, unsigned cols, unsigned rows, bool floating);
 void km_pane_key(KmPane *, KmClient *, KmKey, const KmMouse *); /* to the mode or the program */
 void km_pane_write(KmPane *, const void *, size_t); /* as if typed; follows synchronize-panes */
+void km_pane_focus(KmPane *);                      /* tells the program if it gained or lost focus; NULL is fine */
 void km_pane_exited(KmPane *, int status);
+void km_pane_close(KmPane *);                      /* the program is gone: remove the pane or keep it dead */
+void km_pane_options(KmPane *);                    /* apply options that the parser and palette use */
+KmEnviron *km_environ_for_programs(const KmSession *); /* global and session values, TERM, TMUX; caller frees */
+/* OSC 52 from a program: into a buffer and to the clients' terminals, if set-clipboard allows. */
+void km_pane_clipboard(KmPane *, const char *targets, const void *, size_t);
+/* A question from the program that a client's terminal decides, such as the background colour. */
+bool km_pane_answer(KmPane *, const char *what, unsigned index, bool bel);
 char *km_pane_current_command(const KmPane *);     /* from the terminal's foreground process */
 char *km_pane_current_path(const KmPane *);
 
@@ -201,6 +222,9 @@ void km_client_clear_message(KmClient *);
 void km_client_redraw(KmClient *);
 void km_client_redraw_status(KmClient *);
 void km_client_key(KmClient *, KmKey, const KmMouse *);
+const char *km_client_folder(const KmClient *, const KmSession *); /* where a new program starts */
+unsigned km_client_status_lines(const KmClient *); /* 0 to 5 */
+unsigned km_client_view_rows(const KmClient *);    /* rows left for the window */
 KmClient *km_client_find(const char *name);        /* name, tty or tty without /dev/ */
 
 /* Redraw everyone who shows it. The drawing itself happens before the loop sleeps. */
@@ -208,6 +232,9 @@ void km_session_redraw(KmSession *);
 void km_window_redraw(KmWindow *);
 void km_window_redraw_status(KmWindow *);
 void km_pane_redraw(KmPane *);
+
+/* control.c */
+void km_control_output(KmClient *, KmPane *, const void *, size_t);
 
 /* server.c */
 _Noreturn void km_server_run(int listener, char *socket_path, bool foreground);

@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: MIT */
+#ifndef KMUX_MODE_H
+#define KMUX_MODE_H
+#include "model.h"
+#include "queue.h"
+/* Something shown in a pane instead of its program: copy mode, choose modes, the clock. A mode draws in its
+ * own screen, pane->mode_screen. The program keeps running behind it. */
+typedef struct KmMode {
+    const char *name,*default_format;
+    bool (*open)(KmPane *, KmItem *, const KmScope *, KmArgs *); /* sets mode_data and mode_screen */
+    void (*close)(KmPane *);                      /* frees mode_data; the caller frees the screen */
+    void (*resize)(KmPane *, unsigned cols, unsigned rows);
+    void (*key)(KmPane *, KmClient *, KmKey, const KmMouse *);
+    const char *(*key_table)(KmPane *);           /* NULL: keys go to key() */
+    void (*command)(KmPane *, KmClient *, KmArgs *, const KmMouse *); /* send-keys -X */
+    void (*formats)(KmPane *, KmFormat *);
+    void (*output)(KmPane *);                     /* the program wrote something */
+} KmMode;
+bool km_mode_open(KmPane *, const KmMode *, KmItem *, const KmScope *, KmArgs *); /* false if it is open already */
+void km_mode_close(KmPane *);                     /* back to the mode below, or the program */
+void km_mode_close_all(KmPane *);
+size_t km_mode_depth(const KmPane *);
+#endif
