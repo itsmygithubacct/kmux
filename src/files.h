@@ -3,7 +3,8 @@
 #define KMUX_FILES_H
 #include "model.h"
 /* Reads and writes of whole files, done by the client process if there is one, so that "-" is its
- * stdin or stdout and rights are the user's; else by the server. path is already absolute or "-". */
+ * stdin or stdout and rights are the user's; else by the server. path is already absolute or "-".
+ * The callback can come before the call returns. */
 typedef void (*KmFileDone)(void *data, int error /* errno, 0 if fine */, KmBuf *contents /* of a read */);
 void km_file_read(KmClient * /* may be NULL */, const char *path, KmFileDone, void *data);
 void km_file_write(KmClient *, const char *path, bool append, const void *, size_t, KmFileDone /* may be NULL */, void *data);

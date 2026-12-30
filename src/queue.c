@@ -102,7 +102,7 @@ static bool hook_scope(KmItem *i, KmScope *out) {
     if(km_target_valid(&i->state->current)) { *out=i->state->current; return true; }
     return km_target_best(i->client,KM_FIND_QUIET,out);
 }
-static void command_hook(KmItem *i, const char *name, const KmScope *scope) {
+void km_item_hook(KmItem *i, const char *name, const KmScope *scope) {
     if(i->state->no_hooks) return;
     KmFormat *f=km_format_new(scope); const KmArgs *args=i->command->args; char key[32];
     char *text=km_args_print(args); km_format_add(f,"hook_arguments","%s",text); km_free(text);
@@ -137,10 +137,10 @@ static KmResult run_command(KmItem *i) {
         result=entry->run(i->command,i);
     KmScope scope;
     if(result!=KM_FAILED && entry->flags&KM_CMD_AFTER_HOOK && hook_scope(i,&scope)) {
-        char *hook=km_printf("after-%s",entry->name); command_hook(i,hook,&scope); km_free(hook);
+        char *hook=km_printf("after-%s",entry->name); km_item_hook(i,hook,&scope); km_free(hook);
     }
     i->client=asked;
-    if(result==KM_FAILED) command_hook(i,"command-error",hook_scope(i,&scope)?&scope:&(KmScope){0});
+    if(result==KM_FAILED) km_item_hook(i,"command-error",hook_scope(i,&scope)?&scope:&(KmScope){0});
     guard(i,result==KM_FAILED?"error":"end");
     return result;
 }

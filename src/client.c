@@ -135,7 +135,7 @@ static void terminal_stop(KmClient *c) {
     /* The setting is shared with the shell, which expects it as it was. */
     fcntl(fd,F_SETFL,c->old_status_flags);
 }
-static bool terminal_open(KmClient *c, char **error) {
+bool km_client_open(KmClient *c, char **error) {
     if(c->tty || c->flags&KM_CLIENT_CONTROL) return true;
     if(c->ttyname && !strcmp(c->ttyname,_PATH_TTY)) { *error=km_printf("can't use %s",c->ttyname); return false; }
     if(!(c->flags&KM_CLIENT_TERMINAL)) { *error=km_strdup("not a terminal"); return false; }
@@ -169,7 +169,7 @@ void km_client_resume(KmClient *c) {
 
 /* Attaching and leaving. */
 bool km_client_attach(KmClient *c, KmSession *s, char **error) {
-    if(!terminal_open(c,error)) return false;
+    if(!km_client_open(c,error)) return false;
     c->attached=true; km_peer_send(c->peer,KM_MSG_ATTACHED,0,0,"",0);
     km_client_set_session(c,s);
     km_notify("client-attached",s,NULL,NULL,c);

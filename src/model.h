@@ -162,6 +162,7 @@ KmGroup *km_group_find(const char *name);
 KmGroup *km_group_new(const char *name);
 void km_group_add(KmGroup *, KmSession *);
 void km_group_synchronise(KmSession *from);        /* the others get the same windows */
+void km_group_follow(KmSession *);                 /* the other way: this one gets the group's windows */
 void km_session_touch(KmSession *);                /* activity now */
 
 /* window.c */
@@ -201,7 +202,8 @@ typedef struct {
     KmSplit split; int size; unsigned split_flags; bool empty,detached,zoom,kill; int index;
     bool floating,over_zoom,modal; int x,y; /* new-pane */
     unsigned cols,rows;          /* of a floating pane; for a window 0 means window-size decides */
-    KmClient *client;
+    KmClient *client;            /* who will show it: for the size. May be NULL */
+    KmClient *asked;             /* who ran the command: for the folder and PATH. May be NULL */
 } KmSpawn;
 KmWinlink *km_spawn_window(const KmSpawn *, char **error);
 KmPane *km_spawn_pane(const KmSpawn *, char **error);
@@ -230,6 +232,7 @@ KmClient *km_client_new(int fd);
 KmClient *km_client_ref(KmClient *);
 void km_client_unref(KmClient *);
 void km_client_lost(KmClient *);
+bool km_client_open(KmClient *, char **error);     /* takes its terminal, before there is a session */
 bool km_client_attach(KmClient *, KmSession *, char **error); /* opens the terminal if needed */
 void km_client_set_session(KmClient *, KmSession *);          /* already attached */
 void km_client_detach(KmClient *, bool hangup, const char *command); /* command: detach-client -E */
