@@ -23,6 +23,7 @@
 #include "colour.h"
 #include "variables.h"
 #include <ctype.h>
+#include <stdlib.h>
 #include <string.h>
 
 struct KmTreeItem {
@@ -32,11 +33,13 @@ struct KmTreeItem {
     KmKey key; char *key_name;
 };
 typedef struct { KmTreeItem *item; unsigned depth; bool last,flat; } Line; /* flat: no sibling has children */
+typedef struct { uint64_t tag; size_t at; const KmTreeItem *item; } Saved;
 typedef enum { PREVIEW_OFF, PREVIEW_NORMAL, PREVIEW_BIG } Preview;
 struct KmTree {
     uint32_t id; unsigned references; bool closed; /* closed: only memory is left, for whoever still uses it */
     KmPane *pane; KmScreen *screen; const KmTreeKind *kind; void *data;
     KmList items,saved;                            /* saved: those of the time before, while a new list is made */
+    Saved *index; size_t indexed,index_capacity;   /* all of saved, sorted by tag: customize-mode has more than 1000 */
     Line *lines; unsigned count,capacity,depth;
     unsigned rows,offset,current;                  /* rows of the list itself */
     KmSort sort; Preview preview; const char *view; bool help,no_matches;
@@ -58,16 +61,26 @@ static void free_items(KmTree *t, KmList *list) {
     for(size_t i=0;i<list->count;++i) free_item(t,list->items[i]);
     km_list_free(list); *list=(KmList){0};
 }
-static KmTreeItem *find(const KmList *list, uint64_t tag) {
+static void index_saved(KmTree *t, const KmList *list) {
     for(size_t i=0;i<list->count;++i) {
-        KmTreeItem *item=list->items[i],*below;
-        if(item->tag==tag) return item;
-        if((below=find(&item->children,tag))) return below;
+        const KmTreeItem *item=list->items[i];
+        if(t->indexed==t->index_capacity) { t->index_capacity=t->index_capacity?t->index_capacity*2:64; t->index=km_realloc(t->index,t->index_capacity,sizeof(*t->index)); }
+        t->index[t->indexed]=(Saved){item->tag,t->indexed,item}; ++t->indexed;
+        index_saved(t,&item->children);
     }
-    return NULL;
+}
+static int compare_saved(const void *a, const void *b) {
+    const Saved *x=a,*y=b; if(x->tag!=y->tag) return x->tag<y->tag?-1:1;
+    return x->at<y->at?-1:x->at>y->at;
+}
+/* The first item with this tag in the list before. */
+static const KmTreeItem *find_saved(const KmTree *t, uint64_t tag) {
+    size_t low=0,high=t->indexed;
+    while(low<high) { size_t middle=low+(high-low)/2; if(t->index[middle].tag<tag) low=middle+1; else high=middle; }
+    return low<t->indexed && t->index[low].tag==tag?t->index[low].item:NULL;
 }
 KmTreeItem *km_tree_add(KmTree *t, KmTreeItem *parent, void *data, uint64_t tag, const char *name, const char *text, bool open) {
-    KmTreeItem *item=km_alloc(sizeof(*item)),*before=find(&t->saved,tag); KmList *list=parent?&parent->children:&t->items;
+    KmTreeItem *item=km_alloc(sizeof(*item)); const KmTreeItem *before=find_saved(t,tag); KmList *list=parent?&parent->children:&t->items;
     *item=(KmTreeItem){.parent=parent,.at=list->count,.data=data,.tag=tag,.name=km_strdup(name),.text=text?km_strdup(text):NULL,
                        .open=before?before->open:open,.tagged=before && before->tagged && (!parent || parent->open),.key=KM_KEY_NONE};
     km_list_add(list,item); return item;
@@ -138,10 +151,11 @@ void km_tree_build(KmTree *t) {
     if(t->closed) return;
     uint64_t tag=t->count?t->lines[t->current].item->tag:NO_TAG;
     t->saved=t->items; t->items=(KmList){0}; t->count=0; t->depth=0;
+    index_saved(t,&t->saved); if(t->indexed) qsort(t->index,t->indexed,sizeof(*t->index),compare_saved);
     t->kind->build(t->data,&t->sort,&tag,t->filter);
     t->no_matches=!t->items.count;
     if(t->no_matches) t->kind->build(t->data,&t->sort,&tag,NULL);
-    free_items(t,&t->saved);
+    t->indexed=0; free_items(t,&t->saved);
     add_lines(t,&t->items,0);
     if(t->count && tag==NO_TAG) tag=t->lines[t->current<t->count?t->current:0].item->tag;
     size_list(t); km_tree_go(t,tag); keep_in_view(t);
@@ -231,7 +245,7 @@ static void clear_prompt(KmTree *t) {
 }
 static void release(KmTree *t) {
     if(--t->references) return;
-    clear_prompt(t); free_items(t,&t->items); km_free(t->lines); km_free(t->search); km_free(t->filter);
+    clear_prompt(t); free_items(t,&t->items); km_free(t->index); km_free(t->lines); km_free(t->search); km_free(t->filter);
     if(t->kind->free_data) t->kind->free_data(t->data);
     km_free(t);
 }

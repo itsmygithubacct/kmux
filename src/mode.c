@@ -31,7 +31,8 @@ static void leave(KmPane *p) {
 }
 bool km_mode_open(KmPane *p, const KmMode *mode, KmItem *item, const KmScope *target, KmArgs *args) {
     if(p->mode==mode) return false;
-    if(p->mode && p->mode->no_stack) km_mode_close(p);
+    /* -k ends the pane when the mode closes, not when another takes its place: the pane is needed for that one. */
+    if(p->mode && p->mode->no_stack) { p->mode_kills=false; km_mode_close(p); }
     const char *before=p->mode?p->mode->name:NULL;
     Saved *below=NULL,*previous=NULL;
     for(Saved *s=p->mode_below;s;previous=s,s=s->below) if(s->mode==mode) { below=s; break; }

@@ -647,7 +647,9 @@ def copy_styles(s):
 def copy_keys(s):
     for keys, lists in (("emacs", ["Up", "C-a", "M-f", "C-Space", "M-f", "C-n", "C-e", "M-w", "M-<", "C-s", "l", "i", "Enter", "n", "N", "C-g", "f", "b", ";", ",", "g", "7", "Enter", "R", "M->", "C-r", "foo", "Enter", "PPage", "M-m", "C-Up", "C-l", "C-l", "3", "Up", "Escape"]),
                         ("vi", ["k", "0", "w", "e", "b", "v", "j", "$", "Escape", "V", "j", "o", "Enter", "g", "G", "g", "/", "foo", "Enter", "n", "N", "*", "#", "?", "red", "Enter", "f", "b", ";", ",", "t", "z", "%", "{", "}", "H", "M", "L", "5", "j", "C-u", "C-d", "C-v", "l", "l", "y", ":", "9", "Enter", "X", "M-x", "z", "P", "q"])):
-        copy_setup(s, "mode-keys " + keys)
+        # Not 60 columns: tmux loses the colour of a blank that is the last cell it has allocated for a line. It allocates quarters of the
+        # width, and "(jump forward) " is as long as a quarter of 60.
+        copy_setup(s, "mode-keys " + keys, cols=68)
         for key in lists:
             s.keys("-l", key) if len(key) == 3 and key.islower() else s.keys(key)
             if s.run("display-message", "-p", "#{pane_in_mode}", show=False).strip() == "0": s.run("copy-mode")
@@ -741,6 +743,7 @@ def ended(s, p):
     except subprocess.TimeoutExpired: p.kill(); text, status = p.communicate()[0], "STILL WAITS"
     s.note("ended", f"{text}status {status}")
 def overlay_setup(s, *options, cols=80, rows=24):
+    options = ("display-time 0", *options)
     s.open("new-session", "-s", "one", "-n", "first", "printf 'left\\nsecond line\\n'; exec cat", cols=cols, rows=rows)
     for o in options: s.run("set", "-g", *o.split(" ", 1), show=False)
     s.run("split-window", "-dh", "-t", "one:first", "printf 'right\\n'; exec cat", show=False); s.run("new-window", "-d", "-n", "second", "exec cat", show=False); s.settle()
@@ -780,7 +783,7 @@ def menu_looks(s):
     for lines in ("single", "double", "heavy", "simple", "rounded", "padded", "none"): s.run("display-menu", "-b", lines, "-T", "#[align=centre]Title", *ITEMS, show=False); s.screen(lines, styles=True); s.keys("q")
     s.run("set", "-g", "menu-border-lines", "double"); s.run("display-menu", "-s", "fg=cyan", "-H", "bg=magenta", "-S", "bg=white", "-T", "#[align=right,fg=red]right", *ITEMS); s.screen("own styles", styles=True); s.keys("q")
     s.run("display-menu", "-T", "a title much longer than the names", "#[fg=red]red#[default] plain", "r", "", "a\u6f22\u5b57", "w", "", "#[align=right]right", "M-C-x", ""); s.screen("styled names", styles=True); s.keys("q")
-    s.run("display-menu", "x" * 100, "F12", "", "y" * 73, "F12", "", "-" + "z" * 90, "", ""); s.screen("too long", styles=True); s.keys("q"); s.close()
+    s.run("display-menu", "".join(chr(33 + i) for i in range(1, 90) if chr(33 + i) not in "#;"), "F12", "", ("abcdefghij" * 8)[:73], "F12", "", "-" + "0123456789" * 9, "", ""); s.screen("too long", styles=True); s.keys("q"); s.close()
 
 @group
 def menu_small(s):
@@ -829,7 +832,7 @@ def popup_basic(s):
 def popup_program(s):
     """What the program finds."""
     overlay_setup(s); s.run("set-environment", "FROM", "session")
-    for args in (["echo $0 $FROM $X $PWD $SHELL; stty size; stty -a | grep erase; tty | sed s/[0-9]*//g; echo pane $TMUX_PANE"], ["-e", "X=1", "-e", "FROM=me", "-d", "/", "echo $FROM $X $PWD"], ["-d", "/no/such", "pwd"], ["echo", "two  words", "$HOME"], ["-d", "#{pane_index}", "pwd"], ["/no/such/program"], ["no-such", "program"]):
+    for args in (["echo $0 $FROM $X $SHELL; case $PWD in *popup_program-*) echo in its folder;; esac; stty size; stty -a | grep erase; tty | sed s/[0-9]*//g; echo pane $TMUX_PANE"], ["-e", "X=1", "-e", "FROM=me", "-d", "/", "echo $FROM $X $PWD"], ["-d", "/no/such", "pwd"], ["echo", "two  words", "$HOME"], ["-d", "#{pane_index}", "pwd"], ["/no/such/program"], ["no-such", "program"]):
         p = started(s, "display-popup", *args); s.screen(" ".join(args)); s.keys("Escape"); ended(s, p)
     p = started(s, "display-popup"); s.text("echo $0 $-"); s.keys("Enter"); s.screen("a shell"); s.text("exit 4"); s.keys("Enter"); s.screen("left"); s.keys("Escape"); ended(s, p)
     s.run("set", "-g", "default-command", "echo the default; cat"); p = started(s, "display-popup"); s.screen("default-command"); s.keys("C-c"); s.keys("q"); s.screen("q"); s.keys("C-c"); ended(s, p)
@@ -879,7 +882,7 @@ def popup_resize(s):
 @group
 def popup_with_others(s):
     overlay_setup(s); p = started(s, "display-popup", "cat"); s.run("display-message", "a message"); s.screen("message"); s.keys("a"); s.screen("key"); s.run("display-menu", *ITEMS); s.screen("menu below"); s.keys("f"); s.screen("not for the menu")
-    s.run("select-window", "-t", ":second"); s.screen("other window"); s.run("select-window", "-t", ":first"); s.keys("C-b", "c"); s.screen("prefix goes in"); s.run("command-prompt"); s.screen("a prompt closes it"); ended(s, p); s.keys("Escape"); s.keys("q")
+    s.run("select-window", "-t", ":second"); s.screen("other window"); s.run("select-window", "-t", ":first"); s.keys("C-b", "c"); s.screen("prefix goes in"); s.run("command-prompt"); s.screen("a prompt closes it"); ended(s, p); s.keys("q"); s.keys("Escape")
     p = started(s, "display-popup", "printf '\\033[?2004h'; cat -v"); s.run("set-buffer", "x"); s.out("set-buffer", "pasted\ntext"); s.out("paste-buffer", "-p"); s.settle(); s.screen("paste"); s.run("display-popup", "-C"); ended(s, p)
     p = started(s, "display-popup", "printf '\\033]52;c;aGVsbG8=\\007\\033[6n\\033[c\\033]11;?\\007'; cat -v"); s.screen("asks"); s.run("show-buffer"); s.run("display-popup", "-C"); s.run("set", "-g", "set-clipboard", "on"); ended(s, p)
     p = started(s, "display-popup", "printf '\\033]52;c;aGVsbG8=\\007'; cat -v"); s.run("show-buffer"); s.run("display-popup", "-C"); ended(s, p)

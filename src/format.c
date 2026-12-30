@@ -340,7 +340,8 @@ static void want(Wanted *w, const Modifier *m, State *s) {
 static bool find_raw(const KmFormat *f, const char *name, bool environment, char **text, int64_t *time) {
     static const char sets[]="vpwWsS";
     *text=NULL; *time=0;
-    for(const char *kind=sets;*kind && host->options;++kind) {
+    bool option=host->options && km_options_may_have(name);
+    for(const char *kind=sets;*kind && option;++kind) {
         const KmOptions *options=host->options(&f->scope,*kind);
         if(options && (*text=km_options_text(options,name))) return true;
     }

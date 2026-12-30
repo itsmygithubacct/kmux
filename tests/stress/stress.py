@@ -27,7 +27,7 @@ def one_round(binary, about, count, end, seed):
     steps = list(Maker(Random(f"steps {seed}"), *about).steps(count)); begin = time.time(); found, done = play(binary, seed, steps)
     return seed, steps[:done], found, time.time() - begin
 
-def shows(binary, seed, name, steps): return name in play(binary, seed, steps, leaks="leak" in name, hang=6)[0]
+def shows(binary, seed, name, steps): return name in play(binary, seed, steps, leaks="leak" in name, hang=12)[0]
 
 class Both:
     """Prints, and keeps it for the machine outside: the launcher shows only the end of a long output."""

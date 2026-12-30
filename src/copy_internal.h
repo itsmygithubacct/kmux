@@ -7,7 +7,11 @@
  *
  * The text is a screen with history. A line is a row of its grid, counted from the oldest one. The view starts
  * oy lines above the end of the history, and the cursor is at cx,cy in the view. Functions here only change
- * this state. Whoever was called from outside, a command, a timer or the mouse, calls copy_draw() at the end. */
+ * this state. Whoever was called from outside, a command, a timer or the mouse, calls copy_draw() at the end.
+ *
+ * The cursor can be in a row below the view, where nobody sees it: other-end, searches with emacs keys and moving in
+ * a pane of less than four rows put it there, as in tmux. But it is never below the text, which copy_stay_inside()
+ * takes care of. Many loops depend on that. */
 typedef struct { unsigned x,line; } Place;
 typedef enum { SELECT_CHAR, SELECT_WORD, SELECT_LINE } SelectBy;
 typedef enum { MARKS_NONE, MARKS_READY, MARKS_STALE } Marks;
@@ -80,6 +84,7 @@ void reader_indentation(Reader *);
 /* copy_move.c */
 unsigned copy_limit(const Copy *, unsigned line, bool one_more); /* the last column the cursor can have */
 void copy_set_cursor(Copy *, unsigned x, unsigned y);
+void copy_stay_inside(Copy *);                 /* after the view went down or the text changed */
 void copy_go_to(Copy *, unsigned x, unsigned line, bool quiet);  /* scrolls if needed; quiet: leaves the marks */
 void copy_go_line(Copy *, const char *number);
 void copy_up(Copy *, bool scroll);
