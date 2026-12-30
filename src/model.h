@@ -99,6 +99,7 @@ struct KmClient {
     int64_t created,activity_time; uint64_t activity_point; /* as in KmSession */
     unsigned cols,rows,cell_width,cell_height; /* of its terminal */
     KmTty *tty; KmStream *io; KmBuf out; KmFrame *frame; struct termios *termios;
+    bool window_sizes;           /* control mode: has asked for the size of a window at least once */
     bool redraw,redraw_status,changed_size,pasting; uint64_t written,discarded;
     int32_t fg,bg;               /* the terminal's own colours, KM_COLOUR_NONE if unknown */
     KmScreen *status[5]; char *status_text[5]; KmStyleRanges status_ranges[5]; KmCell status_base; KmTimer status_timer;
@@ -115,6 +116,7 @@ struct KmClient {
     enum { KM_THEME_UNKNOWN, KM_THEME_DARK, KM_THEME_LIGHT } theme;
     unsigned source_depth;       /* nested source-file commands */
     int exit_status; char *exit_message; bool attached; /* has shown a session */
+    KmTimer exit_timer; bool gave_up;
     bool started,exit_sent;      /* the terminal is ours now; the last message is sent */
     uint64_t user_keys;
     KmList files;                /* reads and writes the client does for the server, file.h */

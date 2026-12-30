@@ -17,6 +17,7 @@
  * OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 #define _GNU_SOURCE
+#include "control.h"
 #include "model.h"
 #include "queue.h"
 #include "utf8.h"
@@ -310,7 +311,7 @@ static bool ignored(const KmClient *c) {
         const KmClient *o=km_server.clients.items[i];
         if(o->session && !(o->flags&(NO_SIZE|KM_CLIENT_IGNORE_SIZE))) return true;
     }
-    return c->flags&KM_CLIENT_CONTROL && !c->changed_size;
+    return c->flags&KM_CLIENT_CONTROL && !c->changed_size && !c->window_sizes;
 }
 static bool shows(const KmClient *c, const KmWindow *w, bool only_current) {
     return only_current?c->session->current && c->session->current->window==w:km_window_place_in(w,c->session)!=NULL;
@@ -319,10 +320,19 @@ unsigned km_client_view_rows(const KmClient *c) {
     unsigned lines=c->flags&KM_CLIENT_CONTROL?0:km_client_status_lines(c);
     return c->rows>lines?c->rows-lines:c->rows;
 }
+/* No window is larger than a control client asked for it (refresh-client -C @N:XxY). */
+static void at_most(const KmWindow *w, bool only_current, unsigned *cols, unsigned *rows) {
+    for(size_t i=0;i<km_server.clients.count;++i) {
+        const KmClient *c=km_server.clients.items[i]; unsigned x,y;
+        if(!c->window_sizes || ignored(c) || !shows(c,w,only_current) || !km_control_size(c,w->id,&x,&y)) continue;
+        if(x && x<*cols) *cols=x;
+        if(y && y<*rows) *rows=y;
+    }
+}
 /* What window-size makes of the clients. add counts as attached to s already. */
 static bool wanted_size(const char *type, bool only_current, const KmClient *add, const KmSession *s,
                         const KmWindow *w, unsigned *cols, unsigned *rows, unsigned *cell_w, unsigned *cell_h) {
-    if(!strcmp(type,"manual")) { if(w) { *cols=w->manual_cols; *rows=w->manual_rows; } return w!=NULL; }
+    if(!strcmp(type,"manual")) { if(w) { *cols=w->manual_cols; *rows=w->manual_rows; at_most(w,only_current,cols,rows); } return w!=NULL; }
     bool largest=!strcmp(type,"largest"),latest=!strcmp(type,"latest"),any=false; unsigned with=0;
     if(latest && w) for(size_t i=0;i<km_server.clients.count;++i) {
         const KmClient *c=km_server.clients.items[i]; if(!ignored(c) && km_window_place_in(w,c->session)) ++with;
@@ -331,12 +341,14 @@ static bool wanted_size(const char *type, bool only_current, const KmClient *add
         const KmClient *c=km_server.clients.items[i];
         if(c!=add && (ignored(c) || (w?!shows(c,w,only_current):c->session!=s))) continue;
         if(latest && with>1 && c!=w->latest) continue;
-        unsigned x=c->cols,y=km_client_view_rows(c);
+        unsigned x,y;
+        if(!w || !km_control_size(c,w->id,&x,&y) || !x || !y) { x=c->cols; y=km_client_view_rows(c); }
         if(!any) { *cols=x; *rows=y; any=true; }
         else if(largest) { if(x>*cols) *cols=x; if(y>*rows) *rows=y; }
         else { if(x<*cols) *cols=x; if(y<*rows) *rows=y; }
         if(c->cell_width>*cell_w && c->cell_height>*cell_h) { *cell_w=c->cell_width; *cell_h=c->cell_height; }
     }
+    if(any && w) at_most(w,only_current,cols,rows);
     return any && *cols && *rows;
 }
 void km_window_default_size(KmClient *c, KmSession *s, unsigned *cols, unsigned *rows, unsigned *cell_w, unsigned *cell_h) {

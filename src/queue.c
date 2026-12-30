@@ -85,7 +85,7 @@ KmItem *km_queue_running(KmClient *c) { return queue_of(c)->running; }
 
 static void guard(KmItem *i, const char *word) {
     KmClient *c=i->client;
-    if(c && c->flags&KM_CLIENT_CONTROL) km_control_line(c,"%%%s %lld %llu %d",word,(long long)i->time,(unsigned long long)i->number,i->from_control);
+    if(c && c->flags&KM_CLIENT_CONTROL) km_control_guard(c,word,i->time,i->number,i->from_control);
 }
 static void remember(KmItem *i) {
     char *text=km_command_print(i->command); KmClient *c=i->client;
