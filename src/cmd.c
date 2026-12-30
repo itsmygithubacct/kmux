@@ -172,6 +172,10 @@ void km_deferred_free(KmDeferred *deferred) {
     km_client_unref(deferred->client);
     km_free(deferred->text); km_free(deferred->file); km_free(deferred);
 }
+char *km_deferred_name(const KmDeferred *deferred) {
+    if(!deferred->list) return km_strndup(deferred->text,strcspn(deferred->text," ,"));
+    return km_strdup(km_commands_count(deferred->list)?km_commands_at(deferred->list,0)->entry->name:"");
+}
 KmCommandList *km_argument_commands(KmCommand *command, KmItem *item, unsigned index, bool expand) {
     char *error; KmDeferred *deferred=km_deferred_new(command,item,index,"",false,expand);
     KmCommandList *list=km_deferred_commands(deferred,NULL,0,&error);
