@@ -27,7 +27,7 @@ def visible(line, state):
                 else: state[v] = str(v)
                 i += size
             continue
-        drawn = {str(k): v for k, v in state.items() if not (k == "fg" and part == " " and not {4, 7, 9} & state.keys())}
+        drawn = {str(k): v for k, v in state.items() if not (k in ("fg", 1, 2, 3) and part == " " and not {4, 7, 9} & state.keys())}
         if drawn != shown: out.append("<" + " ".join(v for _, v in sorted(drawn.items())) + ">"); shown = drawn
         out.append(part)
     # Blanks without a colour at the end: one draws them, the other leaves them out.
@@ -426,6 +426,91 @@ def larger_window(s):
     for way in ("-R", "-D", "-U", "-L"): s.run("refresh-client", "-t", "#{client_name}", way, "7", show=False); s.keys("C-b", "S-Right" if way == "-R" else "S-Down"); s.screen(way, styles=True)
     s.run("resize-window", "-x", "50", "-y", "15"); s.screen("smaller", styles=True); s.run("set", "-g", "fill-character", "#[fg=red]x"); s.screen("fill", styles=True); s.close()
 
+def list_setup(s, *more, cols=80, rows=24):
+    """Two sessions with windows and panes whose names and texts do not depend on time, and a client on the first."""
+    s.run("new-session", "-d", "-s", "one", "-n", "first", "-x", "80", "-y", "24", "echo pane A; exec cat", show=False)
+    s.run("new-window", "-d", "-t", "one:", "-n", "second", "echo pane B; exec cat", show=False)
+    s.run("split-window", "-d", "-t", "one:second", "echo pane C; exec cat", show=False)
+    s.run("new-session", "-d", "-s", "two", "-n", "third", "-x", "80", "-y", "24", "echo pane D; exec cat", show=False)
+    for pane, title in (("one:0.0", "ta"), ("one:1.0", "tb"), ("one:1.1", "tc"), ("two:0.0", "td")): s.run("select-pane", "-t", pane, "-T", title, show=False)
+    for line in more: s.run(*line, show=False)
+    s.open("attach-session", "-t", "one", cols=cols, rows=rows); s.settle()
+
+def pressed(s, *keys, styles=False):
+    """Each key alone, with the screen after it."""
+    for key in keys: s.keys(key); s.screen("after " + key, styles=styles)
+
+MODE = "#{pane_mode} #{pane_in_mode} #{window_zoomed_flag}"
+
+@group
+def tree_keys(s):
+    list_setup(s); s.run("choose-tree"); s.screen("choose-tree", styles=True); s.run("display-message", "-p", MODE)
+    pressed(s, "Down", "Right", "Down", "Right", "Down", "Down", "Left", "Left", "Up", "End", "Home", "M-+", "M--", styles=True)
+    pressed(s, "v", "v", "v", "O", "O", "O", "r", "n", "n", "t", "Down", "t", "T", "C-t", "T", "<", ">", "H", "F1", "q", "q"); s.run("display-message", "-p", MODE); s.close()
+
+@group
+def tree_choose(s):
+    list_setup(s); s.run("choose-tree", "-Zw"); s.screen("choose-tree -Zw", styles=True); s.run("display-message", "-p", MODE)
+    pressed(s, "Down", "Down", "Enter"); s.run("display-message", "-p", MODE + " #{window_name}"); s.run("choose-tree", "-s", "display-message 'got %%'"); pressed(s, "1"); s.screen("chosen")
+    s.run("choose-tree", "-F", "#{session_name}/#{window_index}/#{pane_index} #{tree_mode_format}", "-K", "#{line}", "-O", "name", "-r", "-w"); s.screen("own format"); pressed(s, "q")
+    s.run("choose-tree", "-N"); s.screen("no preview"); pressed(s, "q"); s.run("choose-tree", "-O", "bad"); s.run("choose-tree", "-f", "#{==:#{window_name},third}"); s.screen("filter"); pressed(s, "q")
+    s.run("choose-tree", "-f", "0"); s.screen("filter without matches"); pressed(s, "c", "q"); s.run("choose-tree", "-h"); pressed(s, "Right", "q"); s.close()
+
+@group
+def tree_prompts(s):
+    list_setup(s); s.run("choose-tree", "-w"); s.keys("C-s"); s.screen("search", styles=True); s.text("third"); s.keys("Enter"); s.screen("found"); pressed(s, "n", "N")
+    s.keys("f"); s.text("#{==:#{window_name},second}"); s.keys("Enter"); s.screen("filtered", styles=True); s.keys("f"); s.screen("filter again"); s.keys("Escape"); pressed(s, "c")
+    pressed(s, "Home", "Down", "x"); s.keys("n"); s.screen("not killed"); s.keys("x", "y"); s.screen("killed"); pressed(s, "End", "t", "Up", "t", "X"); s.keys("n"); s.screen("tagged not killed")
+    s.keys(":"); s.screen("command"); s.text("rename-window -t '%%' new"); s.keys("Enter"); s.screen("command ran"); 
+    # kmux shows the mark in the status line at once, tmux when it is drawn next.
+    tty = s.run("list-clients", "-F", "#{client_name}", show=False).strip()
+    for key in ("m", "M"): s.keys(key); s.run("refresh-client", "-t", tty, show=False); s.screen("after " + key)
+    pressed(s, "q"); s.run("list-windows", "-a", "-F", "#{session_name} #{window_name}"); s.close()
+
+@group
+def tree_follows(s):
+    """tmux makes the list again when a client on that window draws its status line."""
+    list_setup(s); again = lambda title: (s.run("refresh-client", "-t", tty, show=False), s.screen(title))
+    tty = s.run("list-clients", "-F", "#{client_name}", show=False).strip()
+    s.run("choose-tree", "-w"); s.settle(); s.run("new-window", "-d", "-t", "two:", "-n", "late", "exec cat"); again("window came")
+    s.run("kill-window", "-t", "one:second"); again("window gone"); s.run("rename-session", "-t", "two", "zwei"); again("renamed"); s.keys("End"); s.run("kill-session", "-t", "zwei"); again("session gone"); s.close()
+
+@group
+def tree_small(s):
+    list_setup(s, cols=30, rows=8); s.run("choose-tree", "-w"); s.screen("small", styles=True); pressed(s, "Down", "Down", "Down", "Down", "F1", "q", "q"); s.close()
+
+@group
+def buffer_list(s):
+    buffers = [("set-buffer", "-b", "b" + str(i), "text " + str(i) + "\nmore\ttab\033x") for i in range(4)]
+    s.run("start-server", show=False); list_setup(s, *buffers); s.run("choose-buffer", "-F", "#{buffer_name} #{buffer_size} #{buffer_sample}"); s.screen("choose-buffer", styles=True); s.run("display-message", "-p", MODE)
+    pressed(s, "Down", "O", "O", "r", "t", "d", "End", "d", "h", "F1", "q"); s.keys("C-s"); s.text("more"); s.keys("Enter"); s.screen("found in the data"); s.keys("Enter"); s.screen("pasted"); s.run("list-buffers", "-F", "#{buffer_name}")
+    s.run("choose-buffer", "-F", "x", "delete-buffer -b '%%'"); s.keys("Enter"); s.screen("own command"); s.run("list-buffers", "-F", "#{buffer_name}"); s.run("choose-buffer", "-F", "x"); pressed(s, "C-t", "D"); s.run("choose-buffer"); s.screen("no buffers"); s.close()
+
+@group
+def buffer_editor(s):
+    s.run("start-server", show=False); list_setup(s, ("set-buffer", "-b", "b", "old text"), ("set", "-s", "editor", "sh -c 'printf \"new text\\n\" > $0; read x'"))
+    s.run("choose-buffer", "-F", "#{buffer_name} #{buffer_size}"); s.keys("e"); s.settle(); s.run("list-panes", "-F", "#{pane_floating_flag} #{pane_width}x#{pane_height} #{pane_left},#{pane_top} #{pane_active}")
+    s.keys("Enter"); time.sleep(0.5); s.screen("edited"); s.run("show-buffer", "-b", "b"); s.keys("q"); s.close()
+
+@group
+def client_list(s):
+    list_setup(s); f = "#{client_session} #{client_width}"; s.run("choose-client", "-F", f); s.screen("choose-client", styles=True); s.run("display-message", "-p", MODE)
+    pressed(s, "O", "O", "O", "O", "t", "F1", "q", "q"); s.run("set", "-g", "status-position", "top"); s.run("set", "-g", "status", "2"); s.run("choose-client", "-F", f); s.screen("status at the top", styles=True); pressed(s, "d")
+    s.run("choose-client"); s.close()
+
+@group
+def switcher(s):
+    list_setup(s); s.run("switch-mode"); s.screen("switch-mode", styles=True); s.run("display-message", "-p", MODE); s.text("tw"); s.screen("typed", styles=True); pressed(s, "C-u", "Down", "Down", "Up", "Escape")
+    s.run("switch-mode", "-w"); s.screen("windows", styles=True); s.text("scd"); s.screen("fuzzy", styles=True); s.keys("Enter"); s.screen("switched"); s.run("display-message", "-p", MODE + " #{window_name}")
+    s.run("switch-mode", "-Zw", "-F", "#{window_index} #{window_name}", "display-message 'to %%'"); s.text("zzz"); s.screen("nothing"); pressed(s, "Enter", "BSpace", "C-u", "NPage", "PPage", "Enter"); s.close()
+
+@group
+def find_window(s):
+    list_setup(s)
+    for args in (["pane D"], ["-N", "sec"], ["-T", "tc"], ["-C", "pane"], ["-r", "^th"], ["-ri", "^TH"], ["-i", "SEC"], ["-Z", "A"], ["-CN", "first"], ["nothing"], []):
+        s.run("find-window", *args); s.screen("find-window " + " ".join(args)); s.run("display-message", "-p", MODE); s.keys("q")
+    s.close()
+
 def main():
     reference, candidate, *names = sys.argv[1:]
     with open("/sys/class/dmi/id/product_name") as f:
@@ -451,6 +536,8 @@ def main():
         diff = list(difflib.unified_diff(*both, "tmux", "kmux", lineterm="", n=2)); different += bool(diff)
         print(f"{'DIFFERENT' if diff else 'SAME'} {name}: {steps} steps")
         if diff: print("\n".join("    " + l for l in diff[:80]))
+        # Never lost, however much else is different.
+        for l in diff[80:][next((i for i, l in enumerate(diff[80:]) if "memory check" in l), len(diff)):][:45]: print("    " + l)
     print(f"groups the same: {len(names) - different}, different: {different}")
     return bool(different)
 sys.exit(main())

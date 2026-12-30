@@ -5,6 +5,7 @@
 #include "control.h"
 #include "events.h"
 #include "files.h"
+#include "mode.h"
 #include "prompt.h"
 #include "queue.h"
 #include <errno.h>
@@ -395,6 +396,10 @@ void km_clients_before_sleep(void) {
     km_control_before_sleep();
     KmList all={0};
     for(size_t i=0;i<km_server.clients.count;++i) km_list_add(&all,km_client_ref(km_server.clients.items[i]));
+    /* Before any is drawn, because a mode can be shown by several of them. */
+    for(size_t i=0;i<all.count;++i) {
+        KmClient *c=all.items[i]; if(c->redraw_status && c->started && !(c->flags&GONE) && !km_stream_pending(c->io)) km_modes_update(c);
+    }
     for(size_t i=0;i<all.count;++i) {
         KmClient *c=all.items[i];
         if(c->flags&KM_CLIENT_EXITING) finish_exit(c);

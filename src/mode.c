@@ -60,6 +60,11 @@ void km_mode_close(KmPane *p) {
 void km_mode_close_all(KmPane *p) {
     while(p->mode) { p->mode_kills=false; for(Saved *s=p->mode_below;s;s=s->below) s->kills=false; km_mode_close(p); }
 }
+void km_modes_update(const KmClient *c) {
+    if(!c->session || !c->session->current || c->flags&(KM_CLIENT_CONTROL|KM_CLIENT_SUSPENDED)) return;
+    const KmList *panes=&c->session->current->window->panes;
+    for(size_t i=0;i<panes->count;++i) { KmPane *p=panes->items[i]; if(p->mode && p->mode->update) p->mode->update(p); }
+}
 size_t km_mode_depth(const KmPane *p) {
     size_t n=p->mode!=NULL;
     for(const Saved *s=p->mode_below;s;s=s->below) ++n;

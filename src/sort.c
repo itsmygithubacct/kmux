@@ -32,6 +32,10 @@ KmSortOrder km_sort_order(const char *text) {
     for(size_t i=0;text && i<KM_COUNT(names);++i) if(!strcasecmp(text,names[i].name)) return names[i].order;
     return KM_SORT_NONE;
 }
+const char *km_sort_name(KmSortOrder order) {
+    static const char *const names[]={"","activity","creation","index","modifier","name","order","size","z"};
+    return names[order];
+}
 
 static int number(uint64_t a, uint64_t b) { return (a>b)-(a<b); }
 static int either(int first, int second) { return first?first:second; }
@@ -63,6 +67,7 @@ static int place(const void *x, const void *y, KmSortOrder order) {
     else if(order==KM_SORT_SIZE) result=number((uint64_t)aw->cols*aw->rows,(uint64_t)bw->cols*bw->rows);
     return either(result,strcmp(aw->name,bw->name));
 }
+bool km_sort_places_differ(const KmWinlink *a, const KmWinlink *b, KmSortOrder order) { return place(a,b,order)!=0; }
 int km_pane_level(const KmPane *pane) {
     const KmWindow *window=pane->window; int level=0; bool floats=false;
     size_t count=window->panes.count; uint32_t *ids=km_alloc((count+1)*sizeof(*ids));

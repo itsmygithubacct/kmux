@@ -17,6 +17,7 @@
  */
 #define _GNU_SOURCE
 #include "control.h"
+#include "editor.h"
 #include "events.h"
 #include "mode.h"
 #include "model.h"
@@ -214,7 +215,7 @@ bool km_pane_set_pipe(KmPane *p, int fd, bool in, bool out) {
 static void hung_up(void *data, int error) { KmPane *p=data; (void)error; p->closed=true; finish_if_ended(p); }
 static const KmStreamCallbacks stream_callbacks={.read=feed,.closed=hung_up};
 static void reaped(void *data, int status) {
-    KmPane *p=data;
+    KmPane *p=data; km_editor_exited(p,status);
     /* Background programs can hold the PTY open, but the pane belongs to the first one. */
     if(p->io) { uint32_t id=p->id; km_stream_drain(p->io); if(km_pane_by_id(id)!=p) return; }
     km_pane_exited(p,status);
@@ -269,6 +270,7 @@ void km_pane_free(KmPane *p) {
         km_item_continue(item);
     }
     km_prompt_free(p->prompt); p->prompt=NULL;
+    km_editor_pane_gone(p);
     km_mode_close_all(p); km_server_reaped_cancel(p); km_timer_stop(&p->bar.timer);
     km_style_ranges_free(&p->border_ranges);
     /* Closing the PTY sends SIGHUP to its foreground programs. */
