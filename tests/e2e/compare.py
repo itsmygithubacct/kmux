@@ -709,6 +709,9 @@ def signals(s):
     for sig in (signal.SIGTERM, signal.SIGHUP):
         for words in (["wait-for", "never"], ["-C", "attach-session"]):
             p = subprocess.Popen([*s.command, *words], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=s.env, cwd=s.folder)
+            # Not before the client can take it, which is late on a busy machine.
+            end = time.time() + 5; bit = 1 << (sig - 1)
+            while time.time() < end and not int(re.search(r"SigCgt:\s*(\w+)", open(f"/proc/{p.pid}/status").read())[1], 16) & bit: time.sleep(0.05)
             time.sleep(0.6); p.send_signal(sig); text = p.communicate(timeout=5)[0].decode(errors="replace")
             s.note(f"{sig.name} for {words[0]}: {p.returncode}", text.split("\n")[-2] if "\n" in text else text)
         s.open("attach-session", "-t", "one"); s.settle()
