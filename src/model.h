@@ -39,7 +39,7 @@ struct KmPane {
     bool empty,input_off,focused,style_changed; int exit_status;
     int64_t dead_time,activity_time;
     uint64_t output_bytes;       /* all output so far; control clients count from it */
-    KmStream *pipe; pid_t pipe_pid; bool pipe_in; /* pipe-pane */
+    KmStream *pipe; pid_t pipe_pid; bool pipe_out; /* pipe-pane; out: it gets what the program writes */
     uint64_t active_point;       /* larger means active more recently */
     /* new-pane: stays visible over a zoomed pane; and for a modal pane, gets every key, closes on
      * a click outside it, closes on Escape. */
@@ -110,6 +110,9 @@ struct KmClient {
     struct KmOverlay *overlay;   /* menu or popup, overlay.h */
     struct KmControl *control;   /* control mode, control.h */
     KmMouse mouse,click; KmTimer click_timer;
+    /* A command that follows the mouse until the button is released: mouse.c calls it for every drag instead
+     * of making a key. It clears itself to stop. drag_x and drag_y are where the drag began, in the window. */
+    void (*drag)(KmClient *, const KmMouse *); uint32_t drag_pane; unsigned drag_x,drag_y; bool dragging;
     unsigned view_x,view_y;      /* offset into a window larger than the terminal */
     KmWindow *view_window;       /* refresh-client -L and so on chose the offset for this one; else it follows the cursor */
     unsigned pause_after;        /* seconds, with KM_CLIENT_PAUSE_AFTER */
@@ -178,6 +181,12 @@ KmPane *km_window_pane_at(const KmWindow *, int x, int y);
 int km_window_pane_index(const KmWindow *, const KmPane *);
 KmPane *km_window_neighbour(const KmWindow *, const KmPane *, int dx, int dy);
 void km_window_remove_pane(KmWindow *, KmPane *);  /* the window goes when the last pane does */
+/* A pane leaves without ending, for join-pane and break-pane. The layouts are the caller's business; adopt
+ * expects the pane in the new window's layout already, and applies it. */
+void km_window_release_pane(KmWindow *, KmPane *);
+void km_window_adopt_pane(KmWindow *, KmPane *);
+/* The size of the largest or smallest client that shows it, or default-size; for resize-window. */
+void km_window_client_size(const KmWindow *, const KmSession *, bool largest, unsigned *cols, unsigned *rows);
 void km_window_close(KmWindow *);                  /* unlinks it everywhere */
 KmPane *km_window_zoomed_pane(const KmWindow *);   /* NULL if not zoomed */
 void km_window_zoom(KmWindow *, KmPane *);
@@ -201,7 +210,9 @@ typedef struct {
     const char *cwd,*name; const KmEnviron *environ;      /* may be NULL */
     KmSplit split; int size; unsigned split_flags; bool empty,detached,zoom,kill; int index;
     bool floating,over_zoom,modal; int x,y; /* new-pane */
-    unsigned cols,rows;          /* of a floating pane; for a window 0 means window-size decides */
+    unsigned cols,rows;          /* of a floating pane; for a window 0 means window-size decides. A floating
+                                  * pane without a size shares the place of beside, which floats too */
+    bool borderless;             /* it floats without a border */
     KmClient *client;            /* who will show it: for the size. May be NULL */
     KmClient *asked;             /* who ran the command: for the folder and PATH. May be NULL */
 } KmSpawn;
@@ -211,6 +222,9 @@ bool km_pane_respawn(KmPane *, const KmSpawn *, bool kill, char **error);
 KmPane *km_pane_by_id(uint32_t);
 void km_pane_free(KmPane *);
 KmScreen *km_pane_shown(const KmPane *);           /* the mode's screen or the program's */
+/* pipe-pane: fd is our end of a socket pair, or -1 to end the pipe. in: what comes from it is typed; out: it
+ * gets the output. False if the pane is gone, because it had ended and only waited for the pipe. */
+bool km_pane_set_pipe(KmPane *, int fd, bool in, bool out);
 void km_pane_place(KmPane *, int x, int y, unsigned cols, unsigned rows, bool floating);
 /* To the mode or the program. False if the key cannot be sent to a program. */
 bool km_pane_key(KmPane *, KmClient *, KmKey, const KmMouse *);

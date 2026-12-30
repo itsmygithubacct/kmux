@@ -35,6 +35,7 @@ struct KmVt {
 
     char partial[4]; unsigned partial_bytes,partial_size; /* UTF-8 */
     KmCell last; bool has_last; /* for REP */
+    size_t more;             /* printable bytes after a sequence that is being done */
 
     VtRequest *requests,**requests_end; unsigned request_count;
 };

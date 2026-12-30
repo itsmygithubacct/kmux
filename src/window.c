@@ -198,16 +198,25 @@ int km_window_pane_index(const KmWindow *w, const KmPane *p) {
     size_t at=km_list_index(&w->panes,p);
     return at==w->panes.count?-1:(int)at+(int)km_options_number(w->options,"pane-base-index");
 }
-void km_window_remove_pane(KmWindow *w, KmPane *p) {
-    bool zoomed=km_window_unzoom(w); size_t at=km_list_index(&w->panes,p);
-    if(w->layout && w->panes.count>1) km_layout_remove(w->layout,p->id);
+void km_window_release_pane(KmWindow *w, KmPane *p) {
+    size_t at=km_list_index(&w->panes,p);
+    if(km_server.marked==p) { km_server.marked=NULL; km_server.marked_place=NULL; }
     if(w->modal==p) w->modal=NULL;
     km_list_remove(&w->last,p); km_list_remove(&w->panes,p);
-    if(w->active==p) {
-        w->active=NULL;
-        KmPane *next=w->last.count?w->last.items[0]:w->panes.count?w->panes.items[at?at-1:0]:NULL;
-        if(next) { km_window_select_pane(w,next); km_notify("window-pane-changed",NULL,w,next,NULL); }
-    }
+    if(w->active!=p) return;
+    w->active=NULL;
+    KmPane *next=w->last.count?w->last.items[0]:w->panes.count?w->panes.items[at?at-1:0]:NULL;
+    if(next) { km_window_select_pane(w,next); km_notify("window-pane-changed",NULL,w,next,NULL); }
+}
+void km_window_adopt_pane(KmWindow *w, KmPane *p) {
+    p->window=w; km_options_set_parent(p->options,w->options);
+    if(km_list_index(&w->panes,p)==w->panes.count) km_list_add(&w->panes,p);
+    km_pane_options(p); km_window_apply_layout(w);
+}
+void km_window_remove_pane(KmWindow *w, KmPane *p) {
+    bool zoomed=km_window_unzoom(w);
+    if(w->layout && w->panes.count>1) km_layout_remove(w->layout,p->id);
+    km_window_release_pane(w,p);
     km_pane_free(p);
     if(!w->panes.count) { km_window_close(w); return; }
     if(zoomed && w->active) km_window_zoom(w,w->active);
@@ -365,6 +374,11 @@ void km_window_default_size(KmClient *c, KmSession *s, unsigned *cols, unsigned 
     if(!*rows) *rows=1;
     if(*cols>KM_LAYOUT_MAXIMUM) *cols=KM_LAYOUT_MAXIMUM;
     if(*rows>KM_LAYOUT_MAXIMUM) *rows=KM_LAYOUT_MAXIMUM;
+}
+void km_window_client_size(const KmWindow *w, const KmSession *s, bool largest, unsigned *cols, unsigned *rows) {
+    unsigned cell_w=0,cell_h=0;
+    if(!wanted_size(largest?"largest":"smallest",false,NULL,s,w,cols,rows,&cell_w,&cell_h) &&
+       sscanf(km_options_string(s->options,"default-size"),"%ux%u",cols,rows)!=2) { *cols=80; *rows=24; }
 }
 void km_windows_fit(void) {
     for(size_t i=0;i<km_server.sessions.count;++i) ((KmSession *)km_server.sessions.items[i])->attached=0;

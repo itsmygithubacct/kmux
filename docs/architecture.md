@@ -18,10 +18,11 @@ kmux is new code that behaves like tmux 3.8a. This page is for people who change
 | Base | `base` `loop` `stream` `wire` | Nothing else |
 | Text and screens | `utf8` `colour` `links` `grid` `screen` `vt` | Base |
 | Client terminal | `terminfo` `keys` `tty` | Base, cells and frames |
+| Compositor | `compose` `compose_map` | Cells, screens, frames, layout places. No server objects |
 | Language | `args` `parse` `command` `options` `options_table` `style` `format` | Base. Reaches objects only through callbacks |
 | Layout | `layout` `layout_floating` `layout_named` `layout_text` `json` | Base. Works on numbers, not panes |
 | Objects | `model` `session` `window` `pane` `spawn` `environ` | All of the above |
-| Server | `server` `client` `queue` `target` `variables` `compose` | Objects |
+| Server | `server` `client` `queue` `target` `variables` `draw` | Objects |
 | Commands | `cmd_*` `command_table` | Everything |
 
 Modules use each other only through their headers. A module that would need to know about an object

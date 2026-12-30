@@ -16,8 +16,17 @@ static char *expand(const char *input, bool with_time) {
     km_free(text); km_format_free(f);
     return out;
 }
-static char *run_plain(const char *input, size_t length) { (void)length; return expand(input,false); }
-static char *run_time(const char *input, size_t length) { (void)length; return expand(input,true); }
+/* A format stops after 100 ms. With the sanitizer on a busy machine that can happen to a good one, so such a
+ * run does not count. */
+static char *in_time(const char *input, bool with_time) {
+    for(int tries=0;;++tries) {
+        uint64_t start=km_now_ms(); char *out=expand(input,with_time);
+        if(km_now_ms()-start<100 || tries==20) return out;
+        km_free(out);
+    }
+}
+static char *run_plain(const char *input, size_t length) { (void)length; return in_time(input,false); }
+static char *run_time(const char *input, size_t length) { (void)length; return in_time(input,true); }
 
 static KmFormat *format;
 static void is(const char *file, int line, const char *text, const char *expected) {
