@@ -30,7 +30,7 @@ typedef struct {
 /* One byte for each cell: the character in default style, or 0 for a cleared cell. */
 enum { LINE_PACKED=0x8000 };
 
-enum { KM_GRID_SPARE=2 };
+enum { KM_LINE_CELLS_MAX=0x7FFF };
 struct KmGrid {
     Line *lines; size_t start,capacity; /* row 0 is lines[start] */
     unsigned cols,rows,history,limit;
@@ -44,6 +44,7 @@ static inline Line *grid_line(const KmGrid *g, unsigned row) { return &g->lines[
 void line_touch(Line *);         /* a new revision; the functions below leave that to the caller */
 void line_free(Line *);          /* leaves an empty line */
 void line_empty(Line *, unsigned cols, int32_t bg);
+void line_expand(Line *, unsigned cols, unsigned n);
 void line_get(const Line *, unsigned x, KmCell *);
 void line_set(Line *, unsigned cols, unsigned x, const KmCell *);
 void line_set_ascii(Line *, unsigned cols, unsigned x, const KmCell *style, const char *, unsigned n);
