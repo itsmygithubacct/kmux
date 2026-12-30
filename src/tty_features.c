@@ -204,7 +204,8 @@ void km_tty_apply_overrides(KmTty *t) {
     if(km_tty_has(t,KM_TTYC_MS)) {
         KmBuf b={0};
         if(!km_terminfo_expand_strings(&b,km_tty_string(t,KM_TTYC_MS),(const char *[]){"c","?"},2))
-            set_value(&t->values[KM_TTYC_MS],KM_TTY_NONE,0,NULL);
+            { set_value(&t->values[KM_TTYC_MS],KM_TTY_NONE,0,NULL); t->bad_clipboard=true; }
+        else t->bad_clipboard=false;
         km_buf_free(&b);
     }
 }
@@ -325,6 +326,18 @@ static void add_visible(KmBuf *out, const char *s) {
         if((used+=n)>127) break;
         km_buf_add(out,one,n);
     }
+}
+unsigned km_tty_flags(const KmTty *t) {
+    enum { COLOURS_256=1, NO_AM=2, MARGINS=4, RECTANGLES=8, RGB=0x10, VT100=0x20, SIXEL=0x40 };
+    unsigned flags=0;
+    if(t->palette_256) flags|=COLOURS_256;
+    if(!km_tty_number(t,KM_TTYC_AM)) flags|=NO_AM;
+    if(km_tty_has(t,KM_TTYC_CMG) && km_tty_has(t,KM_TTYC_CLMG)) flags|=MARGINS;
+    if(km_tty_has(t,KM_TTYC_RECT)) flags|=RECTANGLES;
+    if(t->rgb) flags|=RGB;
+    if(t->vt100) flags|=VT100;
+    if(t->applied&1u<<FEATURE_SIXEL) flags|=SIXEL;
+    return flags|(t->bad_clipboard?KM_TTY_BAD_CLIPBOARD:0);
 }
 char *km_tty_describe(const KmTty *t, unsigned index) {
     if(index>=KM_TTYC_TMUX_COUNT) return NULL;

@@ -22,7 +22,7 @@ struct KmTty {
     KmTtyValue values[KM_TTYC_COUNT];
     uint32_t features,disabled,applied; /* bits in the order of the feature table */
     KmStrings overrides;                /* the ones that match term, without the pattern */
-    bool vt100,rgb,palette_256;
+    bool vt100,rgb,palette_256,bad_clipboard /* its Ms was of no use */;
     char acs[128];                      /* letter to send in the alternate character set, 0 for none */
 
     /* What the terminal shows. Cells are in the form km_tty_resolve() makes. */

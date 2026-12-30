@@ -83,7 +83,7 @@ static bool print_terminals(KmItem *item) {
     for(size_t i=0;i<km_server.clients.count;++i) {
         const KmClient *client=km_server.clients.items[i]; char *line;
         if(!client->tty || (only && client!=only)) continue;
-        km_item_print(item,"Terminal %u: %s for %s, flags=0x0:",count++,client->term,client->name);
+        km_item_print(item,"Terminal %u: %s for %s, flags=0x%x:",count++,client->term,client->name,km_tty_flags(client->tty));
         for(unsigned n=0;(line=km_tty_describe(client->tty,n));++n) { km_item_print(item,"%s",line); km_free(line); }
     }
     return count>0;

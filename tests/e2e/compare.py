@@ -76,15 +76,15 @@ class Side:
     def out(self, *args):
         return subprocess.run([self.outer, "-f/dev/null", *args], env=self.outer_env, capture_output=True, text=True, timeout=10).stdout
 
-    def open(self, *args, cols=80, rows=24):
-        """A terminal with this command in it, seen through the outer server."""
+    def open(self, *args, cols=80, rows=24, before="", alternate=True):
+        """A terminal with this command in it, seen through the outer server. before: variables only for the command."""
         line = " ".join("'" + a.replace("'", "'\\''") + "'" for a in [*self.command, *args])
         environment = [x for k in ("TMUX_TMPDIR", "HOME", "PS1", "LC_CTYPE", "SHELL", "ASAN_OPTIONS", "UBSAN_OPTIONS") for x in ("-e", f"{k}={self.env[k]}")]
         self.out("new-session", "-d", "-x", str(cols), "-y", str(rows), *environment,
-                 f"unset TMUX TMUX_PANE; cd {self.folder}; {line}; echo status $?; exec sleep 1000")
+                 f"unset TMUX TMUX_PANE; cd {self.folder}; {before} {line}; echo status $?; exec sleep 1000")
         self.out("set", "-g", "status", "off"); self.out("set", "-g", "escape-time", "0")
         # What is typed before the client has the terminal would be echoed on the main screen.
-        end = time.time() + 5
+        end = time.time() + (5 if alternate else 0.5)
         while time.time() < end and self.out("display-message", "-p", "#{alternate_on}").strip() != "1": time.sleep(0.05)
 
     def keys(self, *keys):
@@ -938,6 +938,18 @@ def cursors(s):
     for style in ("block", "blinking-block", "underline", "blinking-underline", "bar", "blinking-bar", "default"): s.run("set", "-g", "cursor-style", style); look(style)
     s.run("set", "-g", "cursor-colour", "red"); look("red"); s.run("set", "-g", "cursor-style", "bar"); s.run("copy-mode"); look("copy mode"); s.keys("q"); s.run("set", "-p", "cursor-style", "underline"); s.run("set", "-p", "cursor-colour", "#00ff00"); look("of the pane")
     p = started(s, "display-popup", "cat"); look("popup"); s.run("display-popup", "-C"); ended(s, p); s.run("respawn-pane", "-k", "printf '\\033[1 q\\033]12;blue\\007'; cat"); look("the program's"); s.run("command-prompt"); look("prompt"); s.close()
+
+@group
+def terminals(s):
+    """What becomes of the capabilities of terminals of several kinds."""
+    s.run("start-server", ";", "set-option", "-g", "exit-empty", "off", ";", "new-session", "-d", "-s", "one", "-x", "80", "-y", "24", "cat")
+    s.run("set-option", "-ga", "terminal-overrides", ",rxvt:Ms=bad,linux:am@"); s.run("set-option", "-ga", "terminal-features", ",ansi:rectfill:margins:utf8:sixel")
+    for term, words in (("xterm-256color", ()), ("screen", ("-T", "utf8")), ("linux", ()), ("vt100", ("-T", "256,nosuch")), ("ansi", ()), ("rxvt", ("-u",)), ("tmux-256color", ("-T", "RGB,sync,hyperlinks"))):
+        s.open(*words, "attach-session", "-t", "one", before=f"TERM={term} LC_CTYPE=C", alternate=term not in ("vt100", "ansi", "linux")); s.settle(); time.sleep(0.3)
+        s.note(term, s.run("list-clients", "-F", "#{client_termname} utf8 #{client_utf8} features #{client_termfeatures}", show=False) + s.run("show-messages", "-T", show=False))
+        s.run("refresh-client", "-T", "clipboard,utf8", show=False); s.note("with more features", s.run("list-clients", "-F", "utf8 #{client_utf8} features #{client_termfeatures}", show=False) + s.run("show-messages", "-T", show=False).split("\n")[0])
+        s.run("detach-client", "-s", "one", show=False); s.out("kill-server"); time.sleep(0.2)
+    s.close()
 
 @group
 def history_counts(s):

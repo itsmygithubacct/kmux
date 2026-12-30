@@ -76,6 +76,8 @@ bool km_tty_read_colours(const char *, int32_t *fg, int32_t *bg);
 bool km_tty_has_feature(const KmTty *, const char *name);    /* for #{I/f:name} */
 bool km_tty_has_capability(const KmTty *, const char *name); /* for #{I/c:name} */
 char *km_tty_describe(const KmTty *, unsigned index); /* a line of show-messages -T; NULL after the last */
+enum { KM_TTY_BAD_CLIPBOARD=0x80 };                    /* its Ms was of no use and is gone */
+unsigned km_tty_flags(const KmTty *);                 /* there too, with the numbers of tmux: TERM_* */
 unsigned km_tty_colours(const KmTty *);
 bool km_tty_erases_colour(const KmTty *);            /* erased cells get the background colour */
 bool km_tty_utf8(const KmTty *);                    /* from the client, or the utf8 feature */

@@ -80,7 +80,8 @@ static void on_theme(void *data, bool dark) {
 }
 static void on_clipboard(void *data, char target, const void *bytes, size_t n) { km_client_clipboard(data,target,bytes,n); }
 static void on_palette(void *data, unsigned index, int32_t colour) { km_client_palette(data,index,colour); }
-static void on_features(void *data) { km_client_redraw(data); }
+static void take_utf8(KmClient *c) { if(c->tty && km_tty_utf8(c->tty)) c->flags|=KM_CLIENT_UTF8; } /* the utf8 feature may say so, and not the client */
+static void on_features(void *data) { take_utf8(data); km_client_redraw(data); }
 static const KmTtyHost tty_host={.key=on_key,.paste=on_paste,.size=on_size,.colours=on_colours,.theme=on_theme,
                                  .clipboard=on_clipboard,.palette=on_palette,.features=on_features};
 static void on_input(void *data, KmBuf *input) {
@@ -163,6 +164,7 @@ bool km_client_open(KmClient *c, char **error) {
     static const char *const none[]={NULL};
     if(!config.capabilities) config.capabilities=none;
     c->tty=km_tty_new(&config,&tty_host,c,&c->out,error); if(!c->tty) return false;
+    take_utf8(c);
     c->old_status_flags=fcntl(c->in_fd,F_GETFL); c->io=km_stream_new(c->in_fd,c->in_fd,&io_callbacks,c); c->in_fd=-1;
     km_client_terminal_options(c); terminal_start(c);
     return true;

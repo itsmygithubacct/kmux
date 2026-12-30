@@ -77,7 +77,7 @@ static const char *const info[]={
     KM_CHOOSE_INFO("escape-time  ","#{escape-time} ms")};
 static void draw_info(KmClient *c, KmScreen *s, unsigned x, unsigned y, unsigned cols, unsigned rows, const KmCell *border) {
     KmScope scope=km_scope(c,NULL,NULL,NULL); KmFormat *f=km_format_new(&scope); unsigned at=0;
-    km_format_add(f,"clipboard_invalid","0");
+    km_format_add(f,"clipboard_invalid",c->tty && km_tty_flags(c->tty)&KM_TTY_BAD_CLIPBOARD?"1":"0");
     for(;at<KM_COUNT(info) && at<rows;++at) { char *text=km_format_expand(f,info[at]); km_tree_styled(s,x,y+at,cols,NULL,text,false); km_free(text); }
     if(cols>KM_CHOOSE_INFO_COLUMN && at<rows) km_tree_line_down(s,x+KM_CHOOSE_INFO_COLUMN,y+at,rows-at,border);
     km_format_free(f);
