@@ -222,6 +222,7 @@ static bool width_is_certain(const KmCell *c) {
     if((code>=0xa4d0 && code<0xac00) || (code>=0xd7a4 && code<0xf900) || (code>=0xfb00 && code<0xff01) || code>=0xff61) return false;
     if(code==0x303d || code==0x303f || code==0x3297 || code==0x3299 || (code>=0x3248 && code<0x3250) || (code>=0x4dc0 && code<0x4e00)) return false;
     if(code>=0x1100 && code<0x1200) return false; /* parts of Hangul syllables join */
+    if(code==0xad || (code>=0x600 && code<0x606)) return false; /* a soft hyphen may have no width */
     if(code>=0x2e80) width=2;
     if(c->width!=width) return false;
     for(unsigned i=(unsigned)n;i<c->size;i+=(unsigned)n) {
@@ -279,9 +280,6 @@ static bool bridge(KmTty *t, unsigned x, unsigned y) {
     for(unsigned i=t->cx;i<x;++i) km_buf_add_byte(t->out,(uint8_t)shown_at(t,i,y)->text[0]);
     t->cx=x; return true;
 }
-static void repeat(KmTty *t, KmTtyCode code, unsigned character, unsigned n) {
-    if(code==KM_TTYC_REP) km_tty_put_2(t,code,character,n); else km_tty_put_1(t,code,n);
-}
 /* Draws x and maybe cells after it. Returns the next column. */
 static unsigned draw_at(KmTty *t, unsigned x, unsigned y, unsigned limit, bool joins) {
     enum { REPEAT_MIN=10 };
@@ -290,14 +288,14 @@ static unsigned draw_at(KmTty *t, unsigned x, unsigned y, unsigned limit, bool j
     if(c->size==1) while(x+run<limit && same(c,wanted_at(t,x+run,y))) { changed+=differs(t,x+run,y); ++run; }
     if(run>=REPEAT_MIN && changed>=REPEAT_MIN && !joins) {
         if(can_erase(t,c) && km_tty_has(t,KM_TTYC_ECH)) {
-            move(t,x,y); erase_pen(t,c->bg); repeat(t,KM_TTYC_ECH,0,run);
+            move(t,x,y); erase_pen(t,c->bg); km_tty_put_1(t,KM_TTYC_ECH,run);
             fill_shown(t,x,x+run,y,c->bg); return x+run;
         }
         if(km_tty_has(t,KM_TTYC_REP) && !(c->attr&KM_ATTR_CHARSET)) {
             write_cell(t,x,y,false);
             /* Not into the last column: what that does to a pending wrap varies. */
             unsigned n=x+run<t->cols?run-1:run-2;
-            repeat(t,KM_TTYC_REP,(uint8_t)c->text[0],n);
+            km_tty_put_2(t,KM_TTYC_REP,(uint8_t)c->text[0],n);
             cut(t,x+1,x+1+n,y);
             for(unsigned i=1;i<=n;++i) *shown_at(t,x+i,y)=*c;
             after_text(t,x+1+n,y); return x+1+n;
