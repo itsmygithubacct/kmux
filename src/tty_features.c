@@ -267,7 +267,7 @@ void km_tty_identify(KmTty *t, const char *program) {
     /* Kitty has a protocol of its own for extended keys, which sends CSI u as well. What the user
      * says in terminal-overrides comes later and wins. */
     if(!strcmp(program,"kitty")) {
-        km_strings_add(&t->overrides,"Eneks=\\E[>1u:Dseks=\\E[<u");
+        km_strings_add(&t->overrides,"Eneks=\\E[=1u:Dseks=\\E[=0u");
         char *item=t->overrides.items[t->overrides.count-1];
         memmove(t->overrides.items+1,t->overrides.items,(t->overrides.count-1)*sizeof(char *));
         t->overrides.items[0]=item;

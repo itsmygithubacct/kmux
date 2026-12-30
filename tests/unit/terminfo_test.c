@@ -2,7 +2,6 @@
 #define _GNU_SOURCE
 #include "tty.h"
 #include "tty_codes.h"
-#include "fallback.h"
 #include "test.h"
 #include <sys/stat.h>
 #include <unistd.h>
