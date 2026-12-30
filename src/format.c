@@ -321,7 +321,10 @@ static void want(Wanted *w, const Modifier *m, State *s) {
             break;
         case 'E': w->expand=true; break;
         case 'T': w->expand_time=true; break;
-        case 'N': if(!m->count || FLAG('w')) w->name_exists='w'; else if(FLAG('s') && !w->name_exists) w->name_exists='s'; break;
+        case 'N':
+            if(!m->count || FLAG('w')) w->name_exists='w';
+            else if(FLAG('s') && !w->name_exists) w->name_exists='s';
+            break;
         case 'R': w->repeat=true; break;
         default: {
             const char *kind=strchr(loop_kinds,*m->name);
@@ -371,8 +374,16 @@ static char *time_text(const Wanted *w, int64_t when) {
     return localtime_r(&t,&tm)?km_strdup(strftime(text,sizeof text,w->time_format,&tm)?text:""):NULL;
 }
 static char *change(char *takes, char *(*f)(const char *)) { char *out=f(takes); km_free(takes); return out; }
-static char *base_name(const char *path) { char *copy=km_strdup(path),*out=km_strdup(basename(copy)); km_free(copy); return out; }
-static char *directory(const char *path) { char *copy=km_strdup(path),*out=km_strdup(dirname(copy)); km_free(copy); return out; }
+static char *base_name(const char *path) {
+    char *copy=km_strdup(path),*out=km_strdup(basename(copy));
+    km_free(copy);
+    return out;
+}
+static char *directory(const char *path) {
+    char *copy=km_strdup(path),*out=km_strdup(dirname(copy));
+    km_free(copy);
+    return out;
+}
 static char *find(const KmFormat *f, const char *name, const Wanted *w) {
     char *text; int64_t when;
     if(!find_raw(f,name,!w->time,&text,&when)) return NULL;
@@ -733,8 +744,14 @@ static bool replace(State *s, const char *key, size_t n, KmBuf *out) {
             new=w.pad>0?km_utf8_pad(value,(unsigned)w.pad):km_utf8_rpad(value,(unsigned)-w.pad);
             km_free(value); value=new; say(s,"applied padding width %d: %s",(int)w.pad,value);
         }
-        if(w.length) { new=km_printf("%zu",strlen(value)); km_free(value); value=new; say(s,"replacing with length: %s",new); }
-        if(w.width) { new=km_printf("%u",km_styled_width(value)); km_free(value); value=new; say(s,"replacing with width: %s",new); }
+        if(w.length) {
+            new=km_printf("%zu",strlen(value)); km_free(value); value=new;
+            say(s,"replacing with length: %s",value);
+        }
+        if(w.width) {
+            new=km_printf("%u",km_styled_width(value)); km_free(value); value=new;
+            say(s,"replacing with width: %s",value);
+        }
         km_buf_add_string(out,value); say(s,"replaced '%s' with '%s'",copy,value);
     }
     bool good=value!=NULL;
@@ -743,7 +760,10 @@ static bool replace(State *s, const char *key, size_t n, KmBuf *out) {
 }
 static char *job(State *s, const char *command) {
     KmFormat *f=s->format;
-    if(f->flags&KM_FORMAT_NO_JOBS || s->flags&EXPAND_NO_JOBS || !host->job) { say(s,"#() is disabled"); return km_strdup(""); }
+    if(f->flags&KM_FORMAT_NO_JOBS || s->flags&EXPAND_NO_JOBS || !host->job) {
+        say(s,"#() is disabled");
+        return km_strdup("");
+    }
     /* Neither the command nor its output may run others, or change all the time. */
     State inside=*s; inside.flags=EXPAND_NO_JOBS|EXPAND_NO_CYCLE;
     char *expanded=expand(&inside,command);
