@@ -28,6 +28,7 @@ KmFormat *km_format_new(const KmScope *);
 void km_format_free(KmFormat *);
 /* Extra variables for one use, such as hook_pane or buffer_name. They win over the host's. */
 void km_format_add(KmFormat *, const char *name, const char *value, ...) KM_PRINTF(3,4);
+void km_format_merge(KmFormat *to, const KmFormat *from);  /* copies the extra variables */
 void km_format_no_jobs(KmFormat *);
 char *km_format_expand(KmFormat *, const char *text);
 char *km_format_expand_time(KmFormat *, const char *text); /* strftime first */

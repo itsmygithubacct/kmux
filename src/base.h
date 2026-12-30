@@ -42,6 +42,15 @@ void km_strings_add(KmStrings *, const char *);
 void km_strings_take(KmStrings *, char *);         /* takes ownership */
 void km_strings_free(KmStrings *);
 
+/* A growing array of pointers it does not own, in order. */
+typedef struct { void **items; size_t count,capacity; } KmList;
+void km_list_insert(KmList *, size_t at, void *);
+static inline void km_list_add(KmList *l, void *item) { km_list_insert(l,l->count,item); }
+size_t km_list_index(const KmList *, const void *); /* count if it is not there */
+bool km_list_remove(KmList *, const void *);
+void km_list_free(KmList *);
+static inline void *km_list_last(const KmList *l) { return l->count?l->items[l->count-1]:NULL; }
+
 uint64_t km_now_ms(void);                          /* monotonic */
 int64_t km_time(void);                             /* wall clock seconds */
 
