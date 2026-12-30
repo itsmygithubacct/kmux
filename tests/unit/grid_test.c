@@ -46,7 +46,7 @@ static void test_cells(void) {
     CHECK(km_grid_line_time(g,3)>0); CHECK_INT(km_grid_line_time(g,4),0); CHECK_INT(km_grid_line_revision(g,3),km_grid_line_revision(copy,3));
     km_grid_free(copy);
     /* Out of range is ignored. */
-    c=KM_CELL_DEFAULT; km_grid_set(g,80,3,&c); km_grid_set(g,0,99,&c); km_grid_set_ascii(g,78,3,&c,"abc",3); km_grid_clear(g,0,27,80,2,8);
+    c=KM_CELL_DEFAULT; km_grid_set(g,82,3,&c); km_grid_set(g,0,99,&c); km_grid_set_ascii(g,78,3,&c,"abc",3); km_grid_clear(g,0,27,80,2,8);
     km_grid_move_cells(g,3,79,0,2,8); km_grid_move_lines(g,0,27,2,8); km_grid_scroll_region(g,3,24,8,true); km_grid_get(g,500,500,&c); CHECK_INT(c.flags,0);
     CHECK_INT(km_grid_history(g),4); CHECK_INT(km_grid_line_size(g,3),20);
     /* An erased cell that was more than a plain byte no longer counts as cleared. */

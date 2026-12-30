@@ -22,9 +22,4 @@ void km_job_free(KmJob *);          /* stops it; done is not called */
 void km_jobs_stop_all(void);        /* asks every job to end */
 bool km_jobs_running(void);         /* any that the server waits for */
 void km_jobs_print(KmItem *, bool blank); /* show-messages -J. blank: an empty line first, if there are any */
-
-/* The environment of a program started for this session (NULL: none), with TERM and TMUX. */
-KmEnviron *km_program_environ(const KmSession *, bool without_terminal);
-/* In a child, before exec: that environment, the folder (or home, or /) and nothing else open. */
-void km_child_prepare(KmEnviron *takes, const char *folder);
 #endif

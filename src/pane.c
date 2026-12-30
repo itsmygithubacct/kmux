@@ -16,6 +16,7 @@
  * OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 #define _GNU_SOURCE
+#include "control.h"
 #include "mode.h"
 #include "model.h"
 #include "queue.h"
@@ -248,7 +249,7 @@ static _Noreturn void run_program(KmPane *p, const KmSession *s, KmEnviron *envi
 }
 /* Starts the program in a pane that has a place and a size. */
 static bool start(KmPane *p, const KmSpawn *how, bool again, char **error) {
-    KmSession *s=how->session; KmClient *c=how->client;
+    KmSession *s=how->session; KmClient *c=how->asked;
     if(how->command_count) {
         KmStrings words={0};
         for(unsigned i=0;i<how->command_count;++i) km_strings_add(&words,how->command[i]);
@@ -327,16 +328,17 @@ KmWinlink *km_spawn_window(const KmSpawn *how, char **error) {
 KmPane *km_spawn_pane(const KmSpawn *how, char **error) {
     KmWindow *w=how->place->window; KmPane *beside=how->beside?how->beside:w->active;
     bool zoomed=km_window_unzoom(w); unsigned id=next_pane;
-    if(how->floating) km_layout_float(w->layout,id,how->x,how->y,how->cols,how->rows);
+    if(how->floating) {
+        KmPlace place={id,how->x,how->y,how->cols,how->rows,true};
+        km_layout_add_floating(w->layout,beside->id,&place,how->split_flags,w->modal?w->modal->id:KM_PANE_NONE);
+    }
     else if(!km_layout_split(w->layout,beside->id,id,how->split,how->size,how->split_flags)) {
-        *error=km_strdup("no space for new pane");
+        *error=km_strdup(beside->floating?"can't split a floating pane":"no space for a new pane");
         if(zoomed) km_window_zoom(w,w->active);
         return NULL;
     }
     KmPane *p=pane_new(w,1,1,(unsigned)km_options_number(how->session->options,"history-limit"));
-    size_t at=km_list_index(&w->panes,beside); bool full=(how->split_flags&KM_SPLIT_FULL_SIZE)!=0,before=(how->split_flags&KM_SPLIT_BEFORE)!=0;
-    km_list_insert(&w->panes,full?(before?0:w->panes.count):before?at:at+1,p);
-    p->over_zoom=how->over_zoom; km_window_apply_layout(w);
+    km_list_add(&w->panes,p); p->over_zoom=how->over_zoom; km_window_apply_layout(w); /* which puts it in order */
     if(!start(p,how,false,error)) { km_window_remove_pane(w,p); return NULL; }
     if(how->modal) { w->modal=NULL; km_window_select_pane(w,p); w->modal=p; }
     else if(!how->detached && !w->modal) km_window_select_pane(w,p);
@@ -351,7 +353,7 @@ bool km_pane_respawn(KmPane *p, const KmSpawn *how, bool kill, char **error) {
     }
     km_server_reaped_cancel(p); km_stream_free(p->io); p->io=NULL; p->pid=0;
     km_mode_close_all(p); km_screen_reset(p->screen); km_grid_clear_history(p->screen->grid); km_vt_reset(p->vt,true);
-    p->output_bytes=0;
+    p->output_bytes=0; km_control_forget_output(p);
     if(!start(p,how,true,error)) return false;
     km_pane_redraw(p); return true;
 }
@@ -376,7 +378,7 @@ static bool send_key(KmPane *p, KmKey key, const KmMouse *m) {
 static bool takes_input(const KmPane *p) { return p->io && !p->input_off; }
 static bool copies_input(const KmPane *from, const KmPane *to) {
     return to!=from && !to->mode && takes_input(to) && km_options_number(to->options,"synchronize-panes") &&
-           (!to->window->unzoomed || km_window_zoomed_pane(to->window)==to);
+           to->visible;
 }
 bool km_pane_key(KmPane *p, KmClient *c, KmKey key, const KmMouse *m) {
     if(p->mode) {

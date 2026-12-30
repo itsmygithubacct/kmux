@@ -19,7 +19,7 @@ kmux is new code that behaves like tmux 3.8a. This page is for people who change
 | Text and screens | `utf8` `colour` `links` `grid` `screen` `vt` | Base |
 | Client terminal | `terminfo` `keys` `tty` | Base, cells and frames |
 | Language | `args` `parse` `command` `options` `options_table` `style` `format` | Base. Reaches objects only through callbacks |
-| Layout | `layout` `layout_named` `layout_text` | Base. Works on numbers, not panes |
+| Layout | `layout` `layout_floating` `layout_named` `layout_text` `json` | Base. Works on numbers, not panes |
 | Objects | `model` `session` `window` `pane` `spawn` `environ` | All of the above |
 | Server | `server` `client` `queue` `target` `variables` `compose` | Objects |
 | Commands | `cmd_*` `command_table` | Everything |

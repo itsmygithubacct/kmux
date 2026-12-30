@@ -24,7 +24,7 @@
 
 struct KmPane {
     uint32_t id; KmWindow *window; KmOptions *options;
-    unsigned cols,rows; int x,y; bool floating; /* place in the window, from its layout */
+    unsigned cols,rows; int x,y; bool floating,visible; /* place in the window, from its layout */
     KmScreen *screen;            /* what the program draws */
     KmScreen *mode_screen;       /* copy mode and the like, shown instead when not NULL */
     const struct KmMode *mode; void *mode_data; /* top mode, see mode.h */
@@ -56,10 +56,9 @@ struct KmPane {
 };
 struct KmWindow {
     uint32_t id; unsigned references; char *name; KmOptions *options;
-    KmList panes;                /* KmPane, in index order */
+    KmList panes;                /* KmPane, in index order, which is the layout's */
     KmPane *active; KmList last; /* earlier active panes, latest first */
-    KmLayout *layout; int layout_index; char *old_layout; /* for select-layout -o */
-    KmLayout *unzoomed;          /* the real layout while one pane fills the window */
+    KmLayout *layout; int layout_index; char *old_layout; /* places, zoom, order and depth of the panes; for select-layout -o */
     unsigned cols,rows,manual_cols,manual_rows; unsigned cell_width,cell_height; /* pixels, 0 if unknown */
     KmList places;               /* KmWinlink */
     int64_t created,activity_time; uint64_t activity_point; /* as in KmSession */
@@ -100,6 +99,7 @@ struct KmClient {
     int64_t created,activity_time; uint64_t activity_point; /* as in KmSession */
     unsigned cols,rows,cell_width,cell_height; /* of its terminal */
     KmTty *tty; KmStream *io; KmBuf out; KmFrame *frame; struct termios *termios;
+    bool window_sizes;           /* control mode: has asked for the size of a window at least once */
     bool redraw,redraw_status,changed_size,pasting; uint64_t written,discarded;
     int32_t fg,bg;               /* the terminal's own colours, KM_COLOUR_NONE if unknown */
     KmScreen *status[5]; char *status_text[5]; KmStyleRanges status_ranges[5]; KmCell status_base; KmTimer status_timer;
@@ -116,6 +116,7 @@ struct KmClient {
     enum { KM_THEME_UNKNOWN, KM_THEME_DARK, KM_THEME_LIGHT } theme;
     unsigned source_depth;       /* nested source-file commands */
     int exit_status; char *exit_message; bool attached; /* has shown a session */
+    KmTimer exit_timer; bool gave_up;
     bool started,exit_sent;      /* the terminal is ours now; the last message is sent */
     uint64_t user_keys;
     KmList files;                /* reads and writes the client does for the server, file.h */
@@ -161,6 +162,7 @@ KmGroup *km_group_find(const char *name);
 KmGroup *km_group_new(const char *name);
 void km_group_add(KmGroup *, KmSession *);
 void km_group_synchronise(KmSession *from);        /* the others get the same windows */
+void km_group_follow(KmSession *);                 /* the other way: this one gets the group's windows */
 void km_session_touch(KmSession *);                /* activity now */
 
 /* window.c */
@@ -200,7 +202,8 @@ typedef struct {
     KmSplit split; int size; unsigned split_flags; bool empty,detached,zoom,kill; int index;
     bool floating,over_zoom,modal; int x,y; /* new-pane */
     unsigned cols,rows;          /* of a floating pane; for a window 0 means window-size decides */
-    KmClient *client;
+    KmClient *client;            /* who will show it: for the size. May be NULL */
+    KmClient *asked;             /* who ran the command: for the folder and PATH. May be NULL */
 } KmSpawn;
 KmWinlink *km_spawn_window(const KmSpawn *, char **error);
 KmPane *km_spawn_pane(const KmSpawn *, char **error);
@@ -229,6 +232,7 @@ KmClient *km_client_new(int fd);
 KmClient *km_client_ref(KmClient *);
 void km_client_unref(KmClient *);
 void km_client_lost(KmClient *);
+bool km_client_open(KmClient *, char **error);     /* takes its terminal, before there is a session */
 bool km_client_attach(KmClient *, KmSession *, char **error); /* opens the terminal if needed */
 void km_client_set_session(KmClient *, KmSession *);          /* already attached */
 void km_client_detach(KmClient *, bool hangup, const char *command); /* command: detach-client -E */
