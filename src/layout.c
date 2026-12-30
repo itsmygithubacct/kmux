@@ -697,10 +697,32 @@ bool km_layout_drag(KmLayout *l, unsigned from_x, unsigned from_y, unsigned x, u
     return resized;
 }
 
-static KmPlace place_of(const Slot *s) {
-    const Cell *c=s->cell;
+static KmPlace place_in(const Slot *s, const Cell *c) {
     return (KmPlace){.pane=s->pane,.x=c->x,.y=c->y,.cols=c->cols,.rows=c->rows,.floating=c->floating};
 }
+static KmPlace place_of(const Slot *s) { return place_in(s,s->cell); }
+static const Cell *whole_root(const KmLayout *l) { return l->saved_root?l->saved_root:l->root; }
+static const Cell *whole_cell(const KmLayout *l, uint32_t pane) { const Slot *s=layout_slot(l,pane); return !s?NULL:s->saved?s->saved:s->cell; }
+void km_layout_whole_size(const KmLayout *l, unsigned *cols, unsigned *rows) { *cols=whole_root(l)->cols; *rows=whole_root(l)->rows; }
+bool km_layout_whole_place(const KmLayout *l, uint32_t pane, KmPlace *place) {
+    const Cell *c=whole_cell(l,pane); if(!c) return false;
+    *place=place_in(layout_slot(l,pane),c); return true;
+}
+bool km_layout_whole_touches(const KmLayout *l, uint32_t pane, KmBorderStatus status) {
+    const Cell *c=whole_cell(l,pane); return c && cell_touches_status(whole_root(l),c,status);
+}
+static size_t lines_in(const Cell *c, KmLayoutLine *lines, size_t capacity, size_t count) {
+    for(const Cell *child=c->first;child;child=child->next) {
+        count=lines_in(child,lines,capacity,count);
+        if(child->floating || !tiled_sibling(child,true)) continue;
+        bool down=c->kind==CELL_LEFTRIGHT;
+        if(count<capacity) lines[count]=down?(KmLayoutLine){true,child->x+(int)child->cols,c->y,c->y+(int)c->rows}:
+                                             (KmLayoutLine){false,child->y+(int)child->rows,c->x,c->x+(int)c->cols};
+        ++count;
+    }
+    return count;
+}
+size_t km_layout_whole_lines(const KmLayout *l, KmLayoutLine *lines, size_t capacity) { return lines_in(whole_root(l),lines,capacity,0); }
 bool km_layout_place(const KmLayout *l, uint32_t pane, KmPlace *place) {
     const Slot *s=layout_slot(l,pane);
     if(!s || !s->cell) return false;
