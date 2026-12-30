@@ -48,7 +48,31 @@ typedef struct { KmWindow *window; uint32_t pane; bool again; } KmZoom;
 KmZoom km_zoom_push(KmWindow *, bool always, bool keep); /* always: zoom afterwards even if it was not */
 void km_zoom_pop(const KmZoom *);
 
+/* The arguments that new-window, split-window and the respawn commands share: -c, -e, -E and the program. */
+void km_spawn_arguments(KmItem *, KmSpawn *);
+void km_spawn_arguments_free(KmSpawn *);
+/* False, after an error, if there is a program for a pane that shall be empty. */
+bool km_empty_argument(KmItem *, bool *empty);
+void km_print_place(KmItem *, const char *fallback, const KmScope *); /* -P and -F */
+
+/* ---- Places */
+int km_make_room(KmWinlink *, bool before);  /* -a and -b: moves windows up, gives the free index or -1 */
+/* Puts the window at another place too. NULL after an error, which is reported. */
+KmWinlink *km_link_window(KmItem *, KmWinlink *from, KmSession *to, int index, bool kill, bool select);
+void km_unlink_window(KmSession *, KmWinlink *); /* ends the session, or its group, with the last one */
+/* -l and -p: the size of a new tiled pane, -1 for half of the target. */
+bool km_split_size(KmItem *, const KmPane *beside, KmSplit, bool full, int *size, char **error);
+bool km_borderless(const KmOptions *);
+/* Where the mouse is in the window, or was at the event before. */
+void km_mouse_in_window(const KmMouse *, bool last, int *x, int *y);
+
+/* -x, -y, -X and -Y of new-pane and break-pane. pane is the one that will float, or KM_PANE_NONE. */
+bool km_float_place(KmItem *, KmWindow *, uint32_t pane, bool borderless, KmPlace *, char **error);
+void km_set_title(KmPane *, const char *);
 KmResult km_input_start(KmItem *, KmPane *); /* what the client reads goes to an empty pane; -I */
+
+/* A size or percentage that can be a format. *error is only the reason. */
+bool km_flag_size(KmItem *, char flag, int64_t low, int64_t high, int64_t full, int64_t *, char **error);
 
 /* ---- Numbers in flags, with the error reported as "NAME: invalid" and so on */
 bool km_flag_number(KmItem *, const KmArgs *, char flag, const char *name, int64_t low, int64_t high, int64_t *);
