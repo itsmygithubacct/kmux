@@ -159,6 +159,8 @@ static const char *skip(const State *s, const char *text, const char *end) {
     if(s && !in_time(s,NULL)) return NULL;
     for(;*text;++text) {
         if(s && !in_time(s,&counter)) return NULL;
+        /* Inside #{} nothing else counts, and formats are mostly that. */
+        if(depth) { text+=strcspn(text,"#}"); if(!*text) break; }
         if(*text=='#' && text[1]=='{') ++depth;
         if(*text=='#' && escapes(text[1])) { ++text; continue; }
         if(*text=='}') --depth;
