@@ -31,6 +31,7 @@ void km_status_start(KmClient *c) {
 void km_status_update(KmClient *c) {
     unsigned lines=km_client_status_lines(c); KmOptions *options=c->session->options;
     KmScope scope=km_scope(c,NULL,NULL,NULL); KmFormat *f=km_format_new(&scope);
+    km_format_set_flags(f,KM_FORMAT_STATUS|(c->force_status?KM_FORMAT_NOW:0)); c->force_status=false;
     KmStyle style; KmCell base=KM_CELL_DEFAULT; km_style_from_cell(&style,&base);
     if(km_options_style(options,"status-style",&scope,&style)) base=style.cell;
     int32_t fg=(int32_t)km_options_number(options,"status-fg"),bg=(int32_t)km_options_number(options,"status-bg");

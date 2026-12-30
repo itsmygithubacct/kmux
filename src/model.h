@@ -110,7 +110,7 @@ struct KmClient {
     unsigned cols,rows,cell_width,cell_height; /* of its terminal */
     KmTty *tty; KmStream *io; KmBuf out; KmFrame *frame; KmComposer composer; struct termios *termios;
     bool window_sizes;           /* control mode: has asked for the size of a window at least once */
-    bool redraw,redraw_status,changed_size,pasting; uint64_t written,discarded;
+    bool redraw,redraw_status,force_status /* run its jobs again */,changed_size,pasting; uint64_t written,discarded;
     int32_t fg,bg;               /* the terminal's own colours, KM_COLOUR_NONE if unknown */
     KmScreen *status[5]; char *status_text[5]; KmStyleRanges status_ranges[5]; KmCell status_base; KmTimer status_timer,cycle_timer;
     char *key_table; bool repeating; KmTimer repeat_timer; KmKey last_key; /* key_table NULL: the default one */
