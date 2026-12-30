@@ -25,7 +25,14 @@ typedef struct {
     unsigned *status_widths;          /* for each pane */
 } Map;
 void map_build(Map *, const KmScene *);
+void map_renew(Map *, const KmScene *); /* the pointers, for a scene that is the same but for them */
 void map_free(Map *);
+/* compose_same.c: a copy of all of a scene that has to do with where things are and how they look, but not of what is
+ * on the screens. Nothing in it is used but to compare. */
+typedef struct SceneCopy SceneCopy;
+SceneCopy *scene_copy(const KmScene *);
+void scene_copy_free(SceneCopy *);
+bool scene_same(const SceneCopy *, const KmScene *);
 static inline bool map_beside(const MapCell *c, unsigned pane) {
     return c->beside.top==pane || c->beside.bottom==pane || c->beside.left==pane || c->beside.right==pane;
 }

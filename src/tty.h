@@ -48,8 +48,14 @@ KmTtyOptions *km_tty_options(KmTty *);
 void km_tty_start(KmTty *);         /* alternate screen, modes, and questions to the terminal */
 void km_tty_stop(KmTty *);          /* put everything back, for detach, suspend and exit */
 void km_tty_resize(KmTty *, unsigned cols, unsigned rows);
-void km_tty_draw(KmTty *, const KmFrame *);
+void km_tty_draw(KmTty *, KmFrame *);              /* clears the marks of changed rows */
 void km_tty_invalidate(KmTty *);    /* the next draw repaints everything */
+/* Images. A large one is sent in pieces, with other output in between: while km_tty_sending() call km_tty_send() when
+ * the last piece has gone. It returns true if the next draw has something new to show. */
+void km_tty_cell_size(KmTty *, unsigned width, unsigned height); /* pixels, 0 if unknown */
+bool km_tty_sending(const KmTty *);
+bool km_tty_send(KmTty *);
+void km_tty_forget_images(KmTty *); /* sends them again, for refresh-client */
 void km_tty_input(KmTty *, const void *, size_t);
 void km_tty_bell(KmTty *);
 void km_tty_clipboard(KmTty *, const char *targets, const void *, size_t);

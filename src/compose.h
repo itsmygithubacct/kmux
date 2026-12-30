@@ -31,6 +31,8 @@ typedef struct {
         bool moved; unsigned offset,lines; /* in copy mode: lines above the view, and all history */
     } bar;
     const KmScreen *prompt;           /* one row over the first or last row of the pane, or NULL */
+    /* What to show on it, usually the images of the screen. In copy mode those of its text, moved by some cells. */
+    const struct KmImages *images; int images_x,images_y;
 } KmScenePane;
 /* A screen on top, all of it. */
 typedef struct { const KmScreen *screen; int x,y; } KmSceneScreen;
@@ -38,8 +40,12 @@ typedef struct { const KmScreen *screen; int x,y; } KmSceneScreen;
 /* What the terminal can erase: to the end of a row, from its start, some columns, with a background colour. */
 enum { KM_ERASES_END=1, KM_ERASES_START=2, KM_ERASES_SOME=4, KM_ERASES_COLOUR=8 };
 
+/* Images that the terminal can show. Without either a Sixel image is a box of text. */
+enum { KM_SHOWS_SIXEL=1, KM_SHOWS_KITTY=2 };
+
 typedef struct {
     unsigned cols,rows;               /* the client */
+    unsigned shows;                   /* KM_SHOWS_* */
     unsigned erases;                  /* KM_ERASES_*. Blanks that are not erased keep their text colour */
     unsigned status_lines; bool status_top; /* rows that the window cannot use, and where */
     const KmSceneScreen *lines; size_t line_count; /* status lines, message, prompt. Client places */
@@ -70,10 +76,13 @@ typedef struct {
 #define KM_SCENE_EMPTY ((KmScene){.erases=15,.active=-1,.marked=-1,.border=KM_CELL_DEFAULT,\
                                   .default_fg=KM_COLOUR_DEFAULT,.default_bg=KM_COLOUR_DEFAULT})
 
-/* What is kept between the frames of one client, to see what scrolled. Zero is the start. */
-typedef struct { uint64_t *rows; unsigned count,cols; } KmComposer;
+/* What is kept between the frames of one client: where everything was, and which lines it showed. If only lines
+ * changed, only they are drawn again. NULL is the start. */
+typedef struct KmComposed KmComposed;
+typedef struct { KmComposed *last; } KmComposer;
 void km_composer_free(KmComposer *);
-/* The frame must have the size of the client. All of it is written except title and path. */
+/* The frame must have the size of the client. All of it is up to date afterwards except title and path, and the rows
+ * that changed are marked. */
 void km_compose(KmComposer *, const KmScene *, KmFrame *);
 
 /* The part of a scroll bar that stands for the visible lines, from the top of the pane. */

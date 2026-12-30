@@ -34,6 +34,7 @@ typedef struct KmScreen {
     unsigned saved_cx,saved_cy; KmCell saved_cell; bool saved_history;
     uint64_t *tabs;           /* bit set */
     KmLinks *links;
+    struct KmImages *images,*saved_images; /* image_screen.h; NULL for none. saved: of the main screen */
     KmProgress progress; unsigned progress_value;
     /* Changes for the compositor and for monitors. Readers compare, writers only add. */
     uint64_t revision;

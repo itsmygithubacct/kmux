@@ -25,7 +25,8 @@ typedef struct {
      * returns false if there is none. Only what the KmVt cannot answer is asked: not a
      * cursor or palette colour that the program has set. */
     bool (*query)(void *data, const char *what, unsigned index, bool bel);
-    /* Kitty graphics and Sixel, whole sequences without the introducer. Later work. */
+    /* Whole sequences without the introducer: 'G', what is after ESC _ G; or 'q', a Sixel image with its
+     * parameters. Answers go through km_vt_answer(). */
     void (*graphics)(void *data, char kind, const void *bytes, size_t);
 } KmVtHost;
 /* Options the host may change at any time. */
@@ -54,6 +55,7 @@ void km_vt_send_clipboard(KmVt *, char target, const void *, size_t, bool bel); 
  * so that a program gets its answers in the order it asked. */
 void km_vt_wait_palette(KmVt *, unsigned index, bool bel);
 void km_vt_wait_clipboard(KmVt *, bool bel);
+void km_vt_answer(KmVt *, const char *text);   /* any other, in its turn */
 void km_vt_answer_palette(KmVt *, unsigned index, int32_t colour);
 void km_vt_answer_clipboard(KmVt *, char target, const void *, size_t);
 void km_vt_cancel_waiting(KmVt *);             /* the client has gone */

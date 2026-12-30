@@ -151,6 +151,7 @@ bool km_session_unlink(KmSession *s, KmWinlink *l) {
     if(s->current==l) s->current=NULL;
     km_notify("window-unlinked",s,l->window,NULL,NULL); free_place(l);
     if(s->group) km_group_synchronise(s);
+    km_session_redraw(s);
     return false;
 }
 /* The last window is gone: where its clients go is up to detach-on-destroy. */

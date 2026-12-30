@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #ifndef KMUX_OVERLAY_H
 #define KMUX_OVERLAY_H
+#include "box.h"
 #include "model.h"
 
 /* What one client shows on top of everything else: a popup. Other clients do not see it. A menu is not one
@@ -23,16 +24,16 @@ typedef struct {
 typedef struct {
     void (*draw)(KmClient *, void *data, KmOverlayPicture *);
     bool (*key)(KmClient *, void *data, KmKey, const KmMouse *); /* true closes it. The mouse is in client places */
-    void (*paste)(KmClient *, void *data, const void *, size_t);
+    size_t (*paste)(KmClient *, void *data, const void *, size_t); /* how much it used. It may close itself; the rest is for others */
     void (*resize)(KmClient *, void *data);   /* the terminal has another size. NULL: it closes instead */
     void (*release)(KmClient *, void *data);  /* it has closed; frees data. May continue a waiting command */
 } KmOverlayKind;
-struct KmOverlay { const KmOverlayKind *kind; void *data; };
+typedef struct KmOverlay { const KmOverlayKind *kind; void *data; } KmOverlay;
 
 void km_overlay_open(KmClient *, const KmOverlayKind *, void *data); /* closes the one before */
 void km_overlay_close(KmClient *);                                   /* nothing if there is none */
 bool km_overlay_key(KmClient *, KmKey, const KmMouse *);             /* false if there is none */
-bool km_overlay_paste(KmClient *, const void *, size_t);             /* the same */
+size_t km_overlay_paste(KmClient *, const void *, size_t);           /* what was used, 0 if there is none */
 void km_overlay_resize(KmClient *);
 
 /* popup.c: a program in a box. It has a terminal of its own like a pane, but no window, number or options. */

@@ -67,9 +67,27 @@ static void random_frame(KmFrame *f) {
     km_frame_clear(f);
     for(unsigned y=0;y<f->rows;++y) if(any(5)) random_text(f,any(3)?0:any(f->cols),y,any(2)?f->cols:any(f->cols));
 }
+/* What the frame was when it was drawn last, to know which rows changed. It has numbers of its own, so that the frames
+ * stay the same ones. */
+static KmFrame *drawn; static uint64_t other_state;
+static unsigned other(unsigned n) { other_state=other_state*6364136223846793005ull+1442695040888963407ull; return (unsigned)(other_state>>33)%n; }
+static void remember(const KmFrame *f) {
+    if(!drawn) drawn=km_frame_new(f->cols,f->rows);
+    km_frame_resize(drawn,f->cols,f->rows);
+    for(unsigned y=0;y<f->rows;++y) memcpy(drawn->row[y],f->row[y],f->cols*sizeof(KmCell));
+}
+static void mark(KmFrame *f) {
+    bool all=drawn->cols!=f->cols || drawn->rows!=f->rows;
+    for(unsigned y=0;y<f->rows;++y) if(all || memcmp(drawn->row[y],f->row[y],f->cols*sizeof(KmCell)) || !other(20)) f->changed[y]=true;
+}
 static void scroll_cells(KmFrame *f, unsigned top, unsigned bottom, unsigned n, bool up) {
-    size_t row=f->cols*sizeof(KmCell); KmCell *first=km_frame_cell(f,0,top),*other=first+(size_t)n*f->cols;
-    memmove(up?first:other,up?other:first,(bottom-top+1-n)*row);
+    size_t row=f->cols*sizeof(KmCell); unsigned height=bottom-top+1;
+    if(up && drawn && drawn->cols==f->cols && drawn->rows==f->rows && other(3)) {
+        bool first=!f->moved; km_frame_scroll(f,top,bottom,n);
+        if(first) km_rotate_rows(drawn->row+top,height,n);
+    } else for(unsigned i=0;i<height-n;++i) {
+        unsigned y=up?top+i:bottom-i; memcpy(f->row[y],f->row[up?y+n:y-n],row);
+    }
     for(unsigned i=0;i<n;++i) {
         unsigned y=up?bottom-i:top+i;
         for(unsigned x=0;x<f->cols;++x) { KmCell blank=KM_CELL_DEFAULT; *km_frame_cell(f,x,y)=blank; }
@@ -77,13 +95,13 @@ static void scroll_cells(KmFrame *f, unsigned top, unsigned bottom, unsigned n, 
     }
 }
 static void change_frame(KmFrame *f) {
-    f->scroll_lines=0;
+    if(!f->moved) f->scroll_lines=0;
     switch(any(8)) {
         case 0: random_frame(f); break;
         case 1: case 2: {
             unsigned top=any(2)?0:any(f->rows-1),bottom=any(2)?f->rows-1:top+1+any(f->rows-top-1),n=1+any(bottom-top); bool up=any(3);
             scroll_cells(f,top,bottom,n,up);
-            if(any(2)) { f->scroll_top=top; f->scroll_bottom=bottom; f->scroll_lines=any(8)?n:any(f->rows+3); }
+            if(any(2) && !f->moved) { f->scroll_top=top; f->scroll_bottom=bottom; f->scroll_lines=any(8)?n:any(f->rows+3); }
             break;
         }
         case 3: { unsigned y=any(f->rows); for(;y<f->rows;++y) for(unsigned x=0;x<f->cols;++x) { KmCell blank=KM_CELL_DEFAULT; if(any(2)) blank.bg=(int32_t)any(8); *km_frame_cell(f,x,y)=blank; } break; }
@@ -101,7 +119,7 @@ static int32_t plain_colour(int32_t c) {
 static bool symbol(const KmCell *c) { return c->size>1 && ((uint8_t)c->text[0]>=0xf0 || !memcmp(c->text,"\342\234\224",3) || !memcmp(c->text,"\342\235\244",3)); }
 /* Whether the terminal shows wanted cell x. */
 static bool shows(const KmTty *t, const Terminal *m, const Type *type, unsigned x, unsigned y) {
-    const KmCell *want=&t->wanted[y*t->cols+x],*got=term_cell(m,x,y),*before=x?want-1:want;
+    const KmCell *want=&t->wanted[y][x],*got=term_cell(m,x,y),*before=x?want-1:want;
     if(want->flags&KM_CELL_PADDING) {
         if(type->narrow_emoji && (uint8_t)before->text[0]>=0xf0) return got->size==1 && got->text[0]==' ';
         return got->flags&KM_CELL_PADDING && got->bg==plain_colour(want->bg);
@@ -122,7 +140,7 @@ static bool shows(const KmTty *t, const Terminal *m, const Type *type, unsigned 
 static bool check(const KmTty *t, const Terminal *m, const Type *type, const KmFrame *f, unsigned long seed, int step) {
     for(unsigned y=0;y<t->rows;++y) for(unsigned x=0;x<t->cols;++x) {
         if(shows(t,m,type,x,y)) continue;
-        const KmCell *want=&t->wanted[y*t->cols+x],*got=term_cell(m,x,y);
+        const KmCell *want=&t->wanted[y][x],*got=term_cell(m,x,y);
         fprintf(stderr,"%s, seed %lu, step %d: cell %u,%u of %ux%u is \"%.*s\" %x %x/%x/%x %u, not \"%.*s\" %x %x/%x/%x %u\n",type->name,seed,step,x,y,t->cols,t->rows,
             got->size,got->text,got->attr,(unsigned)got->fg,(unsigned)got->bg,(unsigned)got->us,got->link,
             want->size,want->text,want->attr,(unsigned)want->fg,(unsigned)want->bg,(unsigned)want->us,want->link);
@@ -146,7 +164,7 @@ static const char *visible(const KmBuf *b) {
 }
 static size_t total,full;
 static bool run(const Type *type, unsigned long seed, int steps) {
-    state=seed*7919+1; any(1);
+    state=seed*7919+1; any(1); other_state=seed*31+7;
     unsigned cols=1+any(any(6)?any(3)?60:200:4),rows=1+any(any(3)?20:60); if(rows<2) rows=2;
     KmBuf out={0}; Terminal m={.am=type->am,.xenl=type->xenl,.bce=type->bce,.narrow_emoji=type->narrow_emoji,.wide_emoji=type->wide_emoji};
     KmTtyConfig config={.term="test",.capabilities=type->caps,.features=type->features,.utf8=type->utf8,.escape_time_ms=10};
@@ -161,11 +179,12 @@ static bool run(const Type *type, unsigned long seed, int steps) {
             cols=1+any(any(6)?80:4); rows=2+any(24); term_free(&m); term_init(&m,cols,rows);
             km_frame_resize(f,cols,rows); random_frame(f); km_tty_resize(t,cols,rows);
         }
-        km_tty_draw(t,f);
+        if(drawn) mark(f);
+        remember(f); km_tty_draw(t,f);
         term_write(&m,(const char *)km_buf_data(&out),km_buf_length(&out)); total+=km_buf_length(&out); full+=(size_t)cols*rows;
         km_buf_clear(&out);
         good=check(t,&m,type,f,seed,step);
-        if(good) { km_tty_draw(t,f); if(km_buf_length(&out)) { fprintf(stderr,"%s, seed %lu, step %d: the same frame again sent \"%s\"\n",type->name,seed,step,visible(&out)); good=false; } }
+        if(good) { if(other(2)) memset(f->changed,true,f->rows); km_tty_draw(t,f); if(km_buf_length(&out)) { fprintf(stderr,"%s, seed %lu, step %d: the same frame again sent \"%s\"\n",type->name,seed,step,visible(&out)); good=false; } }
     }
     km_tty_stop(t); km_tty_free(t); km_frame_free(f); km_buf_free(&out); term_free(&m);
     return good;
