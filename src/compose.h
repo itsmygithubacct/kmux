@@ -73,6 +73,7 @@ void km_compose(KmComposer *, const KmScene *, KmFrame *);
 
 /* The part of a scroll bar that stands for the visible lines, from the top of the pane. */
 void km_compose_slider(const KmScenePane *, unsigned *y, unsigned *rows);
-/* The view offset that keeps the cursor of the active pane in sight. */
+/* The view offset that keeps the cursor of the active pane in sight. It is a negative int if that is left of
+ * the window or above it. */
 void km_compose_follow(const KmScene *, unsigned *view_x, unsigned *view_y);
 #endif
