@@ -70,6 +70,12 @@ program may do outside its box: nearly nothing.
 the key tables. A command that ran before a key can open a menu, so all but the prompts are asked again when it is the
 key's turn.
 
+Pasted text takes the same way in one piece. The marks at its start and end are keys of their own, which reach a program
+only if it asked for them, so `km_client_paste()` never adds any. What no popup, menu or prompt takes waits behind the
+keys that came before it.
+
+With a prompt and also a menu or popup open, the cursor is at the prompt, but the one on top says if it shows.
+
 `display-panes` and `clock-mode` are modes of a pane (`panes_mode.c`, `clock.c`), as in tmux 3.8a. They share the big digits.
 
 ## Lists to choose from
