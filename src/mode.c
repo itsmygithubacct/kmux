@@ -8,8 +8,6 @@
 typedef struct KmModeSaved { struct KmModeSaved *below; const KmMode *mode; void *data; KmScreen *screen; bool kills; } Saved;
 
 static void changed(KmPane *p, const char *before, bool entered) {
-    /* The pane has left its window and is being freed: nobody hears of it, and the window may be going too. */
-    if(km_list_index(&p->window->panes,p)==p->window->panes.count) return;
     p->style_changed=true;
     if(p->window->layout) km_window_apply_layout(p->window); /* scroll bars can come and go with a mode */
     km_pane_redraw(p); km_window_redraw_status(p->window);
