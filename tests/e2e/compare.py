@@ -701,6 +701,21 @@ def copy_buffers(s):
     s.close()
 
 
+@group
+def tree_menu(s):
+    """The menus of the lists: the third button in the list and below it."""
+    def menu(title, x, y, *keys, styles=False):
+        clicked(s, (2, x, y, "M"), (2, x, y, "m")); s.screen("menu " + title, styles=styles)
+        for key in keys: s.keys(key); s.screen(f"{title}, {key}")
+    list_setup(s, ("set", "-g", "mouse", "on"), ("set-buffer", "-b", "x", "text of x"), ("set-buffer", "-b", "y", "text of y")); s.run("choose-tree", "-w"); s.settle()
+    menu("on a window", 20, 3, "t", styles=True); menu("tag all", 2, 2, "Down", "Down", "C-t"); menu("past the last", 40, 9, "T"); menu("expand", 78, 3, "Right")
+    menu("below", 40, 20, "q", styles=True); s.run("display-message", "-p", MODE)
+    s.run("choose-tree", "-w"); menu("the list changes", 20, 5); s.run("kill-session", "-t", "two"); s.run("refresh-client", "-S", show=False); s.screen("without the line"); s.keys("t"); s.screen("a key for no line")
+    menu("the mode ends", 20, 2); s.run("send-keys", "-X", "-t", "one:0", "cancel"); s.run("respawn-pane", "-k", "-t", "one:0", "echo new; exec cat"); s.screen("no list"); s.keys("Enter"); s.screen("chosen for no list"); s.keys("Escape")
+    s.run("choose-buffer"); menu("of a buffer", 20, 2, "t"); menu("deletes", 20, 1, "d"); menu("closes", 20, 1, "Escape"); s.keys("q")
+    s.run("choose-client", "-F", "client"); menu("of a client", 20, 1, "t"); s.keys("q")
+    s.run("customize-mode"); menu("of an option", 20, 2, "Right"); menu("on a heading", 10, 1, "Escape"); s.close()
+
 def main():
     reference, candidate, *names = sys.argv[1:]
     with open("/sys/class/dmi/id/product_name") as f:
