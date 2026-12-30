@@ -938,6 +938,17 @@ def cursors(s):
     s.run("set", "-g", "cursor-colour", "red"); look("red"); s.run("set", "-g", "cursor-style", "bar"); s.run("copy-mode"); look("copy mode"); s.keys("q"); s.run("set", "-p", "cursor-style", "underline"); s.run("set", "-p", "cursor-colour", "#00ff00"); look("of the pane")
     p = started(s, "display-popup", "cat"); look("popup"); s.run("display-popup", "-C"); ended(s, p); s.run("respawn-pane", "-k", "printf '\\033[1 q\\033]12;blue\\007'; cat"); look("the program's"); s.run("command-prompt"); look("prompt"); s.close()
 
+@group
+def jobs_at_exit(s):
+    """What still runs when the last session or the server ends, and what copy-mode does with -S after -d has left it."""
+    file = s.folder + "/jobs"
+    for how in ("kill-session", "kill-server"):
+        s.run("new-session", "-d", "cat"); s.run("run-shell", "-b", "sleep 0.5; echo done >>$HOME/jobs"); s.run(how); time.sleep(1.2); s.run("list-sessions")
+        s.note("after " + how, open(file).read() if os.path.exists(file) else "nothing was written")
+        if os.path.exists(file): os.remove(file)
+    s.run("new-session", "-d", "-x", "80", "-y", "24", "cat"); s.open("attach-session"); s.settle()
+    s.run("copy-mode", "-u"); s.run("copy-mode", "-d", "-e", "-S"); s.run("display-message", "-p", "#{pane_in_mode} #{pane_mode}"); s.screen("left at the end"); s.close()
+
 def main():
     reference, candidate, *names = sys.argv[1:]
     with open("/sys/class/dmi/id/product_name") as f:
