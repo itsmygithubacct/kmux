@@ -28,7 +28,7 @@ struct KmPane {
     KmScreen *screen;            /* what the program draws */
     KmScreen *mode_screen;       /* copy mode and the like, shown instead when not NULL */
     const struct KmMode *mode; void *mode_data; /* top mode, see mode.h */
-    struct KmModeSaved *mode_below;
+    struct KmModeSaved *mode_below; bool mode_kills; /* leaving the top mode ends the pane */
     KmVt *vt; KmPalette palette;
     KmStream *io;                /* the PTY; NULL before the start and after the end */
     pid_t pid; char tty[64];

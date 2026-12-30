@@ -4,6 +4,7 @@
 #include "config.h"
 #include "control.h"
 #include "files.h"
+#include "mode.h"
 #include "queue.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -378,7 +379,7 @@ void km_clients_before_sleep(void) {
         else if(c->session && c->started && (c->redraw || c->redraw_status)) {
             /* A terminal that has not taken the last frame gets no new one: it would only fall
              * further behind. drained() is not needed; its write wakes the loop. */
-            if(!km_stream_pending(c->io)) { km_client_draw(c); c->redraw=c->redraw_status=false; }
+            if(!km_stream_pending(c->io)) { if(c->redraw_status) km_modes_update(c); km_client_draw(c); c->redraw=c->redraw_status=false; }
         }
         km_client_flush(c); km_client_unref(c);
     }

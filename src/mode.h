@@ -15,9 +15,13 @@ typedef struct KmMode {
     void (*command)(KmPane *, KmClient *, KmArgs *, const KmMouse *); /* send-keys -X */
     void (*formats)(KmPane *, KmFormat *);
     void (*output)(KmPane *);                     /* the program wrote something */
+    void (*update)(KmPane *);                     /* what it lists may have changed: before a client that shows
+                                                   * the pane draws its status line again */
 } KmMode;
-bool km_mode_open(KmPane *, const KmMode *, KmItem *, const KmScope *, KmArgs *); /* false if it is open already */
-void km_mode_close(KmPane *);                     /* back to the mode below, or the program */
+/* False if it is open already. With -k in the arguments the pane goes when the mode is left. */
+bool km_mode_open(KmPane *, const KmMode *, KmItem *, const KmScope *, KmArgs *);
+void km_mode_close(KmPane *);                     /* back to the mode below, or the program. It may end the pane */
 void km_mode_close_all(KmPane *);
 size_t km_mode_depth(const KmPane *);
+void km_modes_update(const KmClient *);           /* calls update() for the panes it shows */
 #endif

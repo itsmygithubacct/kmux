@@ -57,6 +57,7 @@ KmResult km_cmd_attach_session(KmCommand *, KmItem *);
 KmResult km_cmd_bind_key(KmCommand *, KmItem *);
 KmResult km_cmd_break_pane(KmCommand *, KmItem *);
 KmResult km_cmd_capture_pane(KmCommand *, KmItem *);
+KmResult km_cmd_choose(KmCommand *, KmItem *);         /* choose-*, customize-mode and switch-mode */
 KmResult km_cmd_clear_history(KmCommand *, KmItem *);
 KmResult km_cmd_delete_buffer(KmCommand *, KmItem *);
 KmResult km_cmd_detach_client(KmCommand *, KmItem *);
