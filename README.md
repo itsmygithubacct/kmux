@@ -2,7 +2,8 @@
 
 A terminal multiplexer in C, made for [Kilix](https://github.com/itsmygithubacct/kilix).
 It is a new program that behaves like tmux 3.8a: the same commands, key bindings, options,
-formats, configuration language and control mode. Support for Kilix features is being added on top.
+formats, configuration language and control mode. It also shows [images](docs/images.md) in panes, from the Kitty graphics
+protocol and Sixel. Support for more Kilix features is being added on top.
 
 **kmux is new.** It works and is tested against tmux all the time, but nobody has used it for
 long, and there is no release yet. Do not trust it with work you cannot lose.

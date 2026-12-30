@@ -80,8 +80,10 @@ that placeholders show.
 
 The server reads them with the rights of its user, and only regular files. Nothing below `/proc`, `/sys` and `/dev` is read
 except `/dev/shm`, also not through links or other mounts. A temporary file is removed only if its name has
-`tty-graphics-protocol` in it and it is in a folder for temporary files. All failures give the same answer, so that a program
-does not learn what is there. One screen can read 1 GB in a second; what is more fails with `EAGAIN`.
+`tty-graphics-protocol` in it and it is in a folder for temporary files. Every failure to read a file
+gives the same answer, without the reason. As in Kitty, a program can still find out that a readable file is there and
+that it has at least some length, because then its command works; that includes programs on another computer over SSH.
+`allow-graphics off` stops all of it. One screen can read 1 GB in a second; what is more fails with `EAGAIN`.
 A file on a slow file system holds up the server while it is read.
 
 ### Not the same as in Kitty

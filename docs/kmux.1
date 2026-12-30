@@ -9490,6 +9490,27 @@ The history file of prompts is written only if all of it could be read, and line
 added to it in the meantime are kept.
 .It
 A prompt takes at most 65536 characters.
+.It
+Programs in panes can show images with the Kitty graphics protocol, if the terminal shows them.
+Sixel is always supported.
+.El
+.Pp
+.Nm
+has these options of its own.
+Only their whole names are accepted, and lists show them only after they have been changed.
+.Bl -tag -width Ds
+.It Ic allow\-graphics Op Ic on | off
+A window and pane option: whether programs may use the Kitty graphics protocol.
+It lets them name files for the server to read as images, also programs on another computer.
+The default is on.
+.It Ic graphics\-limit Ar megabytes
+A server option: how much image data is kept for one screen of a pane.
+Animations may have five times as much.
+The default is 320.
+.It Ic graphics\-total\-limit Ar megabytes
+A server option: how much image data is kept for all panes together.
+The oldest images are dropped first.
+The default is 1024.
 .El
 .Sh SEE ALSO
 .Xr tmux 1 ,
