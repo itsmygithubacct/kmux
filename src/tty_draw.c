@@ -20,8 +20,8 @@ static bool same(const KmCell *a, const KmCell *b) {
 static bool is_padding(const KmCell *c) { return c->flags&KM_CELL_PADDING; }
 /* Erasing leaves the current background only on some terminals. */
 static bool can_erase(const KmTty *t, const KmCell *c) {
-    return c->size==1 && c->text[0]==' ' && !c->attr && !c->link && !is_padding(c) &&
-        (c->bg==KM_COLOUR_DEFAULT || km_tty_number(t,KM_TTYC_BCE));
+    return c->size==1 && c->text[0]==' ' && !c->attr && !c->link &&
+        c->fg==KM_COLOUR_DEFAULT && !c->flags && (c->bg==KM_COLOUR_DEFAULT || km_tty_number(t,KM_TTYC_BCE));
 }
 
 /* The size and what is known about the screen. */
@@ -261,7 +261,10 @@ static void write_cell(KmTty *t, unsigned x, unsigned y, bool joins) {
         }
         if(edge) km_buf_add_string(t->out,"\033[?7l");
         if(edge && t->cols==1) km_buf_add_string(t->out," \r"); /* if it is wide, there is no room and nothing is drawn */
+        /* End what the pane before the border began, and begin anew after it. */
+        if(c->flags&KM_CELL_ISOLATE) km_buf_add_string(t->out,"\342\201\251");
         km_buf_add(t->out,c->text,c->size);
+        if(c->flags&KM_CELL_ISOLATE) km_buf_add_string(t->out,"\342\201\246");
         if(edge) km_buf_add_string(t->out,"\033[?7h");
     }
     cut(t,x,end,y);
@@ -283,7 +286,7 @@ static bool bridge(KmTty *t, unsigned x, unsigned y) {
     if(t->cy!=y || t->cx>=x || x-t->cx>4) return false;
     for(unsigned i=t->cx;i<x;++i) {
         const KmCell *c=shown_at(t,i,y);
-        if(c->size!=1 || c->attr!=t->pen.attr || c->fg!=t->pen.fg || c->bg!=t->pen.bg || c->us!=t->pen.us || c->link!=t->pen.link) return false;
+        if(c->size!=1 || c->flags || c->attr!=t->pen.attr || c->fg!=t->pen.fg || c->bg!=t->pen.bg || c->us!=t->pen.us || c->link!=t->pen.link) return false;
     }
     for(unsigned i=t->cx;i<x;++i) km_buf_add_byte(t->out,(uint8_t)shown_at(t,i,y)->text[0]);
     t->cx=x; return true;
@@ -294,7 +297,7 @@ static unsigned draw_at(KmTty *t, unsigned x, unsigned y, unsigned limit, bool j
     const KmCell *c=wanted_at(t,x,y); unsigned run=1,changed=1;
     if(is_padding(c)) { /* only its other half was thought to be right */ --x; c=wanted_at(t,x,y); }
     if(c->size==1) while(x+run<limit && same(c,wanted_at(t,x+run,y))) { changed+=differs(t,x+run,y); ++run; }
-    if(run>=REPEAT_MIN && changed>=REPEAT_MIN && !joins) {
+    if(run>=REPEAT_MIN && changed>=REPEAT_MIN && !joins && !(c->flags&KM_CELL_ISOLATE)) {
         if(can_erase(t,c) && km_tty_has(t,KM_TTYC_ECH)) {
             move(t,x,y); erase_pen(t,c->bg); km_tty_put_1(t,KM_TTYC_ECH,run);
             fill_shown(t,x,x+run,y,c->bg); return x+run;
