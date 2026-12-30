@@ -116,9 +116,10 @@ class Control:
 
     def read(self, quiet=0.3, limit=4.0):
         end = time.time() + limit; since = time.time()
-        while time.time() < end and time.time() - since < quiet:
+        while time.time() < end and (not self.data or time.time() - since < quiet): # something always comes
             new = self.process.stdout.read()
             if new: self.data += new; since = time.time()
+            elif new == b"": break # it has gone
             time.sleep(0.02)
         text, self.data = self.data.decode(errors="replace"), b""
         return text
