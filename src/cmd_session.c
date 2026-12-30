@@ -134,29 +134,29 @@ static KmSession *create(KmItem *item, const New *new) {
     if(client && !km_args_has(args,'E')) update_environ(km_server.session_options,client,environ);
     KmEnviron *extra=km_environ_argument(args); km_environ_copy(extra,environ); km_environ_free(extra);
 
-    KmGroup *group=new->group;
-    if(new->group_name && !group) { group=km_group_new(new->group_name); if(new->with) km_group_add(group,new->with); }
-    KmSession *session=km_session_new(new->name,new->folder,environ,group);
+    KmSession *session=km_session_new(new->name,new->folder,environ,new->group_name);
     if(new->size) km_options_set_string(session->options,"default-size",new->size);
     if(!new->detached && !new->was_attached && client->termios) {
         session->termios=km_alloc(sizeof(*session->termios)); *session->termios=*client->termios;
     }
-    /* It has a window of its own first, as in tmux, so that numbers of windows and panes agree. The group
-     * must not get that window. */
-    if(group) { km_list_remove(&group->sessions,session); session->group=NULL; }
+    /* It has a window of its own first, as in tmux, so that numbers of windows and panes agree. It joins the
+     * group later, which must not get that window. */
     unsigned count=km_args_count(args); const char **words=km_alloc((count+1)*sizeof(*words)); char *folder=km_folder_argument(item);
     for(unsigned i=0;i<count;++i) words[i]=km_args_string(args,i);
     KmSpawn spawn={.session=session,.command=words,.command_count=count,.name=new->window,.cwd=folder,.index=-1,
                    .client=new->detached?NULL:client,.asked=client};
     bool good=km_spawn_window(&spawn,&error)!=NULL;
     km_free(words); km_free(folder);
-    if(group) km_group_add(group,session);
     if(!good) {
         km_session_destroy(session,false);
         km_item_error(item,"create window failed: %s",error); km_free(error);
         return NULL;
     }
-    if(group) { km_group_follow(session); km_session_select(session,session->places.items[0]); }
+    if(new->group_name) {
+        KmGroup *group=new->group;
+        if(!group) { group=km_group_new(new->group_name); if(new->with) km_group_add(group,new->with); }
+        km_group_add(group,session); km_group_follow(session); km_session_select(session,session->places.items[0]);
+    }
     km_notify("session-created",session,NULL,NULL,NULL);
     return session;
 }

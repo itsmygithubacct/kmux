@@ -42,17 +42,16 @@ void km_session_unref(KmSession *s) {
     km_list_free(&s->places); km_list_free(&s->last);
     km_free(s->name); km_free(s->cwd); km_free(s->termios); km_free(s);
 }
-KmSession *km_session_new(const char *name, const char *cwd, KmEnviron *environ, KmGroup *group) {
+KmSession *km_session_new(const char *name, const char *cwd, KmEnviron *environ, const char *prefix) {
     KmSession *s=km_alloc(sizeof(*s));
     s->references=1; s->cwd=km_strdup(cwd); s->environ=environ;
     s->options=km_options_new(km_server.session_options);
     if(name) { s->name=km_strdup(name); s->id=km_server.next_session++; }
     else do {
         s->id=km_server.next_session++; km_free(s->name);
-        s->name=group?km_printf("%s-%u",group->name,s->id):km_printf("%u",s->id);
+        s->name=prefix?km_printf("%s-%u",prefix,s->id):km_printf("%u",s->id);
     } while(km_session_find(s->name));
     s->created=km_time(); insert_by_name(s); km_session_touch(s);
-    if(group) km_group_add(group,s);
     return s;
 }
 void km_session_touch(KmSession *s) { s->activity_time=km_time(); s->activity_point=km_activity_next(); }

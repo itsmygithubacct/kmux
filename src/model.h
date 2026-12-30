@@ -158,7 +158,7 @@ static inline uint64_t km_activity_next(void) { extern uint64_t km_activity_last
 
 /* session.c */
 KmSession *km_session_new(const char *name /* NULL picks a number */, const char *cwd, KmEnviron *takes,
-                          KmGroup *);
+                          const char *prefix /* of a picked name, or NULL */);
 void km_session_destroy(KmSession *, bool notify);
 KmSession *km_session_ref(KmSession *);
 void km_session_unref(KmSession *);
