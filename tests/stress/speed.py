@@ -81,6 +81,11 @@ def history_capture(s): history(s); return timed(s, lambda: [s.run("capture-pane
 def customize_keys(s):
     s.attach(300, 200); s.run("customize-mode"); s.drain(0.3); return timed(s, lambda: s.run("send-keys", *["j", "k"] * 50))
 @test
+def customize_resize(s):
+    """Each new size makes the whole list again."""
+    s.attach(300, 200); s.run("customize-mode"); s.drain(0.3)
+    return timed(s, lambda: [s.run("resize-window", "-x", str(100 + i), "-y", "50") for i in range(20)])
+@test
 def tree_keys(s):
     [s.run("new-window", "-d", "cat") for _ in range(100)]; s.attach(200, 150); s.run("choose-tree", "-w"); s.drain(0.3); return timed(s, lambda: s.run("send-keys", *["j", "k"] * 50))
 @test
