@@ -87,6 +87,7 @@ KmResult km_cmd_clear_history(KmCommand *, KmItem *);
 KmResult km_cmd_clear_prompt_history(KmCommand *, KmItem *);
 KmResult km_cmd_command_prompt(KmCommand *, KmItem *);
 KmResult km_cmd_confirm_before(KmCommand *, KmItem *);
+KmResult km_cmd_copy_mode(KmCommand *, KmItem *);
 KmResult km_cmd_delete_buffer(KmCommand *, KmItem *);
 KmResult km_cmd_detach_client(KmCommand *, KmItem *);
 KmResult km_cmd_display_message(KmCommand *, KmItem *);
