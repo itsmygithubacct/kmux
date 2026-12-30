@@ -455,15 +455,16 @@ static void menu_chosen(void *data, KmClient *chooser, int choice, KmKey key) {
 }
 static void show_menu(KmTree *t, KmClient *c, unsigned x, unsigned y, bool outside) {
     const KmTreeMenu *lines=outside?outside_menu:t->kind->menu; unsigned line=t->offset+y<t->count?t->offset+y:t->current;
-    if(!c || !lines) return;
+    if(!c || !c->session || !lines) return;
     char *title=outside?km_strdup(""):km_printf("#[align=centre]%s",t->lines[line].item->name); KmMenu *menu=km_menu_new(title); km_free(title);
     KmScope scope=km_scope(c,NULL,NULL,NULL);
     for(;lines->name;++lines) km_menu_add(menu,NULL,&scope,lines->name,*lines->name?lines->key:KM_KEY_NONE,NULL);
     if(!km_menu_count(menu)) { km_menu_free(menu); return; }
     unsigned half=km_menu_cols(menu)/2; MenuFor *about=km_alloc(sizeof(*about));
     *about=(MenuFor){t,km_client_ref(c),line}; ++t->references;
-    x=(x>half?x-half:0)+(unsigned)(t->pane->x>0?t->pane->x:0); y+=(unsigned)(t->pane->y>0?t->pane->y:0);
-    km_menu_open(menu,c,&(KmMenuStart){.choice=-1,.x=x,.y=y,.lines=KM_BOX_DEFAULT,.scope=&scope,.key=KM_KEY_NONE,.chosen=menu_chosen,.data=about});
+    const int left=(int)(x>half?x-half:0)+t->pane->x,top=(int)y+t->pane->y;
+    km_menu_open(menu,c,&(KmMenuStart){.choice=-1,.x=left>0?(unsigned)left:0,.y=top>0?(unsigned)top:0,.lines=KM_BOX_DEFAULT,
+                                        .scope=&scope,.key=KM_KEY_NONE,.chosen=menu_chosen,.data=about});
 }
 static void mouse_key(KmTree *t, KmClient *c, KmKey *key, const KmMouse *m, unsigned *at) {
     unsigned x,y; KmKey event=*key;
