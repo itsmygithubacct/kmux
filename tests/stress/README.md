@@ -34,3 +34,6 @@ A server hangs if it uses 30 seconds of processor time without answering. If it 
 nothing, it is blocked: that is always a fault, usually a read or write that waits. A hang may only be slow. The checks
 make some work up to a hundred times slower, above all in the list modes, which draw everything again for each key. So do
 the same steps with a normal build before you look for an endless loop: if that one answers, it was only slow.
+
+An answer that takes more than 5 seconds is no fault, but it is printed with the first steps after the last time the
+server had nothing to do. One of them is usually the slow one. Do them with tmux too: it is often as slow.

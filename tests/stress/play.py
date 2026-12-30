@@ -9,7 +9,7 @@
   ["killed"]                       all command and control clients end at once
   ["raw", TEXT]                    these bytes straight into the socket
   ["sleep", SECONDS] ["check"]     check: the server answers, and its panes and layouts agree"""
-import fcntl, glob, os, re, select, shutil, signal, socket, struct, subprocess, tempfile, termios, time
+import fcntl, glob, json, os, re, select, shutil, signal, socket, struct, subprocess, tempfile, termios, time
 from random import Random
 import data
 
@@ -41,7 +41,7 @@ def faults(text):
 
 class Round:
     def __init__(self, binary, seed, leaks=True, hang=HANG):
-        self.binary, self.hang, self.count = binary, hang, 0; self.place, self.slowest = "", 0; self.folder = tempfile.mkdtemp(prefix="stress."); self.token = os.path.basename(self.folder)
+        self.binary, self.hang, self.count = binary, hang, 0; self.place, self.slowest, self.busy_from = "", (0, 0), 0; self.folder = tempfile.mkdtemp(prefix="stress."); self.token = os.path.basename(self.folder)
         for i, content in enumerate(data.files(Random(f"data {seed}"))): open(f"{self.folder}/{i}", "wb").write(content)
         self.env = {"PATH": "/usr/bin:/bin", "LC_CTYPE": "C.UTF-8", "HOME": self.folder, "TMUX_TMPDIR": self.folder, "TERM": "xterm-256color", "PS1": "$ ", "SHELL": "/bin/sh", "D": self.folder, "K": self.folder + "/k", "STRESS": self.token,
                     **{k: v for k, v in os.environ.items() if k.startswith("GCOV_")}}  # a build that counts which lines ran
@@ -73,9 +73,9 @@ class Round:
             self.pump(0.01, p.stdout); new = p.stdout.read()
             if new: out += new
             elif new == b"":
-                p.wait(); p.stdout.close(); self.slowest = max(self.slowest, self.cpu() - cpu)
+                p.wait(); p.stdout.close(); self.slowest = max(self.slowest, (self.cpu() - cpu, self.busy_from))
                 return p.returncode, out.decode(errors="replace")
-        p.kill(); p.wait(); p.stdout.close()
+        p.kill(); p.wait(); p.stdout.close(); self.slowest = max(self.slowest, (self.cpu() - cpu, self.busy_from))
         return "TIMEOUT", out.decode(errors="replace")
 
     def begin(self):
@@ -248,14 +248,21 @@ def play(binary, seed, steps, leaks=True, hang=HANG):
     r = Round(binary, seed, leaks, hang); done = 0; found = {}
     try:
         r.begin()
+        cpu, begin = r.cpu(), time.time()
         for done, step in enumerate(steps, 1):
             r.step(step)
+            # Work can go on long after its step, so remember the last time the server had nothing to do. A single step is
+            # too short to measure that.
+            if time.time() - begin > 0.1:
+                if r.cpu() - cpu < 0.2 * (time.time() - begin): r.busy_from = done
+                cpu, begin = r.cpu(), time.time()
             if r.wrote(): time.sleep(0.5); break
             if not r.alive(): raise Fault("the server has gone")
         else: r.check(); r.finish()
-        if r.slowest > 5: print(f"seed {seed}: an answer took {r.slowest:.1f} s of processor time", flush=True)
     except Fault as e: found[str(e)] = ""
     finally:
+        seconds, at = r.slowest
+        if seconds > 5: print(f"seed {seed}: an answer took {seconds:.1f} s of processor time; busy after step {at}, then came: {' '.join(json.dumps(s)[:60] for s in steps[at:at + 12])}", flush=True)
         reports = r.reports()
         if any(not n.startswith("client") for n in reports): found = {n: t for n, t in found.items() if "gone" not in n and "listens" not in n} if not any(n.startswith(("hang", "blocked")) for n in found) and "does not end after kill-server" not in found else found
         if any(n.startswith(("hang", "blocked")) or "kill-server" in n for n in found): found = {n: "\n".join(reports.values()) for n in found}  # we ended it: where it was is another place each time
