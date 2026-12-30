@@ -1,5 +1,5 @@
 # Formats without strftime, recorded from tmux 3.8a by tests/record.py.
-#! format
+#! format format.setup
 # plain text and escapes
 abc xyz	abc xyz
 ##	#

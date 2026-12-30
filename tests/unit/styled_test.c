@@ -80,7 +80,7 @@ static void test_hostile(void) {
 }
 int main(void) {
     setlocale(LC_CTYPE,"C.UTF-8");
-    world_make("data/drawn.setup"); run_cases("data/drawn.txt",run_draw);
+    world_make("data/format.setup"); run_cases("data/drawn.txt",run_draw);
     test_details(); test_hostile();
     km_grid_free(screen.grid); km_links_free(screen.links); km_style_ranges_free(&ranges); world_free();
     return test_result();

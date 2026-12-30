@@ -1,5 +1,5 @@
 # What display-message -v says while it expands a format, recorded from tmux 3.8a by tests/record.py.
-#! log
+#! log format.setup
 abc	# expanding format: abc\n# result is: abc\nabc\n
 %%	# expanding format: %%\n# after time expanded: %\n# result is: %\n%\n
 #S	# expanding format: #S\n# found #S: session_name\n# format 'session_name' found: main\n# replaced 'session_name' with 'main'\n# result is: main\nmain\n
