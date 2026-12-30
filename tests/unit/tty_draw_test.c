@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 /* Random frames, one after the other, drawn on a model of a terminal. After each the model has to
  * show the frame, whatever was sent. The same frames every time: a failure prints its seed. */
-#include "fallback.h"
 #include "tty_internal.h"
 #include "terminal.h"
 #include "tty_terms.h"

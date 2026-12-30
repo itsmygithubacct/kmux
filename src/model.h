@@ -91,7 +91,7 @@ enum { KM_CLIENT_CONTROL=1, KM_CLIENT_CONTROL_QUIET=2, /* -CC: no echo */
        KM_CLIENT_NO_OUTPUT=0x20000, KM_CLIENT_WAIT_EXIT=0x40000, KM_CLIENT_NEW_LAYOUTS=0x80000,
        KM_CLIENT_PAUSE_AFTER=0x100000 };
 struct KmClient {
-    uint32_t id; unsigned references; char *name; unsigned flags; KmPeer *peer; pid_t pid; uid_t user;
+    uint32_t id; unsigned references; char *name; unsigned flags; KmPeer *peer; pid_t pid; uid_t user; gid_t group;
     char *term,*ttyname,*cwd,*features; KmStrings capabilities; KmEnviron *environ; KmStrings arguments;
     int in_fd,out_fd;            /* the client's own stdin and stdout, until the terminal takes them */
     int old_status_flags; KmBuf part; bool identified; /* of the start; part: a text that comes in pieces */
@@ -242,6 +242,7 @@ void km_client_output(KmClient *, int stream, const void *, size_t); /* its stdo
 void km_client_message(KmClient *, int delay_ms /* -1 uses display-time */, const char *text);
 void km_client_clear_message(KmClient *);
 void km_client_view(KmClient *, const char *line); /* output of a command, in a pager over the pane */
+void km_pane_view(KmPane *, const char *line);     /* the same for a pane */
 void km_client_redraw(KmClient *);
 void km_client_redraw_status(KmClient *);
 void km_client_key(KmClient *, KmKey, const KmMouse *); /* typed, or from send-keys -K */
@@ -255,6 +256,8 @@ void km_client_resume(KmClient *);                 /* after a suspend or a lock 
 void km_client_lock(KmClient *);
 void km_client_exec(KmClient *, const char *command); /* replaces the client process */
 const char *km_client_folder(const KmClient *, const KmSession *); /* where a new program starts */
+/* What themered and so on are for this client. */
+void km_client_theme_colours(KmClient *, int32_t colours[KM_THEME_COLOURS]);
 unsigned km_client_status_lines(const KmClient *); /* 0 to 5 */
 unsigned km_client_view_rows(const KmClient *);    /* rows left for the window */
 KmClient *km_client_find(const char *name);        /* name, tty or tty without /dev/ */
@@ -284,8 +287,6 @@ void km_control_output(KmClient *, KmPane *, const void *, size_t);
 _Noreturn void km_server_run(int listener, char *socket_path, bool foreground);
 void km_server_check_exit(void);  /* stops when exit-empty or exit-unattached say so */
 void km_server_kill(void);
-bool km_server_user_allowed(uid_t);
-void km_server_allow_user(uid_t, bool);            /* server-access */
 void km_commands_init(void);                       /* hosts for formats and buffers; before the configuration */
 void km_server_check_unattached(void); /* destroy-unattached */
 void km_server_reaped(pid_t, void (*)(void *, int status), void *data); /* call when it exits */

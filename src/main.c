@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
     setlocale(LC_TIME,""); tzset();
     unsigned flags=**argv=='-'?KM_CLIENT_LOGIN:0; int option,verbose=0; bool own_config=false;
     char *path=NULL,*label=NULL,*features=km_strdup(""); const char *shell_command=NULL;
-    while((option=getopt(argc,argv,"+2c:CDdf:hlL:NqS:T:uUvV"))!=-1) switch(option) {
+    while((option=getopt(argc,argv,"+:2c:CDdf:hlL:NqS:T:uUvV"))!=-1) switch(option) {
         case '2': case 'T': {
             char *more=km_printf("%s%s%s",features,*features?",":"",option=='2'?"256":optarg);
             km_free(features); features=more; break; }
@@ -63,7 +63,9 @@ int main(int argc, char **argv) {
         case 'S': km_free(path); path=km_strdup(optarg); break;
         case 'u': flags|=KM_CLIENT_UTF8; break;
         case 'v': ++verbose; break;
-        default: usage(1);
+        /* The words of the getopt() in tmux, whatever libc this is. */
+        case ':': fprintf(stderr,"kmux: option requires an argument -- %c\n",optopt); usage(1);
+        default: fprintf(stderr,"kmux: unknown option -- %c\n",optopt); usage(1);
     }
     argc-=optind; argv+=optind;
     if(argc && (shell_command || flags&KM_CLIENT_NO_FORK)) usage(1);

@@ -153,7 +153,7 @@ void km_tty_build_keys(KmTty *t) {
     for(size_t i=0;i<KM_COUNT(fixed_keys);++i) add_key(t,fixed_keys[i].sequence,fixed_keys[i].key);
     add_function_keys(t);
     for(int i=0;i<63;++i) {
-        char name[8]; snprintf(name,sizeof(name),"kf%d",i+1);
+        char name[16]; snprintf(name,sizeof(name),"kf%d",i+1);
         for(int code=KM_TTYC_KF1;code<=KM_TTYC_KF9;++code)
             if(!strcmp(km_tty_codes[code].name,name)) add_key(t,km_tty_string(t,(KmTtyCode)code),(KM_KEY_F1+(KmKey)(i%12))|groups[i/12]);
     }
