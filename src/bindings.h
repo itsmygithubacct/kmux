@@ -17,6 +17,7 @@ bool km_bindings_table(const char *name); /* is there such a table? */
 size_t km_bindings_tables(void);
 const char *km_bindings_table_name(size_t); /* in order of name */
 KmBinding *km_bindings_find(const char *table, KmKey); /* NULL if there is none */
+const KmBinding *km_bindings_default(const char *table, KmKey); /* what it was before any configuration, or NULL */
 size_t km_bindings_count(const char *table);
 KmBinding *km_bindings_at(const char *table, size_t); /* in order of key */
 /* What bind-key does. False with tmux's error, such as "unknown key: x". */
