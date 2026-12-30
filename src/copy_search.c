@@ -316,8 +316,11 @@ bool copy_search(Copy *c, bool down, bool regex) {
             step_over(c,&s,&x,&line,wrap); run(c,&s,x,line,down,wrap); x=c->cx; line=copy_line(c);
         }
         if(down && !vi) { step_over(c,&s,&x,&line,wrap); place(c,x,line); }
-        unsigned start,stop;
-        if(!down && cell_of(c,x,line,&at) && copy_match_around(c,at,&start,&stop)) { c->cx=start%s.cols; c->cy=start/s.cols; }
+        /* To the start of the match. If the cell is in none, as can be with ^, tmux goes to the end of the one before. */
+        if(!down && c->marks && cell_of(c,x,line,&at)) {
+            unsigned start=at; while(start && c->marks[start-1]==c->marks[at]) --start;
+            c->cx=start%s.cols; c->cy=start/s.cols;
+        }
     }
     end(&s);
     return found;

@@ -43,6 +43,7 @@ struct KmFormat {
     KmScope scope; KmClient *client; unsigned flags; char kind;
     Variables own,merged; const Variables *inherited; /* what a loop gets from the format around it */
     void (*print)(void *, const char *); void *print_data;
+    const char *only;            /* the one variable that is wanted, or NULL */
 };
 static Variable *variable_find(const Variables *v, const char *name, size_t *at) {
     size_t low=0,high=v->count;
@@ -89,7 +90,7 @@ void km_format_set_kind(KmFormat *f, char kind) { f->kind=kind; }
 void km_format_set_client(KmFormat *f, KmClient *client) { f->client=client; }
 void km_format_on_log(KmFormat *f, void (*print)(void *, const char *), void *data) { f->print=print; f->print_data=data; }
 void km_format_add(KmFormat *f, const char *name, const char *value, ...) {
-    va_list values;
+    va_list values; if(!km_format_wants(f,name)) return;
     va_start(values,value); variable_set(&f->own,name,km_vprintf(value,values),0); va_end(values);
 }
 void km_format_add_time(KmFormat *f, const char *name, int64_t seconds) {
@@ -385,6 +386,9 @@ static char *directory(const char *path) {
     km_free(copy);
     return out;
 }
+void km_format_only(KmFormat *f, const char *name) { f->only=name; }
+bool km_format_wants(const KmFormat *f, const char *name) { return !f->only || !strcmp(f->only,name); }
+const char *km_format_added(const KmFormat *f, const char *name) { const Variable *v=extra(f,name); return v?v->value:NULL; }
 static char *find(const KmFormat *f, const char *name, const Wanted *w) {
     char *text; int64_t when;
     if(!find_raw(f,name,!w->time,&text,&when)) return NULL;
