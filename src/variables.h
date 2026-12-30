@@ -2,6 +2,7 @@
 #ifndef KMUX_VARIABLES_H
 #define KMUX_VARIABLES_H
 #include "buffers.h"
+#include "format.h"
 #include "model.h"
 
 /* What #{pane_id} and the other names mean, and the loops, options, jobs and searches of formats. */
@@ -15,5 +16,5 @@ char *km_grid_word_at(const KmGrid *, unsigned x, unsigned row);  /* NULL on a s
 char *km_grid_line_at(const KmGrid *, unsigned row);
 
 /* variables_jobs.c */
-char *km_format_job(const KmScope *, const char *command, bool now);
+char *km_format_job(const KmScope *, const KmFormatJob *);
 #endif

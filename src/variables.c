@@ -44,11 +44,7 @@ static View view_of(const KmScope *scope) {
     return v;
 }
 /* The item of a loop that is being expanded: loops say more about it than a scope can. */
-typedef struct {
-    const KmWinlink *place,*next,*previous;
-    const KmOption *option; const char *key; size_t items; bool first_item,last_item;
-    const char *name,*value; bool hidden;
-} Around;
+typedef struct { const KmWinlink *place,*next,*previous; } Around;
 static Around around;
 
 static char *flag(bool on) { return km_strdup(on?"1":"0"); }
@@ -258,7 +254,7 @@ static char *window_start_flag(const View *v) { return v->place?flag(v->place->s
 static char *window_end_flag(const View *v) { return v->place?flag(km_list_last(&v->place->session->places)==v->place):NULL; }
 static char *window_marked_flag(const View *v) { return v->place?flag(marked_place(v->place)):NULL; }
 static char *window_modal_pane(const View *v) { return v->window && v->window->modal?km_printf("%%%u",v->window->modal->id):NULL; }
-static char *window_zoomed_flag(const View *v) { return v->window?flag(v->window->unzoomed!=NULL):NULL; }
+static char *window_zoomed_flag(const View *v) { return v->window?flag(km_window_zoomed_pane(v->window)!=NULL):NULL; }
 static char *place_flags(const KmWinlink *place, bool escaped) {
     if(!place) return NULL;
     KmBuf out={0};
@@ -269,13 +265,23 @@ static char *place_flags(const KmWinlink *place, bool escaped) {
     if(previous(place)) km_buf_add_byte(&out,'-');
     if(marked_place(place)) km_buf_add_byte(&out,'M');
     if(place->window->modal) km_buf_add_byte(&out,'O');
-    if(place->window->unzoomed) km_buf_add_byte(&out,'Z');
+    if(km_window_zoomed_pane(place->window)) km_buf_add_byte(&out,'Z');
     return km_buf_take(&out);
 }
 static char *window_flags(const View *v) { return place_flags(v->place,true); }
 static char *window_raw_flags(const View *v) { return place_flags(v->place,false); }
-static char *window_layout(const View *v) { return v->window?km_layout_print(v->window->unzoomed?v->window->unzoomed:v->window->layout):NULL; }
-static char *window_visible_layout(const View *v) { return v->window?km_layout_print(v->window->layout):NULL; }
+static char *layout_text(const View *v, unsigned flags) {
+    const KmWindow *window=v->window; const KmClient *client=v->client;
+    if(!window) return NULL;
+    uint32_t *last=km_alloc((window->last.count+1)*sizeof(*last));
+    for(size_t i=0;i<window->last.count;++i) last[i]=((const KmPane *)window->last.items[i])->id;
+    if(client && client->flags&KM_CLIENT_CONTROL && !(client->flags&KM_CLIENT_NEW_LAYOUTS)) flags|=KM_LAYOUT_OLD;
+    char *text=km_layout_print(window->layout,flags,(unsigned)km_options_number(window->options,"pane-base-index"),last,window->last.count);
+    km_free(last);
+    return text;
+}
+static char *window_layout(const View *v) { return layout_text(v,0); }
+static char *window_visible_layout(const View *v) { return layout_text(v,KM_LAYOUT_VISIBLE); }
 static bool manual(const KmWindow *window) {
     char *size=km_options_text(window->options,"window-size"); bool yes=size && !strcmp(size,"manual");
     km_free(size); return yes;
@@ -334,7 +340,7 @@ static char *pane_index(const View *v) { return v->pane?km_printf("%d",km_window
 static char *pane_format(const View *v) { return flag(v->given->pane!=NULL); }
 static char *pane_active(const View *v) { return v->pane?flag(v->pane->window->active==v->pane):NULL; }
 static bool last_pane(const KmPane *pane) { return pane->window->last.count && pane->window->last.items[0]==pane; }
-static bool zoomed(const KmPane *pane) { return pane->window->unzoomed && pane->window->active==pane; }
+static bool zoomed(const KmPane *pane) { return km_window_zoomed_pane(pane->window) && pane->window->active==pane; }
 static char *pane_last(const View *v) { return v->pane?flag(last_pane(v->pane)):NULL; }
 static char *pane_zoomed_flag(const View *v) { return v->pane?flag(zoomed(v->pane)):NULL; }
 static char *pane_modal_flag(const View *v) { return v->pane?flag(v->pane->window->modal==v->pane):NULL; }
@@ -368,13 +374,13 @@ static char *pane_at_right(const View *v) { return v->pane?flag(v->pane->x+(int)
 static char *pane_bottom(const View *v) { return v->pane?km_printf("%d",v->pane->y+(int)v->pane->rows-1):NULL; }
 static char *pane_right(const View *v) { return v->pane?km_printf("%d",v->pane->x+(int)v->pane->cols-1):NULL; }
 static char *pane_z(const View *v) { return v->pane?km_printf("%d",km_pane_level(v->pane)):NULL; }
+/* The status line on a border takes a row of the tiled panes that touch that edge. */
 static bool unzoomed_place(const KmPane *pane, KmPlace *out) {
-    const KmWindow *window=pane->window; size_t count=window->panes.count; bool found=false;
-    KmPlace *places=km_alloc(count*sizeof(*places));
-    count=km_layout_places(window->unzoomed?window->unzoomed:window->layout,border_status(pane),places,count);
-    for(size_t i=0;i<count;++i) if(places[i].pane==pane->id) { *out=places[i]; found=true; }
-    km_free(places);
-    return found;
+    if(!km_layout_place(pane->window->layout,pane->id,out)) return false;
+    if(out->floating || out->rows<2) return true;
+    KmBorderStatus status=border_status(pane); unsigned cols,rows; km_layout_size(pane->window->layout,&cols,&rows);
+    if(status==KM_BORDER_STATUS_TOP?!out->y:status==KM_BORDER_STATUS_BOTTOM && out->y+(int)out->rows==(int)rows) --out->rows;
+    return true;
 }
 static char *pane_unzoomed_height(const View *v) { KmPlace place; return v->pane && unzoomed_place(v->pane,&place)?km_printf("%u",place.rows):NULL; }
 static char *pane_unzoomed_width(const View *v) { KmPlace place; return v->pane && unzoomed_place(v->pane,&place)?km_printf("%u",place.cols):NULL; }
@@ -605,27 +611,6 @@ static char *neighbour(const char *name) {
     const KmOption *option=*name=='@'?km_options_get_only(place->window->options,name):NULL;
     return option?km_option_text(option,NULL,true):NULL;
 }
-static char *option_item(const char *name) {
-    const KmOptionEntry *entry=km_option_entry(around.option);
-    if(!strcmp(name,"option_name")) return km_strdup(km_option_name(around.option));
-    if(!strcmp(name,"option_value")) return km_option_text(around.option,around.key,false);
-    if(!strcmp(name,"option_is_array")) return flag(entry && entry->flags&KM_OPTION_ARRAY);
-    if(!strcmp(name,"option_array_key") || !strcmp(name,"option_array_index")) return km_strdup(around.key?around.key:"");
-    if(!strcmp(name,"option_array_first")) return flag(around.first_item);
-    if(!strcmp(name,"option_array_last")) return flag(around.last_item);
-    if(!strcmp(name,"option_array_count")) return km_printf("%zu",around.items);
-    if(!strcmp(name,"option_is_hook")) return flag(entry && entry->flags&KM_OPTION_HOOK);
-    if(!strcmp(name,"option_is_user")) return flag(!entry);
-    return NULL;
-}
-static char *environ_item(const char *name) {
-    if(!strcmp(name,"environ_name")) return km_strdup(around.name);
-    if(!strcmp(name,"environ_value")) return km_strdup(around.value?around.value:"");
-    if(!strcmp(name,"environ_hidden")) return flag(around.hidden);
-    if(!strcmp(name,"environ_removed")) return flag(!around.value);
-    return NULL;
-}
-
 /* A mode adds its variables to a format, so ask one that has nothing else. */
 static char *mode_variable(KmPane *pane, const char *name) {
     static bool busy;
@@ -646,30 +631,38 @@ static char *variable(const KmScope *scope, const char *name, bool *is_time) {
         if(order<0) high=middle; else low=middle+1;
     }
     char *value=around.place && around.place==scope->winlink && !scope->pane?neighbour(name):NULL;
-    if(!value && around.option) value=option_item(name);
-    if(!value && around.name) value=environ_item(name);
     return value?value:mode_variable(v.pane,name);
 }
 
+static bool known(const char *name) {
+    for(size_t low=0,high=KM_COUNT(variables);low<high;) {
+        size_t middle=(low+high)/2; int order=strcmp(name,variables[middle].name);
+        if(!order) return true;
+        if(order<0) high=middle; else low=middle+1;
+    }
+    return false;
+}
+
 /* ---- Options and environment */
-static char *option(const KmScope *scope, const char *name) {
+static KmOptions *options(const KmScope *scope, char kind) {
     View v=view_of(scope);
-    const KmOptions *places[]={km_server.options,v.pane?v.pane->options:NULL,v.window?v.window->options:NULL,km_server.window_options,
-                               v.session?v.session->options:NULL,km_server.session_options};
-    for(size_t i=0;i<KM_COUNT(places);++i) {
-        char *text=places[i]?km_options_text(places[i],name):NULL;
-        if(text) return text;
+    switch(kind) {
+        case 'v': return km_server.options;
+        case 'S': return km_server.session_options;
+        case 'W': return km_server.window_options;
+        case 's': return v.session?v.session->options:NULL;
+        case 'w': return v.window?v.window->options:NULL;
+        case 'p': return v.pane?v.pane->options:NULL;
     }
     return NULL;
 }
-static char *environment(const KmScope *scope, const char *name) {
-    View v=view_of(scope); const char *value;
-    if(v.session && km_environ_find(v.session->environ,name,&value,NULL)) return text_of(value);
-    return text_of(km_environ_get(km_server.environ,name));
+static KmEnviron *environment(const KmScope *scope, char kind) {
+    View v=view_of(scope);
+    return kind=='g'?km_server.environ:kind=='c'?v.client?v.client->environ:NULL:v.session?v.session->environ:NULL;
 }
 
 /* ---- Loops */
-typedef void Each(void *, const KmScope *, bool, bool);
+typedef void Each(void *, const KmScope *, bool);
 static bool has(const char *flags, char letter) { return flags && strchr(flags,letter); }
 static KmSort loop_order(char kind, const char *flags) {
     KmSort sort={.reversed=has(flags,'r')};
@@ -678,57 +671,10 @@ static KmSort loop_order(char kind, const char *flags) {
                     has(flags,'n')?KM_SORT_NAME:KM_SORT_ACTIVITY;
     return sort;
 }
-typedef struct { const KmOption **items; size_t count,capacity; } Options;
-static void collect_option(void *data, KmOption *item) {
-    Options *list=data;
-    if(list->count==list->capacity) { list->capacity=list->capacity?list->capacity*2:64; list->items=km_realloc(list->items,list->capacity,sizeof(*list->items)); }
-    list->items[list->count++]=item;
-}
-static void loop_options(const View *v, const KmScope *scope, const char *flags, Each *each, void *data) {
-    const KmOptions *from=NULL; Options list={0};
-    if(!flags || !*flags) flags="s";
-    bool global=has(flags,'g');
-    if(has(flags,'v')) from=km_server.options;
-    else if(has(flags,'w')) from=global?km_server.window_options:v->window?v->window->options:NULL;
-    else if(has(flags,'s')) from=global?km_server.session_options:v->session?v->session->options:NULL;
-    else if(has(flags,'p')) from=!global && v->pane?v->pane->options:NULL;
-    else if(global) from=km_server.session_options;
-    if(from) km_options_each(from,collect_option,&list);
-    for(size_t i=0;i<list.count;++i) {
-        const KmOption *item=list.items[i]; const KmOptionEntry *entry=km_option_entry(item); const char *key=NULL; size_t count=0,at=0;
-        bool array=entry && entry->flags&KM_OPTION_ARRAY;
-        while(array && (key=km_option_next(item,key))!=NULL) ++count;
-        if(array && count) key=km_option_next(item,NULL);
-        do {
-            const char *next=key?km_option_next(item,key):NULL;
-            around.option=item; around.key=key; around.items=count; around.first_item=array && !at; around.last_item=array && !next;
-            each(data,scope,false,!next && i+1==list.count);
-            key=next; ++at;
-        } while(key);
-    }
-    km_free(list.items);
-}
-typedef struct { const KmScope *scope; Each *each; void *data; size_t left; } Environment;
-static void count_name(void *data, const char *name, const char *value, bool hidden) { (void)name; (void)value; (void)hidden; ++*(size_t *)data; }
-static void each_name(void *data, const char *name, const char *value, bool hidden) {
-    Environment *e=data;
-    around.name=name; around.value=value; around.hidden=hidden;
-    e->each(e->data,e->scope,false,!--e->left);
-}
-static void loop_environment(const View *v, const KmScope *scope, const char *flags, Each *each, void *data) {
-    const KmEnviron *from=NULL; Environment e={.scope=scope,.each=each,.data=data};
-    if(!flags || !*flags || !strcmp(flags,"s")) from=v->session?v->session->environ:NULL;
-    else if(!strcmp(flags,"g")) from=km_server.environ;
-    else if(!strcmp(flags,"c")) from=v->client?v->client->environ:NULL;
-    if(!from) return;
-    km_environ_each(from,count_name,&e.left); km_environ_each(from,each_name,&e);
-}
 static void loop(const KmScope *scope, char kind, const char *flags, Each *each, void *data) {
     View v=view_of(scope); KmSort sort=loop_order(kind,flags); KmList list={0};
     Around before=around; around=(Around){0};
-    if(kind=='O') loop_options(&v,scope,flags,each,data);
-    else if(kind=='V') loop_environment(&v,scope,flags,each,data);
-    else if(kind=='S') list=km_sorted_sessions(&sort);
+    if(kind=='S') list=km_sorted_sessions(&sort);
     else if(kind=='W' && v.session) list=km_sorted_places(v.session,&sort);
     else if(kind=='P' && v.window) list=km_sorted_panes(NULL,v.window,&sort);
     else if(kind=='L') list=km_sorted_clients(&sort);
@@ -742,7 +688,7 @@ static void loop(const KmScope *scope, char kind, const char *flags, Each *each,
             around.place=item.winlink; around.previous=i?list.items[i-1]:NULL; around.next=i+1<list.count?list.items[i+1]:NULL;
         } else if(kind=='P') { item.pane=list.items[i]; active=v.window->active==item.pane; }
         else item.client=list.items[i];
-        each(data,&item,active,i+1==list.count);
+        each(data,&item,active);
     }
     km_list_free(&list);
     around=before;
@@ -756,9 +702,9 @@ static bool name_exists(const KmScope *scope, char kind, const char *name) {
 }
 
 /* ---- Text on the screen */
-static char *search(const KmScope *scope, const char *pattern, const char *flags) {
-    View v=view_of(scope); const KmScreen *s=own(&v); bool regex=has(flags,'r'),ignore=has(flags,'i'); regex_t compiled; unsigned found=0;
-    if(!s || (regex && regcomp(&compiled,pattern,REG_EXTENDED|(ignore?REG_ICASE:0)))) return km_strdup("0");
+static unsigned search(const KmScope *scope, const char *pattern, bool regex, bool ignore) {
+    View v=view_of(scope); const KmScreen *s=own(&v); regex_t compiled; unsigned found=0;
+    if(!s || (regex && regcomp(&compiled,pattern,REG_EXTENDED|(ignore?REG_ICASE:0)))) return 0;
     char *glob=km_printf("*%s*",pattern);
     for(unsigned y=0;y<s->rows && !found;++y) {
         char *line=km_grid_text(s->grid,s->links,0,km_grid_history(s->grid)+y,s->cols,0,NULL); size_t length=strlen(line);
@@ -768,7 +714,26 @@ static char *search(const KmScope *scope, const char *pattern, const char *flags
     }
     km_free(glob);
     if(regex) regfree(&compiled);
-    return km_printf("%u",found);
+    return found;
+}
+
+/* ---- The client's terminal */
+static bool attached(const KmScope *scope) { return scope->client && scope->client->tty; }
+static bool terminal(const KmScope *scope, char kind, const char *name) {
+    const KmClient *client=scope->client; size_t length=strlen(name); bool found=false;
+    if(!attached(scope) || !length) return false;
+    if(kind=='c') {
+        for(size_t i=0;i<client->capabilities.count && !found;++i) {
+            const char *item=client->capabilities.items[i]; found=!strncmp(item,name,length) && (!item[length] || item[length]=='=');
+        }
+        return found;
+    }
+    char *features=km_tty_feature_names(client->tty);
+    for(const char *p=features;p && *p && !found;) {
+        size_t n=strcspn(p,","); found=n==length && !strncmp(p,name,n); p+=n; p+=*p==',';
+    }
+    km_free(features);
+    return found;
 }
 bool km_mouse_position(const KmPane *pane, const KmMouse *mouse, bool last, unsigned *x, unsigned *y) {
     unsigned px=(last?mouse->last_x:mouse->x)+mouse->offset_x,py=(last?mouse->last_y:mouse->y)+mouse->offset_y;
@@ -859,7 +824,7 @@ void km_variables_add_mouse(KmFormat *format, const KmMouse *mouse, const KmClie
 }
 
 void km_variables_init(void) {
-    static const KmFormatHost host_functions={.variable=variable,.option=option,.environment=environment,.loop=loop,
-                                              .job=km_format_job,.name_exists=name_exists,.search=search};
+    static const KmFormatHost host_functions={.variable=variable,.known=known,.options=options,.environment=environment,.loop=loop,
+        .job=km_format_job,.name_exists=name_exists,.search=search,.terminal=terminal,.attached=attached};
     km_format_host(&host_functions);
 }
