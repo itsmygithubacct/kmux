@@ -41,6 +41,20 @@ that alone, so it can be tested without a server. The terminal writer compares i
 sends the difference. If a client's terminal is slow, frames are skipped until it has caught up, so a
 slow client cannot hold up a pane or fill the server's memory.
 
+Each step looks only at what can have changed:
+
+- A line of a grid has a revision that no other line of the server has. `compose.c` keeps where everything was and which
+  revision it showed. If the scene is the same but for lines (`compose_same.c`), only those with a new revision are drawn
+  again, and lines that moved are moved in the frame. Anything else that differs makes a complete frame. So a new field of
+  `KmScene` that changes the picture has to be compared in `compose_same.c`.
+- The frame marks the rows that changed (`changed`, `km_frame_scroll()`), and `tty_draw.c` looks at no others. Whoever
+  writes cells into a frame sets the marks.
+- `km_client_redraw_output()` is for what programs write: `draw.c` then uses the borders, fill, titles and status lines it
+  has. `km_client_redraw()` and `km_client_redraw_status()` expand their formats and styles again, as in tmux. While a
+  program writes a lot, its clients are drawn every 10 ms, and at once after a short piece of output.
+
+`compose_test.c` and `tty_draw_test.c` compare this with drawing everything, for random changes.
+
 ## Prompts
 
 A `KmPrompt` is one line that asks for text. Whoever shows it passes on keys and draws it: `status.c` for a
@@ -126,3 +140,7 @@ virtual machine, because panes run shells and commands from test input.
 
 `tests/stress/` does the same with terminals, keys, the mouse, output of programs and clients that vanish, makes the
 steps to a fault short, and keeps them as cases. It also compares speed and memory with tmux. See its README.
+
+`tests/speed/speed.py` measures how much processor time, output and memory servers need for the same steps, in about a
+minute: small updates one after the other, 100 MB of text, a changing status line, attaching, resizing with a long
+history, and doing nothing with 50 panes. Also only in the virtual machine.

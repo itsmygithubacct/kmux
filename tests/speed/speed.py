@@ -5,10 +5,11 @@
     speed.py [--rounds N] [--only NAME,NAME] [--json FILE] PROGRAM...
 
 Runs in a VM only. Each program goes through all steps in rounds, one program after the other, and the
-smallest time counts, as everything else that runs can only add to it. Clients are pseudo terminals that
+smallest time counts, as everything else that runs can only add to it. The long steps run once, for all
+programs at the same time, so that they meet the same conditions. Clients are pseudo terminals that
 this script reads as fast as it can. What a pane shows is written to its terminal by this script, so no
 other program takes part."""
-import argparse, fcntl, json, os, pty, select, shutil, struct, subprocess, sys, tempfile, termios, time
+import argparse, concurrent.futures, fcntl, json, os, pty, select, shutil, struct, subprocess, sys, tempfile, termios, time
 
 COLS, ROWS = 200, 50
 
@@ -131,7 +132,7 @@ def attach(program):
         for _ in range(n):
             c = Client(s, "attach-session"); end = time.time() + 2
             while time.time() < end and select.select([c.fd], [], [], 0.06 if c.bytes > 3000 else 1)[0]: c.read()
-            s.run("detach-client", "-t", os.ttyname(c.fd) if False else s.run("list-clients", "-F", "#{client_created} #{client_tty}").splitlines()[-1].split()[-1])
+            s.run("detach-client", "-t", s.run("list-clients", "-F", "#{client_created} #{client_tty}").splitlines()[-1].split()[-1])
             c.read(); sent[0] += c.bytes; c.close()
     r = measured(s, step, n); r["bytes"] = sent[0] / n; s.close(); return r
 def resize(program):
@@ -155,15 +156,18 @@ STEPS = {"one_character": one_character, "one_line": one_line, "clock": clock, "
          "text_0_clients": text(0), "text_1_client": text(1), "text_3_clients": text(3), "resize": resize, "idle": idle}
 ONCE = {"text_0_clients", "text_1_client", "text_3_clients", "resize", "idle"}  # long enough to be steady
 
+def one_run(name, program): return STEPS[name](program)
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--rounds", type=int, default=3); parser.add_argument("--only"); parser.add_argument("--json"); parser.add_argument("programs", nargs="+")
     a = parser.parse_args(); names = a.only.split(",") if a.only else list(STEPS); results = {}
     for name in names:
         for _ in range(1 if name in ONCE else a.rounds):
-            for program in a.programs:
-                r = STEPS[name](program); old = results.setdefault(name, {}).setdefault(os.path.basename(program), [])
-                old.append(r)
+            if name in ONCE:
+                with concurrent.futures.ProcessPoolExecutor(len(a.programs)) as pool: runs = list(pool.map(one_run, [name] * len(a.programs), a.programs))
+            else: runs = [one_run(name, program) for program in a.programs]
+            for program, r in zip(a.programs, runs): results.setdefault(name, {}).setdefault(os.path.basename(program), []).append(r)
     print(f"{'step':16}{'program':12}{'cpu ms':>10}{'most':>10}{'bytes':>12}{'MB':>8}{'seconds':>9}")
     for name, programs in results.items():
         for program, runs in programs.items():
