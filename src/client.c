@@ -357,7 +357,7 @@ static void received(void *data, KmMessage *m) {
 }
 KmClient *km_client_new(int fd) {
     KmClient *c=km_alloc(sizeof(*c));
-    c->id=next_client++; c->references=1; c->in_fd=c->out_fd=-1; c->user=km_socket_user(fd);
+    c->id=next_client++; c->references=1; c->in_fd=c->out_fd=-1; c->user=km_socket_user(fd); c->group=km_socket_group(fd);
     c->created=c->activity_time=km_time(); c->activity_point=km_activity_next(); c->environ=km_environ_new();
     c->queue=km_queue_new(c); c->fg=c->bg=KM_COLOUR_NONE; c->last_key=KM_KEY_NONE; c->cols=80; c->rows=24;
     c->peer=km_peer_new(fd,received,c); km_list_add(&km_server.clients,c);
