@@ -69,6 +69,7 @@ lock-session -t one
 list-clients
 suspend-client
 kill-session
+~ 0.5
 list-sessions
 """,
 "windows": START + f"""

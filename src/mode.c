@@ -58,10 +58,12 @@ void km_mode_close(KmPane *p) {
     leave(p); changed(p,before,false);
     if(kills && km_pane_by_id(id)==p) km_window_remove_pane(p->window,p); /* opened with -k */
 }
-/* The pane is going or starts again, so -k no longer matters. */
+/* The pane starts again, so -k no longer matters. */
 void km_mode_close_all(KmPane *p) {
     while(p->mode) { p->mode_kills=false; for(Saved *s=p->mode_below;s;s=s->below) s->kills=false; km_mode_close(p); }
 }
+/* The pane is being freed: no events, and nothing is drawn. */
+void km_mode_free_all(KmPane *p) { while(p->mode) leave(p); }
 void km_modes_update(const KmClient *c) {
     if(!c->session || !c->session->current || c->flags&(KM_CLIENT_CONTROL|KM_CLIENT_SUSPENDED)) return;
     const KmList *panes=&c->session->current->window->panes;

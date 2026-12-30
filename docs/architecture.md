@@ -73,3 +73,11 @@ file. Code under the GPL is never used.
 
 `tests/unit/*_test.c` are small programs that test one module. They and kmux itself run only in a
 virtual machine, because panes run shells and commands from test input.
+
+`tests/e2e/` runs whole servers, also only in the virtual machine. Each script takes the path of tmux and of kmux:
+
+| Script | What it does |
+|---|---|
+| `compare.py` | The same steps with both, with attached clients, their screens and control mode |
+| `compare_commands.py` | Many command lines with both, comparing output, errors and exit status. A new command line is one more line in `GROUPS` |
+| `random_commands.py` | Random commands in a kmux built with `SANITIZE=1`, looking for crashes and servers that stop answering |
