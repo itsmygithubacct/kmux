@@ -2,6 +2,7 @@
 #ifndef KMUX_FRAME_H
 #define KMUX_FRAME_H
 #include "cell.h"
+#include "image.h"
 #include "links.h"
 #include "screen.h"
 
@@ -16,6 +17,7 @@ typedef struct {
     bool *wrapped;
     bool *kept;              /* leave row y of the terminal as it is, whatever the cells say. For frozen panes */
     struct { const char *uri,*id; } *links; size_t link_count;
+    KmFrameImage *images; size_t image_count,image_capacity;
     unsigned cx,cy;
     bool cursor_visible;
     KmCursorStyle cursor_style; bool cursor_blinking; int32_t cursor_colour;
