@@ -16,15 +16,20 @@ typedef enum {
     KM_MSG_RUN,       /* everything has been sent */
     /* Client to server, later. */
     KM_MSG_RESIZE, KM_MSG_WAKEUP, KM_MSG_UNLOCK,
-    KM_MSG_FILE_DATA, KM_MSG_FILE_END,   /* value: stream; END has the error in flags */
+    KM_MSG_FILE_DATA, KM_MSG_FILE_END,   /* value: stream; END has errno in flags, 0 if fine */
     /* Server to client. */
     KM_MSG_ATTACHED=100, /* the server now uses the terminal */
     KM_MSG_OUTPUT,       /* value: 1 or 2, for stdout or stderr */
-    KM_MSG_EXIT,         /* value: exit status; text: what to print, such as "[detached ...]" */
+    KM_MSG_EXIT,         /* value: exit status; text: the reason to print, such as "detached (from session 0)" */
     KM_MSG_SUSPEND, KM_MSG_LOCK, KM_MSG_EXEC, /* text: the command; EXEC has the shell first */
     KM_MSG_HANGUP,       /* detach-client -P: also stop the parent process */
-    KM_MSG_FILE_READ, KM_MSG_FILE_CANCEL,     /* value: stream; text: path, "-" for stdin */
-    KM_MSG_FILE_WRITE,   /* value: stream; flags: open flags; text: path, then data with more set */
+    /* Files are opened by the client, so that they are the user's and "-" works. value is a stream
+     * number the server picks. */
+    KM_MSG_FILE_READ,    /* text: path, "-" for stdin. Answered by FILE_DATA and one FILE_END */
+    KM_MSG_FILE_CANCEL,  /* stop reading; no answer */
+    KM_MSG_FILE_OPEN,    /* for writing. text: path, "-" for stdout; flags: O_APPEND or O_TRUNC */
+    KM_MSG_FILE_WRITE,   /* data */
+    KM_MSG_FILE_CLOSE,   /* answered by one FILE_END, with the first error in flags */
 } KmMessageType;
 typedef struct {
     uint32_t version,flags; int32_t pid; uint16_t cols,rows,xpixel,ypixel; uint32_t utf8;

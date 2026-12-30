@@ -102,7 +102,7 @@ typedef struct {
     KmList windows;              /* KmWindow, by number */
     KmList groups;
     KmPane *marked; KmWinlink *marked_place;
-    KmStrings config_files; bool config_done; KmStrings config_errors;
+    KmStrings config_files; bool config_required,config_done; KmStrings config_errors; int log_level;
     KmStrings messages;          /* for show-messages, "time: text" */
 } KmServer;
 extern KmServer km_server;
