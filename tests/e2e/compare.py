@@ -939,6 +939,18 @@ def cursors(s):
     s.run("set", "-g", "cursor-colour", "red"); look("red"); s.run("set", "-g", "cursor-style", "bar"); s.run("copy-mode"); look("copy mode"); s.keys("q"); s.run("set", "-p", "cursor-style", "underline"); s.run("set", "-p", "cursor-colour", "#00ff00"); look("of the pane")
     p = started(s, "display-popup", "cat"); look("popup"); s.run("display-popup", "-C"); ended(s, p); s.run("respawn-pane", "-k", "printf '\\033[1 q\\033]12;blue\\007'; cat"); look("the program's"); s.run("command-prompt"); look("prompt"); s.close()
 
+@group
+def history_counts(s):
+    """How many lines went into the history and out of it."""
+    counts = lambda title: (time.sleep(0.4), s.note(title, s.run("display-message", "-p", "#{history_size} of #{history_limit} added #{history_added} collected #{history_collected} generation #{history_generation}", show=False)))
+    s.run("start-server", ";", "set-option", "-g", "history-limit", "50", show=False)
+    s.run("new-session", "-d", "-s", "one", "-x", "40", "-y", "10", "exec sh", ";", "set-option", "-g", "history-limit", "50", ";", "respawn-pane", "-k", "exec sh"); s.run("set-option", "-g", "history-limit", "50", show=False)
+    s.run("new-window", "exec sh"); counts("new")
+    for title, line in (("a few", "seq 1 30"), ("many", "seq 1 200"), ("cleared screen", "clear"), ("a region", "printf '\\033[2;5r\\033[5;1H\\n\\n\\n\\033[r'"), ("long lines", "seq -s, 1 300")): s.run("send-keys", line, "Enter", show=False); counts(title)
+    s.run("resize-window", "-x", "30", show=False); counts("narrower"); s.run("resize-window", "-y", "5", show=False); counts("lower"); s.run("resize-window", "-y", "15", show=False); counts("higher")
+    s.run("clear-history", show=False); counts("cleared"); s.run("send-keys", "seq 1 40", "Enter", show=False); counts("again"); s.close()
+
+
 def main():
     reference, candidate, *names = sys.argv[1:]
     with open("/sys/class/dmi/id/product_name") as f:

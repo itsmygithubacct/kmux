@@ -482,6 +482,9 @@ static char *pane_tabs(const View *v) {
 }
 static char *history_size(const View *v) { return own(v)?km_printf("%u",km_grid_history(own(v)->grid)):NULL; }
 static char *history_limit(const View *v) { return own(v)?km_printf("%u",km_grid_history_limit(own(v)->grid)):NULL; }
+static char *history_added(const View *v) { return own(v)?km_printf("%u",km_grid_counters(own(v)->grid).added):NULL; }
+static char *history_collected(const View *v) { return own(v)?km_printf("%u",km_grid_counters(own(v)->grid).collected):NULL; }
+static char *history_generation(const View *v) { return own(v)?km_printf("%u",km_grid_counters(own(v)->grid).generation):NULL; }
 static char *history_bytes(const View *v) { return own(v)?km_printf("%zu",km_grid_bytes(own(v)->grid)):NULL; }
 /* Lines, their bytes, cells, their bytes, larger cells, their bytes. kmux has no second kind of cell, and
  * counts all memory with the cells. */
@@ -519,7 +522,7 @@ static const Variable variables[]={
     S("cursor_blinking",SHOWN,KM_MODE_CURSOR_BLINKING), C(cursor_character), C(cursor_colour), S("cursor_flag",OWN,KM_MODE_CURSOR),
     C(cursor_shape), S("cursor_very_visible",SHOWN,KM_MODE_CURSOR_VERY_VISIBLE), M("cursor_x",UNSIGNED,OWN,KmScreen,cx),
     M("cursor_y",UNSIGNED,OWN,KmScreen,cy),
-    C(history_all_bytes), C(history_bytes), C(history_limit), C(history_size), C(host), C(host_short),
+    C(history_added), C(history_all_bytes), C(history_bytes), C(history_collected), C(history_generation), C(history_limit), C(history_size), C(host), C(host_short),
     S("insert_flag",OWN,KM_MODE_INSERT), S("keypad_cursor_flag",OWN,KM_MODE_KCURSOR), S("keypad_flag",OWN,KM_MODE_KKEYPAD),
     C(last_window_index), S("mouse_all_flag",OWN,KM_MODE_MOUSE_ALL), C(mouse_any_flag), S("mouse_button_flag",OWN,KM_MODE_MOUSE_BUTTON),
     S("mouse_sgr_flag",OWN,KM_MODE_MOUSE_SGR), S("mouse_standard_flag",OWN,KM_MODE_MOUSE_STANDARD),
