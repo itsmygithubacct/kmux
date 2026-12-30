@@ -3,6 +3,7 @@
 #include "model.h"
 #include "config.h"
 #include "control.h"
+#include "events.h"
 #include "files.h"
 #include "queue.h"
 #include <errno.h>
@@ -23,6 +24,7 @@ KmClient *km_client_ref(KmClient *c) { ++c->references; return c; }
 static void terminal_close(KmClient *); static void stop_timers(KmClient *);
 void km_client_unref(KmClient *c) {
     if(!c || --c->references) return;
+    km_log("free client %p (0 references)",(void *)c);
     stop_timers(c); km_client_forget_questions(c); km_timer_stop(&c->exit_timer); terminal_close(c); km_queue_free(c->queue); km_environ_free(c->environ);
     if(c->in_fd>=0) close(c->in_fd);
     if(c->out_fd>=0) close(c->out_fd);
@@ -195,7 +197,10 @@ void km_client_set_session(KmClient *c, KmSession *s) {
     KmWindow *w=s->current->window; w->latest=c; km_windows_fit(); km_pane_focus(w->active);
     km_session_touch(s); s->attached_time=km_time(); s->current->alerts=0;
     km_client_terminal_options(c);
-    if(old!=s) km_notify("client-session-changed",s,NULL,NULL,c);
+    if(old!=s) {
+        KmFormat *sessions=km_event_details(); km_event_session(sessions,"new_session",s); km_event_session(sessions,"old_session",old);
+        km_notify_with("client-session-changed",s,NULL,NULL,c,sessions);
+    }
     km_status_start(c); km_client_redraw(c); km_config_show_errors(s); km_server_check_unattached();
 }
 static void stop_timers(KmClient *c) {
@@ -237,6 +242,7 @@ void km_client_detach(KmClient *c, bool hangup, const char *command) {
     if(!c->session || c->flags&(KM_CLIENT_EXITING|KM_CLIENT_DEAD)) return;
     if(hangup) km_peer_send(c->peer,KM_MSG_HANGUP,0,0,"",0);
     if(command && *command) { km_client_exec(c,command); return; }
+    if(c->control) { km_client_exit(c,0,""); return; } /* only %exit, as in tmux */
     char *text=km_printf("detached%s (from session %s)",hangup?" and SIGHUP":"",c->session->name);
     km_client_exit(c,0,text); km_free(text);
 }
@@ -329,7 +335,7 @@ static void hello(KmClient *c, KmMessage *m) {
     }
     enum { FROM_CLIENT=KM_CLIENT_CONTROL|KM_CLIENT_CONTROL_QUIET|KM_CLIENT_UTF8|KM_CLIENT_LOGIN|KM_CLIENT_NO_START|
                        KM_CLIENT_START_SERVER|KM_CLIENT_NO_FORK|KM_CLIENT_DEFAULT_SOCKET };
-    c->pid=h.pid; c->flags|=h.flags&FROM_CLIENT;
+    c->pid=h.pid; c->flags|=h.flags&FROM_CLIENT; km_log("client %p IDENTIFY_CLIENTPID %ld",(void *)c,(long)c->pid);
 }
 static void take_part(KmClient *c, const KmMessage *m) {
     km_buf_add(&c->part,m->data,m->length); if(m->more) return;
@@ -365,7 +371,7 @@ static void received(void *data, KmMessage *m) {
           if(c->started) km_tty_resize(c->tty,c->cols,c->rows);
           if(c->session && c->session->current) c->session->current->window->latest=c;
           km_windows_fit(); km_client_redraw(c);
-          if(c->session && (cols!=c->cols || rows!=c->rows)) km_notify("client-resized",c->session,NULL,NULL,c); }
+          if(c->session && (cols!=c->cols || rows!=c->rows)) km_notify_with("client-resized",c->session,NULL,NULL,c,km_event_sizes(c->cols,c->rows,cols,rows)); }
         break;
     case KM_MSG_WAKEUP: case KM_MSG_UNLOCK: km_client_resume(c); break;
     case KM_MSG_FILE_DATA: case KM_MSG_FILE_END: km_files_received(c,m); break;

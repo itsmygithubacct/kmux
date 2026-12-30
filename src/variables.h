@@ -11,8 +11,6 @@ void km_variables_init(void); /* gives them to format.h; call once, before the f
 void km_variables_add_mouse(KmFormat *, const KmMouse *, const KmClient *);
 /* Every variable that has a value, in order of name. */
 void km_variables_each(const KmScope *, void (*)(void *, const char *name, const char *value), void *);
-/* buffer_name and so on for another buffer than the newest. */
-void km_variables_add_buffer(KmFormat *, const KmBuffer *);
 bool km_mouse_position(const KmPane *, const KmMouse *, bool last, unsigned *x, unsigned *y); /* false if outside */
 char *km_grid_word_at(const KmGrid *, unsigned x, unsigned row);  /* NULL on a separator */
 char *km_grid_line_at(const KmGrid *, unsigned row);

@@ -16,11 +16,19 @@
  * OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 #include "cmd.h"
+#include "events.h"
 #include <limits.h>
 #include <string.h>
 
 /* Panes that go elsewhere: join-pane, move-pane, break-pane and swap-pane. */
 
+/* Indexes are -1 if the window has none, or no more. */
+static void moved(KmPane *pane, const KmWindow *from, int old, KmWindow *to, int index) {
+    KmFormat *f=km_event_details(); km_event_window(f,"old_window",from); km_event_window(f,"new_window",to);
+    if(old!=-1) km_format_add(f,"hook_old_window_index","%d",old);
+    if(index!=-1) { km_format_add(f,"hook_window_index","%d",index); km_format_add(f,"hook_new_window_index","%d",index); }
+    km_notify_with("pane-moved",NULL,to,pane,NULL,f);
+}
 static void changed(KmWindow *window) { km_notify("window-layout-changed",NULL,window,NULL,NULL); }
 
 /* ---- move-pane, for a floating pane */
@@ -86,7 +94,7 @@ static KmResult tile(KmItem *item, KmPane *pane) {
 }
 static KmResult join(KmItem *item) {
     const KmArgs *args=item->command->args; KmPane *pane=item->source.pane,*beside=item->target.pane; KmWindow *from=pane->window,*to=beside->window;
-    KmSession *session=item->target.session; int index=item->target.winlink->index,size; char *error=NULL;
+    KmSession *session=item->target.session; int index=item->target.winlink->index,old=item->source.winlink->index,size; char *error=NULL;
     if(pane==from->modal || beside==to->modal) { km_item_error(item,"pane is modal"); return KM_FAILED; }
     km_window_unzoom(to); km_window_unzoom(from);
     if(pane==beside) {
@@ -101,12 +109,13 @@ static KmResult join(KmItem *item) {
     if(!good) { km_item_error(item,"size or position %s",error); km_free(error); return KM_FAILED; }
     km_window_ref(from);
     if(from!=to) { km_window_release_pane(from,pane); if(from->panes.count) km_window_apply_layout(from); }
+    changed(from);
     km_window_adopt_pane(to,pane); km_windows_fit();
     if(!km_args_has(args,'d')) {
         km_window_select_pane(to,pane); km_session_select(session,km_session_place(session,index));
         KmScope now=km_scope(NULL,session,session->current,session->current->window->active); km_item_set_current(item,&now);
     }
-    km_session_redraw(session); km_notify("pane-moved",NULL,to,pane,NULL);
+    km_session_redraw(session); moved(pane,from,old,to,index);
     if(!from->panes.count) { km_window_close(from); km_windows_fit(); } else changed(from);
     changed(to); km_window_unref(from);
     return KM_DONE;
@@ -158,13 +167,13 @@ static KmResult break_out(KmItem *item, const char *name) {
     if(km_args_has(args,'a') || before) {
         index=km_make_room(target.winlink?target.winlink:target.session->current,before); if(index<0) return KM_FAILED;
     }
-    km_window_unzoom(window); km_session_ref(source);
+    int old=item->source.winlink->index; km_window_unzoom(window); km_session_ref(source); km_window_ref(window);
     if(window->panes.count==1) {
-        if(!km_link_window(item,item->source.winlink,target.session,index,false,select)) { km_session_unref(source); return KM_FAILED; }
+        if(!km_link_window(item,item->source.winlink,target.session,index,false,select)) { km_session_unref(source); km_window_unref(window); return KM_FAILED; }
         if(name) km_window_set_name(window,name,true);
         km_unlink_window(source,item->source.winlink); km_windows_fit(); place=km_window_place_in(window,target.session);
     } else {
-        if(index>=0 && km_session_place(target.session,index)) { km_item_error(item,"index in use: %d",index); km_session_unref(source); return KM_FAILED; }
+        if(index>=0 && km_session_place(target.session,index)) { km_item_error(item,"index in use: %d",index); km_session_unref(source); km_window_unref(window); return KM_FAILED; }
         place=new_home(item,pane,target.session,index,name);
         if(place && select) {
             km_session_select(target.session,place);
@@ -173,8 +182,8 @@ static KmResult break_out(KmItem *item, const char *name) {
     }
     if(km_session_alive(source)) km_session_redraw(source);
     km_session_unref(source);
-    if(!place) return KM_FAILED;
-    km_session_redraw(target.session); km_notify("pane-moved",NULL,place->window,pane,NULL);
+    if(!place) { km_window_unref(window); return KM_FAILED; }
+    km_session_redraw(target.session); moved(pane,window,old,place->window,place->index); km_window_unref(window);
     KmScope printed=km_scope(NULL,target.session,place,pane); printed.client=item->target_client;
     km_print_place(item,"#{session_name}:#{window_index}.#{pane_index}",&printed);
     return KM_DONE;
@@ -207,7 +216,7 @@ KmResult km_cmd_swap_pane(KmCommand *command, KmItem *item) {
     const KmArgs *args=command->args; KmPane *a=item->source.pane,*b=item->target.pane; KmWindow *to=b->window,*from=a->window;
     bool down=km_args_has(args,'D'),up=km_args_has(args,'U'),keep=km_args_has(args,'Z');
     if(a==from->modal || b==to->modal) { km_item_error(item,"pane is modal"); return KM_FAILED; }
-    KmZoom zoom=km_zoom_push(to,false,keep),other={0};
+    KmZoom zoom=km_zoom_push(to,false,keep),other={0}; int from_index=item->source.winlink->index,to_index=item->target.winlink->index;
     if(down || up) {
         if(b->floating) { km_item_error(item,"cannot swap %s on floating pane",down?"down":"up"); km_zoom_pop(&zoom); return KM_FAILED; }
         from=to; a=tiled_beside(to,b,down?1:-1);
@@ -219,7 +228,7 @@ KmResult km_cmd_swap_pane(KmCommand *command, KmItem *item) {
         else { if(from->active==a) km_window_select_pane(from,b); if(to->active==b) km_window_select_pane(to,a); }
         if(from!=to) {
             km_list_remove(&from->last,a); km_list_remove(&to->last,b);
-            km_window_redraw(from); km_notify("pane-moved",NULL,to,a,NULL); km_notify("pane-moved",NULL,from,b,NULL);
+            km_window_redraw(from); moved(a,from,from_index,to,to_index); moved(b,to,to_index,from,from_index);
         }
         km_window_redraw(to); changed(from); if(from!=to) changed(to);
     }

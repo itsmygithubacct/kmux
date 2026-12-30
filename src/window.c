@@ -18,6 +18,7 @@
  */
 #define _GNU_SOURCE
 #include "control.h"
+#include "events.h"
 #include "model.h"
 #include "queue.h"
 #include "utf8.h"
@@ -40,7 +41,9 @@ KmWindow *km_window_new(unsigned cols, unsigned rows) {
 }
 KmWindow *km_window_ref(KmWindow *w) { ++w->references; return w; }
 void km_window_unref(KmWindow *w) {
-    if(!w || --w->references) return;
+    if(!w) return;
+    if(w->references==1) km_notify("window-closed",NULL,w,NULL,NULL);
+    if(--w->references) return;
     ++w->references; /* closing panes must not come back here */
     km_notify("window-closed",NULL,w,NULL,NULL);
     while(w->panes.count) { KmPane *p=km_list_last(&w->panes); --w->panes.count; km_pane_free(p); }
@@ -63,8 +66,9 @@ void km_window_set_name(KmWindow *w, const char *name, bool fixed) {
     char *clean=km_utf8_sanitise(name);
     if(fixed) { w->fixed_name=true; km_options_set_number(w->options,"automatic-rename",0); }
     if(!strcmp(clean,w->name)) { km_free(clean); return; }
+    KmFormat *names=km_event_details(); km_format_add(names,"hook_old_name","%s",w->name); km_format_add(names,"hook_new_name","%s",clean);
     km_free(w->name); w->name=clean;
-    km_window_redraw_status(w); km_notify("window-renamed",NULL,w,NULL,NULL);
+    km_window_redraw_status(w); km_notify_with("window-renamed",NULL,w,NULL,NULL,names);
 }
 /* The name from a command line: its first word without folder or a leading "exec". */
 char *km_window_name_from(const char *command) {
@@ -145,7 +149,11 @@ void km_window_resize(KmWindow *w, unsigned cols, unsigned rows) {
     if(zoomed) km_window_zoom(w,zoomed);
     km_window_apply_layout(w);
     km_notify("window-layout-changed",NULL,w,NULL,NULL);
-    if(w->cols!=old_cols || w->rows!=old_rows) km_notify("window-resized",NULL,w,NULL,NULL);
+    if(w->cols!=old_cols || w->rows!=old_rows) km_notify_with("window-resized",NULL,w,NULL,NULL,km_event_sizes(w->cols,w->rows,old_cols,old_rows));
+}
+static void pane_changed(KmWindow *w, KmPane *p, const KmPane *old) {
+    KmFormat *panes=km_event_details(); km_event_pane(panes,"new_pane",p); km_event_pane(panes,"old_pane",old);
+    km_notify_with("window-pane-changed",NULL,w,p,NULL,panes);
 }
 bool km_window_select_pane(KmWindow *w, KmPane *p) {
     if(w->active==p || (w->modal && p!=w->modal)) return false;
@@ -157,7 +165,7 @@ bool km_window_select_pane(KmWindow *w, KmPane *p) {
     if(w->layout) km_layout_set_active(w->layout,p->id);
     km_pane_focus(old); km_pane_focus(p);
     km_window_check_name(w); km_window_redraw(w);
-    if(old) km_notify("window-pane-changed",NULL,w,p,NULL);
+    if(old) pane_changed(w,p,old);
     return true;
 }
 /* A pane's area with the borders that belong to it, for finding neighbours. */
@@ -196,7 +204,7 @@ void km_window_release_pane(KmWindow *w, KmPane *p) {
     if(w->active!=p) return;
     w->active=NULL;
     KmPane *next=w->last.count?w->last.items[0]:w->panes.count?w->panes.items[at?at-1:0]:NULL;
-    if(next) { km_window_select_pane(w,next); km_notify("window-pane-changed",NULL,w,next,NULL); }
+    if(next) { km_window_select_pane(w,next); pane_changed(w,next,p); }
 }
 void km_window_adopt_pane(KmWindow *w, KmPane *p) {
     p->window=w; km_options_set_parent(p->options,w->options);
@@ -204,12 +212,14 @@ void km_window_adopt_pane(KmWindow *w, KmPane *p) {
     km_pane_options(p); km_window_apply_layout(w);
 }
 void km_window_remove_pane(KmWindow *w, KmPane *p) {
-    bool zoomed=km_window_unzoom(w);
+    /* The zoom ends, unless the pane only floated above it. */
+    KmPane *zoomed=km_window_zoomed_pane(w); bool again=zoomed && zoomed!=p && p->over_zoom;
+    km_window_unzoom(w);
     if(w->layout && w->panes.count>1) km_layout_remove(w->layout,p->id);
     km_window_release_pane(w,p);
     km_pane_free(p);
     if(!w->panes.count) { km_window_close(w); return; }
-    if(zoomed && w->active) km_window_zoom(w,w->active);
+    if(again && w->active) km_window_zoom(w,w->active->over_zoom && w->active->floating?zoomed:w->active);
     km_window_apply_layout(w); km_notify("window-layout-changed",NULL,w,NULL,NULL);
 }
 /* Takes the window out of every session. */
@@ -370,7 +380,7 @@ void km_window_client_size(const KmWindow *w, const KmSession *s, bool largest, 
     if(!wanted_size(largest?"largest":"smallest",false,NULL,s,w,cols,rows,&cell_w,&cell_h) &&
        sscanf(km_options_string(s->options,"default-size"),"%ux%u",cols,rows)!=2) { *cols=80; *rows=24; }
 }
-void km_windows_fit(void) {
+static void fit(bool all) {
     for(size_t i=0;i<km_server.sessions.count;++i) ((KmSession *)km_server.sessions.items[i])->attached=0;
     for(size_t i=0;i<km_server.clients.count;++i) {
         KmClient *c=km_server.clients.items[i]; if(c->session && !(c->flags&NO_SIZE)) ++c->session->attached;
@@ -381,9 +391,11 @@ void km_windows_fit(void) {
         if(!wanted_size(km_options_choice(w->options,"window-size"),km_options_number(w->options,"aggressive-resize")!=0,
                         NULL,NULL,w,&cols,&rows,&cell_w,&cell_h)) continue;
         if(cell_w) { w->cell_width=cell_w; w->cell_height=cell_h; }
-        if(cols!=w->cols || rows!=w->rows) km_window_resize(w,cols,rows);
+        if(all || cols!=w->cols || rows!=w->rows) km_window_resize(w,cols,rows);
     }
 }
+void km_windows_fit(void) { fit(false); }
+void km_windows_fit_now(void) { fit(true); }
 
 /* Redrawing. */
 void km_window_redraw(KmWindow *w) {

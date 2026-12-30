@@ -46,7 +46,7 @@ static KmResult control_size(KmItem *item, const char *text) {
         if(!good_size(item,cols,rows)) return KM_FAILED;
         client->cols=cols; client->rows=rows; client->changed_size=true;
     }
-    km_windows_fit();
+    km_windows_fit_now();
     return KM_DONE;
 }
 /* -A %1:pause */

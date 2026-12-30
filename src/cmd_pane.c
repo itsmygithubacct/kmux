@@ -16,6 +16,7 @@
  * OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 #include "cmd.h"
+#include "events.h"
 #include "utf8.h"
 #include <limits.h>
 #include <string.h>
@@ -63,7 +64,7 @@ static bool set_style(KmItem *item, KmPane *pane, const char *option, char flag,
 }
 void km_set_title(KmPane *pane, const char *title) {
     if(!km_screen_set_title(pane->screen,title)) return;
-    km_notify("pane-title-changed",NULL,pane->window,pane,NULL); km_window_redraw(pane->window); km_window_redraw_status(pane->window);
+    KmFormat *f=km_event_details(); km_format_add(f,"hook_new_title","%s",title); km_notify_with("pane-title-changed",NULL,pane->window,pane,NULL,f); km_window_redraw(pane->window); km_window_redraw_status(pane->window);
 }
 /* The flags that change options of the new pane. */
 static bool dress(KmItem *item, KmPane *pane, int lines) {
@@ -154,8 +155,7 @@ KmResult km_cmd_kill_pane(KmCommand *command, KmItem *item) {
     if(!pane) { km_item_error(item,"no active pane to kill"); return KM_FAILED; }
     KmWindow *window=pane->window;
     if(window->panes.count==1) { km_window_close(window); km_windows_fit(); return KM_DONE; }
-    KmZoom zoom=km_zoom_push(window,false,pane->over_zoom);
-    km_window_remove_pane(window,pane); km_zoom_pop(&zoom);
+    km_window_remove_pane(window,pane);
     return KM_DONE;
 }
 
@@ -213,7 +213,8 @@ static KmResult mark(KmItem *item) {
     if(km_args_has(args,'M') || (before==pane && old.winlink==item->target.winlink)) { km_server.marked=NULL; km_server.marked_place=NULL; }
     else { km_server.marked=pane; km_server.marked_place=item->target.winlink; }
     KmPane *now=km_server.marked,*about=now?now:before?before:pane;
-    km_notify("marked-pane-changed",NULL,about->window,about,NULL);
+    KmFormat *f=km_event_details(); km_event_pane(f,"new_pane",now); km_event_pane(f,"old_pane",before); km_format_add(f,"hook_marked","%d",now!=NULL);
+    km_notify_with("marked-pane-changed",NULL,about->window,about,NULL,f);
     if(before) { before->style_changed=true; km_window_redraw(before->window); km_window_redraw_status(before->window); }
     if(now) { now->style_changed=true; km_window_redraw(now->window); km_window_redraw_status(now->window); }
     if(pane->floating) km_window_select_pane(pane->window,pane);
