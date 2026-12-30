@@ -5,6 +5,7 @@
 #include <string.h>
 
 size_t km_graphics_limit=(size_t)320<<20,km_graphics_total_limit=(size_t)1024<<20;
+bool km_graphics_evicted;
 static KmList all; static size_t total;         /* KmImages with a screen, and the bytes in them */
 size_t km_graphics_total(void) { return total; }
 
@@ -76,9 +77,13 @@ bool km_images_make_room(KmImages *images, size_t bytes, bool frames, const KmIm
             if(image && (!first || image->serial<first->serial)) { first=image; from=all.items[i]; }
         }
         if(!first) return false;
-        km_images_drop(from,first);
+        km_images_drop(from,first); if(from!=images) km_graphics_evicted=true;
     }
     return true;
+}
+void km_images_end_upload(KmImages *images) {
+    if(!images || !images->upload.on) return;
+    KmUpload *u=&images->upload; km_images_count(images,NULL,km_buf_length(&u->data),false,false); km_buf_free(&u->data); *u=(KmUpload){0};
 }
 void km_images_free(KmImages *images) {
     if(!images) return;
@@ -87,8 +92,8 @@ void km_images_free(KmImages *images) {
     images->placement_count=0;
     while(images->images.count) km_images_drop(images,km_list_last(&images->images));
     km_list_free(&images->images); km_free(images->placements);
-    if(images->screen) { km_images_count(images,NULL,km_buf_length(&images->upload.data),false,false); km_list_remove(&all,images); }
-    km_buf_free(&images->upload.data); km_free(images);
+    if(images->screen) { km_images_end_upload(images); km_list_remove(&all,images); }
+    km_free(images);
 }
 KmImages *km_images_copy(const KmScreen *s) {
     const KmImages *from=s->images; if(!from || !from->placement_count) return NULL;
@@ -113,14 +118,17 @@ KmPlacement *km_images_find_place(const KmImages *images, const KmImage *image, 
     }
     return NULL;
 }
-bool km_placement_position(const KmImages *images, const KmPlacement *p, int64_t *x, int64_t *y) {
-    int64_t dx=0,dy=0;
+const KmPlacement *km_placement_root(const KmImages *images, const KmPlacement *p, int64_t *x, int64_t *y) {
+    *x=*y=0;
     for(unsigned n=0;p && n<=KM_PARENTS_MAX;++n) {
-        if(p->holders) return false;
-        if(!p->parent) { *x=dx+p->x; *y=dy+(int32_t)(p->line-added_of(images)); return true; }
-        dx+=p->dx; dy+=p->dy; p=km_images_place(images,p->parent);
+        if(!p->parent) return p;
+        *x+=p->dx; *y+=p->dy; p=km_images_place(images,p->parent);
     }
-    return false;
+    return NULL;
+}
+bool km_placement_position(const KmImages *images, const KmPlacement *p, int64_t *x, int64_t *y) {
+    p=km_placement_root(images,p,x,y); if(!p || p->holders) return false;
+    *x+=p->x; *y+=(int32_t)(p->line-added_of(images)); return true;
 }
 /* Takes the dead ones out, and what hangs on them. */
 static void sweep(KmImages *images, bool free_images) {
@@ -129,13 +137,13 @@ static void sweep(KmImages *images, bool free_images) {
         more=false;
         for(size_t i=0;i<images->placement_count;++i) {
             KmPlacement *p=&images->placements[i],*parent; if(p->dead || !p->parent) continue;
-            parent=km_images_place(images,p->parent); if(!parent || parent->dead) more=p->dead=true;
+            parent=km_images_place(images,p->parent); if(!parent || parent->dead) more=p->dead=p->orphan=true;
         }
     }
     for(size_t i=0;i<images->placement_count;++i) {
         KmPlacement *p=&images->placements[i]; KmImage *image=p->image;
         if(!p->dead) { if(n!=i) images->placements[n]=*p; ++n; continue; }
-        if(!--image->placed && (free_images || (!image->id && !image->number))) km_list_add(&empty,image);
+        if(!--image->placed && ((free_images && !p->orphan) || (!image->id && !image->number))) km_list_add(&empty,image);
         km_image_unref(image);
     }
     if(n==images->placement_count) return;
@@ -148,15 +156,16 @@ void km_images_drop_places(KmImages *images, bool (*chosen)(const KmImages *, co
     for(size_t i=0;i<images->placement_count;++i) if(chosen(images,&images->placements[i],data)) any=images->placements[i].dead=true;
     if(any) sweep(images,free_images);
 }
-static bool is_oldest(const KmImages *images, const KmPlacement *p, const void *data) { (void)data; return p==images->placements; }
+static bool is_old(const KmImages *images, const KmPlacement *p, const void *data) { (void)data; return p-images->placements<KM_PLACEMENTS_MAX/8; }
 KmPlacement *km_images_add_place(KmImages *images, const KmPlacement *p) {
-    km_images_forget_history(images);
-    if(images->placement_count>=KM_PLACEMENTS_MAX) km_images_drop_places(images,is_oldest,NULL,false);
+    enum { SOMETIMES=64 }; /* these look at all of them */
+    if(images->placement_count%SOMETIMES==0) km_images_forget_history(images);
+    if(images->placement_count>=KM_PLACEMENTS_MAX) km_images_drop_places(images,is_old,NULL,false);
     if(images->placement_count==images->placement_capacity) {
         images->placement_capacity=images->placement_capacity?images->placement_capacity*2:8;
         images->placements=km_realloc(images->placements,images->placement_capacity,sizeof(KmPlacement));
     }
-    KmPlacement *to=&images->placements[images->placement_count++]; *to=*p; to->place=km_image_next_serial(); to->dead=false;
+    KmPlacement *to=&images->placements[images->placement_count++]; *to=*p; to->place=km_image_next_serial(); to->dead=to->orphan=false;
     km_image_ref(to->image); ++to->image->placed; changed(images); return to;
 }
 static int64_t row_of(const KmImages *images, const KmPlacement *p) { return (int32_t)(p->line-added_of(images)); }
@@ -177,7 +186,7 @@ void km_images_scroll(KmScreen *s, unsigned top, unsigned bottom, int lines) {
     uint32_t added=km_grid_counters(s->grid).added;
     for(size_t i=0;i<images->placement_count;++i) {
         KmPlacement *p=&images->placements[i]; if(p->holders || p->parent || !p->how.rows) continue;
-        int64_t y=row_of(images,p),first=y+p->cut_top,end=y+p->how.rows-p->cut_bottom;
+        int64_t y=(int32_t)(p->line-added),first=y+p->cut_top,end=y+p->how.rows-p->cut_bottom;
         if(whole) {
             y-=lines;
             if(end-lines<=0 && lines>0) gone=p->dead=true;

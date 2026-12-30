@@ -5,7 +5,7 @@
 /* Pictures in panes, from Sixel or the Kitty graphics protocol. docs/images.md describes the model. This header is
  * what screens, the compositor and the terminal writer share; image_screen.h and graphics.h belong to the panes. */
 
-/* Bytes that never change, so that a terminal can go on sending what the program has replaced already. */
+/* Bytes that never change while they are shared, so that a terminal can go on sending what the program has replaced already. */
 typedef struct { unsigned references; size_t size; uint8_t bytes[]; } KmBlob;
 KmBlob *km_blob_new(const void *, size_t);
 KmBlob *km_blob_ref(KmBlob *);
@@ -30,6 +30,7 @@ typedef struct {
 struct KmSixel;
 typedef struct KmImage {
     unsigned references; uint64_t serial; /* no two images of the server share one */
+    uint64_t order;                 /* at the same height the higher one is on top; new data for an image keeps it */
     bool gone;                      /* its screen has dropped it: it is never placed again, and the data is freed */
     uint32_t id,number;             /* what the program calls it, 0 for nothing */
     unsigned width,height;          /* pixels */

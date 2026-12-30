@@ -1,0 +1,2412 @@
+# What a terminal with the Kitty graphics protocol (Kitty 0.41.1) answered, seen from outside: 80x24 cells of 10x19 pixels.
+# Without what follows from the text (tmux scrolls, resets and switches screens in its own way) and what depended on when Kitty drew.
+# name, what was sent, what came back. *OK: the last put found its image, *NO: it did not. !A*N is A repeated N times.
+T id 1 row
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=19,a=T,i=5;!/wAA*570!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;8R
+T id p
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,p=7;!/wAA*1140!\033\134\033[6n
+\033_Gi=5,p=7;OK\033\134\033[6;8R
+T I
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,I=5;!/wAA*1140!\033\134\033[6n
+\033_Gi=1,I=5;OK\033\134\033[6;8R
+T I p
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,I=5,p=3;!/wAA*1140!\033\134\033[6n
+\033_Gi=1,I=5,p=3;OK\033\134\033[6;8R
+T C=1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,C=1;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+T fractional
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=31,v=39,a=T,i=5;!/wAA*1209!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[7;9R
+T offset
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,X=3,Y=4;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[7;9R
+T c=6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,c=6;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[8;11R
+T c=6 X
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,c=6,X=3;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[9;11R
+T c=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,c=5;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[8;10R
+T r=6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,r=6;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[10;14R
+T c=4 r=2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,c=4,r=2;!/wAA*1710!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[6;9R
+T offset too large
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,X=15,Y=24;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[8;9R
+T wide
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=1000,v=38,a=T,i=5;!/wAA*38000!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[7;1R
+T to the edge
+\033[r\033c\033[2J\033[5;5H\033[5;78H\033_Gf=24,s=30,v=38,a=T,i=5;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[7;1R
+T past edge
+\033[r\033c\033[2J\033[5;5H\033[5;79H\033_Gf=24,s=30,v=38,a=T,i=5;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[7;1R
+T at bottom
+\033[r\033c\033[2J\033[5;5H\033[24;1H\033_Gf=24,s=30,v=76,a=T,i=5;!/wAA*2280!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[24;4R
+T near bottom
+\033[r\033c\033[2J\033[5;5H\033[22;1H\033_Gf=24,s=30,v=76,a=T,i=5;!/wAA*2280!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[24;4R
+T taller than screen
+\033[r\033c\033[2J\033[5;5H\033[5;1H\033_Gf=24,s=30,v=570,a=T,i=5;!/wAA*17100!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[24;4R
+T in region
+\033[r\033c\033[2J\033[5;5H\033[3;8r\033[7;1H\033_Gf=24,s=30,v=76,a=T,i=5;!/wAA*2280!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[10;4R
+T U
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,U=1,c=3,r=2;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+t
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,a=t,i=5;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+t no id
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,a=t;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033[5;5R
+t I
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,a=t,I=9;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=1,I=9;OK\033\134\033[5;5R
+t I again
+\033_Gf=24,s=3,v=2,a=t,I=9;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=2,I=9;OK\033\134\033[5;5R
+t p
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,a=t,i=5,p=8;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5,p=8;OK\033\134\033[5;5R
+default action
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+i and I
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,I=6;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5,I=6;EINVAL:Must not specify both image id and image number\033\134\033[5;5R
+p
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;6R
+p p
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,p=3\033\134\033[6n
+\033_Gi=5,p=3;OK\033\134\033[5;6R
+p I
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,I=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,I=5\033\134\033[6n
+\033_Gi=1,I=5;OK\033\134\033[5;6R
+p none
+\033[r\033c\033[2J\033[5;5H\033_Ga=p,i=77\033\134\033[6n
+\033_Gi=77;ENOENT:Put command refers to non-existent image with id: 77 and number: 0\033\134\033[5;5R
+p none I
+\033[r\033c\033[2J\033[5;5H\033_Ga=p,I=77\033\134\033[6n
+\033_G,I=77;ENOENT:Put command refers to non-existent image with id: 0 and number: 77\033\134\033[5;5R
+p nothing
+\033[r\033c\033[2J\033[5;5H\033_Ga=p\033\134\033[6n
+\033[5;5R
+p i I
+\033[r\033c\033[2J\033[5;5H\033_Ga=p,i=3,I=4\033\134\033[6n
+\033_Gi=3,I=4;EINVAL:Must not specify both image id and image number\033\134\033[5;5R
+p none p
+\033[r\033c\033[2J\033[5;5H\033_Ga=p,i=77,p=4\033\134\033[6n
+\033_Gi=77,p=4;ENOENT:Put command refers to non-existent image with id: 77 and number: 0\033\134\033[5;5R
+p q1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,q=1\033\134\033[6n
+\033[5;6R
+p none q1
+\033[r\033c\033[2J\033[5;5H\033_Ga=p,i=77,q=1\033\134\033[6n
+\033_Gi=77;ENOENT:Put command refers to non-existent image with id: 77 and number: 0\033\134\033[5;5R
+p none q2
+\033[r\033c\033[2J\033[5;5H\033_Ga=p,i=77,q=2\033\134\033[6n
+\033[5;5R
+src outside
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=20,i=5,q=2;!/wAA*600!\033\134\033_Ga=p,i=5,x=40\033\134\033[6n
+\033_Gi=5;OK\033\134\033[6;5R
+src part
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,i=5,q=2;!/wAA*1710!\033\134\033_Ga=p,i=5,x=10,w=90\033\134\033[6n
+\033_Gi=5;OK\033\134\033[7;7R
+short
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=9,v=9,i=5;YWJj\033\134\033[6n
+\033_Gi=5;ENODATA:Insufficient image data: 3 < 243\033\134\033[5;5R
+long
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=1,v=1,i=5;YWJjZGVm\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+no size
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,i=5;YWJj\033\134\033[6n
+\033_Gi=5;EINVAL:Zero width/height not allowed\033\134\033[5;5R
+empty
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=1,v=1,i=5\033\134\033[6n
+\033_Gi=5;ENODATA:Insufficient image data: 0 < 3\033\134\033[5;5R
+no width
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,v=1,i=5;YWJj\033\134\033[6n
+\033_Gi=5;EINVAL:Zero width/height not allowed\033\134\033[5;5R
+huge
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=10001,v=1,i=5;YWJj\033\134\033[6n
+\033_Gi=5;EINVAL:Image too large\033\134\033[5;5R
+f bad
+\033[r\033c\033[2J\033[5;5H\033_Gf=25,s=1,v=1,i=5;YWJj\033\134\033[6n
+\033_Gi=5;EINVAL:Unknown image format: 25\033\134\033[5;5R
+t bad
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,t=x,s=1,v=1,i=5;YWJj\033\134\033[6n
+\033[5;5R
+o bad
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,o=y,s=1,v=1,i=5;YWJj\033\134\033[6n
+\033[5;5R
+z
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,o=z,s=2,v=2,i=5;eJz7z8DwH4YAHe4D/Q==\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+z bad
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,o=z,s=2,v=2,i=5;YWJjZGVmZ2g=\033\134\033[6n
+\033_Gi=5;EINVAL:Failed to inflate image data with error: Z_DATA_ERROR\033\134\033[5;5R
+png
+\033[r\033c\033[2J\033[5;5H\033_Gf=100,i=5;iVBORw0KGgoAAAANSUhEUgAAABQAAAATCAIAAAAf7rriAAAAGUlEQVR4nGNg+M9APhrVPKp5VPOoZoo1AwAMjHqUy+RbsAAAAABJRU5ErkJggg==\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+png T
+\033[r\033c\033[2J\033[5;5H\033_Ga=T,f=100,i=5;iVBORw0KGgoAAAANSUhEUgAAABQAAAATCAIAAAAf7rriAAAAGUlEQVR4nGNg+M9APhrVPKp5VPOoZoo1AwAMjHqUy+RbsAAAAABJRU5ErkJggg==\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;7R
+png bad
+\033[r\033c\033[2J\033[5;5H\033_Gf=100,i=5;bm90aGluZw==\033\134\033[6n
+\033_Gi=5;EBADPNG:Not a PNG file\033\134\033[5;5R
+png z
+\033[r\033c\033[2J\033[5;5H\033_Gf=100,o=z,S=72,i=5;eJzrDPBz5+WS4mJgYOD19HAJAtLMIMzBBCRveim9AFL8ni6OIRVzkhN+nGdwjYhgaJvO8ePwbLtTQCkGT1c/l3VOCU0AEg0SVA==\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+png z no S
+\033[r\033c\033[2J\033[5;5H\033_Gf=100,o=z,i=5;eJzrDPBz5+WS4mJgYOD19HAJAtLMIMzBBCRveim9AFL8ni6OIRVzkhN+nGdwjYhgaJvO8ePwbLtTQCkGT1c/l3VOCU0AEg0SVA==\033\134\033[6n
+\033_Gi=5;EINVAL:Image data size post inflation does not match expected size\033\134\033[5;5R
+png s v wrong
+\033[r\033c\033[2J\033[5;5H\033_Ga=T,f=100,s=99,v=99,i=5;iVBORw0KGgoAAAANSUhEUgAAABQAAAATCAIAAAAf7rriAAAAGUlEQVR4nGNg+M9APhrVPKp5VPOoZoo1AwAMjHqUy+RbsAAAAABJRU5ErkJggg==\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;7R
+base64 bad
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=1,v=1,i=5;!!!!\033\134\033[6n
+\033_Gi=5;ENODATA:Insufficient image data: 0 < 3\033\134\033[5;5R
+base64 no pad
+\033[r\033c\033[2J\033[5;5H\033_Gf=32,s=1,v=1,i=5;AAAAAA\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+base64 pad
+\033[r\033c\033[2J\033[5;5H\033_Gf=32,s=1,v=1,i=5;AAAAAA==\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+chunks
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=30,i=5,m=1;!/wAA*100!\033\134\033_Gm=1;!/wAA*100!\033\134\033_Gm=0;!/wAA*700!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+chunks q last
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=30,i=5,m=1;!/wAA*100!\033\134\033_Gm=1;!/wAA*100!\033\134\033_Gm=0,q=1;!/wAA*700!\033\134\033[6n
+\033[5;5R
+chunks q first
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=30,i=5,m=1,q=1;!/wAA*100!\033\134\033_Gm=0;!/wAA*800!\033\134\033[6n
+\033[5;5R
+chunks T
+\033[r\033c\033[2J\033[5;5H\033_Ga=T,f=24,s=30,v=30,i=5,m=1;!/wAA*100!\033\134\033_Gm=0;!/wAA*800!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[6;8R
+chunks T p
+\033[r\033c\033[2J\033[5;5H\033_Ga=T,f=24,s=30,v=30,i=5,p=4,m=1;!/wAA*100!\033\134\033_Gm=0;!/wAA*800!\033\134\033[6n
+\033_Gi=5,p=4;OK\033\134\033[6;8R
+chunks short
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=30,i=5,m=1;!/wAA*100!\033\134\033_Gm=0;!/wAA*100!\033\134\033[6n
+\033_Gi=5;ENODATA:Insufficient image data: 600 < 2700\033\134\033[5;5R
+chunks too long
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=30,i=5,m=1;!/wAA*900!\033\134\033_Gm=1;!/wAA*900!\033\134\033_Gm=0;!/wAA*900!\033\134\033[6n
+\033_Gi=5;EFBIG:Too much data\033\134\033[5;5R
+chunk then put
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=6,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Gf=24,s=30,v=30,i=5,m=1;!/wAA*100!\033\134\033_Ga=p,i=6\033\134\033_Gm=0;!/wAA*800!\033\134\033[6n
+\033_Gi=6;OK\033\134\033_Gi=5;OK\033\134\033[5;6R
+chunk then delete
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=30,i=5,m=1;!/wAA*100!\033\134\033_Ga=d,d=i,i=99\033\134\033_Gm=0;!/wAA*800!\033\134\033[6n
+\033[5;5R
+chunk other id
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=30,i=5,m=1;!/wAA*100!\033\134\033_Gf=24,s=3,v=2,i=6;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Gm=0;!/wAA*800!\033\134\033[6n
+\033_Gi=5;ENODATA:Insufficient image data: 318 < 2700\033\134\033[5;5R
+m alone
+\033[r\033c\033[2J\033[5;5H\033_Gm=0;!/wAA*900!\033\134\033[6n
+\033[5;5R
+bad key
+\033[r\033c\033[2J\033[5;5H\033_Ga=t,k=3,i=5\033\134\033[6n
+\033[5;5R
+bad value
+\033[r\033c\033[2J\033[5;5H\033_Ga=t,i=x\033\134\033[6n
+\033[5;5R
+bad action
+\033[r\033c\033[2J\033[5;5H\033_Ga=x,i=5\033\134\033[6n
+\033[5;5R
+empty command
+\033[r\033c\033[2J\033[5;5H\033_G\033\134\033[6n
+\033[5;5R
+comma
+\033[r\033c\033[2J\033[5;5H\033_G,i=5\033\134\033[6n
+\033[5;5R
+large number
+\033[r\033c\033[2J\033[5;5H\033_Ga=p,i=99999999999\033\134\033[6n
+\033[5;5R
+i=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=0;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033[5;5R
+negative
+\033[r\033c\033[2J\033[5;5H\033_Ga=p,i=-5\033\134\033[6n
+\033[5;5R
+spaces
+\033[r\033c\033[2J\033[5;5H\033_Ga=p, i=5\033\134\033[6n
+\033[5;5R
+no value
+\033[r\033c\033[2J\033[5;5H\033_Ga=p,i=\033\134\033[6n
+\033[5;5R
+no equals
+\033[r\033c\033[2J\033[5;5H\033_Ga=p,i\033\134\033[6n
+\033[5;5R
+U=2 parent
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,U=1,P=5,Q=1\033\134\033[6n
+\033_Gi=5;EINVAL:Put command creating a virtual placement cannot refer to a parent\033\134\033[5;5R
+relative
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,p=2,P=5,Q=1,H=2,V=1\033\134\033[6n
+\033_Gi=5,p=2;OK\033\134\033[5;5R
+relative no p
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,P=5,Q=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+relative parent
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,p=2,P=6,Q=1\033\134\033[6n
+\033_Gi=5,p=2;ENOPARENT:Put command refers to a parent image with id: 6 that does not exist\033\134\033[5;5R
+relative parent p
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,p=2,P=5,Q=9\033\134\033[6n
+\033_Gi=5,p=2;ENOPARENT:Put command refers to a parent image placement with id: 5 and placement id: 9 that does not exist\033\134\033[5;5R
+relative only P
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,p=2,P=5\033\134\033[6n
+\033_Gi=5,p=2;OK\033\134\033[5;5R
+relative only Q
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,p=2,Q=1\033\134\033[6n
+\033_Gi=5,p=2;OK\033\134\033[5;6R
+relative self
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,p=1,P=5,Q=1\033\134\033[6n
+\033_Gi=5,p=1;EINVAL:Put command refers to itself as its own parent\033\134\033[5;5R
+cycle
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,p=2,P=5,Q=1,q=2\033\134\033_Ga=p,i=5,p=1,P=5,Q=2\033\134\033[6n
+\033_Gi=5,p=1;ECYCLE:This parent reference creates a cycle\033\134\033[5;5R
+deep
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,p=2,P=5,Q=1,q=1\033\134\033_Ga=p,i=5,p=3,P=5,Q=2,q=1\033\134\033_Ga=p,i=5,p=4,P=5,Q=3,q=1\033\134\033_Ga=p,i=5,p=5,P=5,Q=4,q=1\033\134\033_Ga=p,i=5,p=6,P=5,Q=5,q=1\033\134\033_Ga=p,i=5,p=7,P=5,Q=6,q=1\033\134\033_Ga=p,i=5,p=8,P=5,Q=7,q=1\033\134\033_Ga=p,i=5,p=9,P=5,Q=8,q=1\033\134\033_Ga=p,i=5,p=10,P=5,Q=9,q=1\033\134\033_Ga=p,i=5,p=11,P=5,Q=10,q=1\033\134\033_Ga=p,i=5,p=12,P=5,Q=11,q=1\033\134\033_Ga=p,i=5,p=13,P=5,Q=12,q=1\033\134\033[6n
+\033_Gi=5,p=10;ETOODEEP:Too many levels of parent references\033\134\033_Gi=5,p=11;ENOPARENT:Put command refers to a parent image placement with id: 5 and placement id: 10 that does not exist\033\134\033_Gi=5,p=12;ENOPARENT:Put command refers to a parent image placement with id: 5 and placement id: 11 that does not exist\033\134\033_Gi=5,p=13;ENOPARENT:Put command refers to a parent image placement with id: 5 and placement id: 12 that does not exist\033\134\033[5;5R
+T relative
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Gf=24,s=3,v=2,a=T,i=7,P=5,Q=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=7;OK\033\134\033[5;5R
+f
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5;!/wAA*16!\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[5;5R
+f part
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=2,v=2,a=f,i=5,x=1,y=1;/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[5;5R
+f outside
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=2,v=2,a=f,i=5,x=3,y=3;/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[5;5R
+f no image
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=2,v=2,a=f,i=77;/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=77;ENOENT:Animation command refers to non-existent image with id: 77 and number: 0\033\134\033[5;5R
+f no id
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=2,v=2,a=f;/wAA/wAA/wAA/wAA\033\134\033[6n
+\033[5;5R
+f base
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=2,v=2,a=f,i=5,c=1;/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[5;5R
+f base none
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=2,v=2,a=f,i=5,c=9;/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5,r=2;EINVAL:No frame with number: 9 found\033\134\033[5;5R
+f edit
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=2,v=2,a=f,i=5,r=1;/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5,r=1;OK\033\134\033[5;5R
+f edit next
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=2,v=2,a=f,i=5,r=2;/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[5;5R
+f edit none
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=2,v=2,a=f,i=5,r=9;/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[5;5R
+f I
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,I=8,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,I=8;!/wAA*16!\033\134\033[6n
+\033_G,I=8,r=2;OK\033\134\033[5;5R
+f too large
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=9,v=9,a=f,i=5;!/wAA*81!\033\134\033[6n
+\033_Gi=5,r=2;EINVAL:Frame width 9 larger than image width: 4\033\134\033[5;5R
+a c
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=a,i=5,c=2\033\134\033[6n
+\033[5;5R
+a c none
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=a,i=5,c=9\033\134\033[6n
+\033[5;5R
+a s
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=a,i=5,s=3,v=1\033\134\033[6n
+\033[5;5R
+a no image
+\033[r\033c\033[2J\033[5;5H\033_Ga=a,i=77,s=3\033\134\033[6n
+\033_Gi=77;ENOENT:Animation command refers to non-existent image with id: 77 and number: 0\033\134\033[5;5R
+a z
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=a,i=5,r=1,z=48\033\134\033[6n
+\033[5;5R
+a z none
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=a,i=5,r=9,z=48\033\134\033[6n
+\033[5;5R
+a I
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=a,I=77,s=3\033\134\033[6n
+\033_G,I=77;ENOENT:Animation command refers to non-existent image with id: 0 and number: 77\033\134\033[5;5R
+a no id
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=a,s=3\033\134\033[6n
+\033[5;5R
+c
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=c,i=5,r=1,c=2\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+c part
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=c,i=5,r=1,c=2,w=2,h=2,X=1,Y=1,x=2,y=2\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+c outside
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=c,i=5,r=1,c=2,w=2,h=2,X=3\033\134\033[6n
+\033_Gi=5;EINVAL:The source rectangle is out of bounds\033\134\033[5;5R
+c no frame
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=c,i=5,r=1,c=7\033\134\033[6n
+\033_Gi=5;ENOENT:No destination frame number 7 exists in image id: 5\033\134\033[5;5R
+c no frame r
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=c,i=5,r=8,c=1\033\134\033[6n
+\033_Gi=5;ENOENT:No source frame number 8 exists in image id: 5\033\134\033[5;5R
+c same
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=c,i=5,r=1,c=1\033\134\033[6n
+\033_Gi=5;EINVAL:The source and destination rectangles overlap and the src and destination frames are the same\033\134\033[5;5R
+c same apart
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=c,i=5,r=1,c=1,w=1,h=1,X=0,Y=0,x=2,y=2\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+c no image
+\033[r\033c\033[2J\033[5;5H\033_Ga=c,i=77,r=1,c=2\033\134\033[6n
+\033_Gi=77;ENOENT:Animation command refers to non-existent image with id: 77 and number: 0\033\134\033[5;5R
+c no keys
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=c,i=5\033\134\033[6n
+\033_Gi=5;ENOENT:No source frame number 0 exists in image id: 5\033\134\033[5;5R
+d f
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=d,d=f,i=5\033\134\033_Ga=a,i=5,c=2\033\134\033_Ga=p,i=5\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;6R
+d f r
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=d,d=f,i=5,r=1\033\134\033_Gf=24,s=4,v=4,a=f,i=5,r=2;!/wAA*16!\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[5;5R
+d F all
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Ga=d,d=F,i=5\033\134\033_Ga=p,i=5\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033[5;5R
+delete d=a
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=a\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=A
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=A\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[10;10R
+delete
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=i,i=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=i,i=5\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=I,i=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=I,i=5\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=i,i=5,p=1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=i,i=5,p=1\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=I,i=5,p=1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=I,i=5,p=1\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=I,i=5,p=9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=I,i=5,p=9\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=c
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=c\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=C
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=C\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[10;10R
+delete d=p,x=5,y=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=p,x=5,y=5\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=P,x=5,y=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=P,x=6,y=6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=P,x=6,y=6\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=P,x=7,y=6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=P,x=7,y=6\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=Q,x=10,y=10,z=3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=Q,x=10,y=10,z=3\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[10;10R
+delete d=Q,x=10,y=10,z=4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=Q,x=10,y=10,z=4\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=X,x=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=X,x=5\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=Y,y=11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=Y,y=11\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[10;10R
+delete d=Z,z=3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=Z,z=3\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[10;10R
+delete d=R,x=5,y=6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=R,x=5,y=6\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[10;10R
+delete d=R,x=6,y=9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=R,x=6,y=9\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[10;10R
+delete d=r,x=5,y=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=r,x=5,y=5\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=N,I=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=N,I=5\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete d=b
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033_Ga=d,d=b\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;OK\033\134\033[10;10R
+delete unplaced A
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=d,d=A\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[5;5R
+delete unplaced I
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=d,d=I,i=5\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[5;5R
+delete I keeps other p
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=20,v=38,a=T,i=5,p=1,C=1,q=2;!/wAA*760!\033\134\033[10;10H\033_Gf=24,s=20,v=38,a=T,i=6,p=1,z=3,C=1,q=2;!/wAA*760!\033\134\033[1;1H\033_Ga=p,i=5,p=2,C=1,q=2\033\134\033_Ga=d,d=I,i=5,p=1\033\134\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;OK\033\134\033[1;1R
+2J frees
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2,a=T;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[2J\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[5;6R
+2J unplaced
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[2J\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[5;5R
+3J
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2,a=T;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[3J\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[5;6R
+H J
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2,a=T;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[H\033[J\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[1;1R
+reset
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2,a=T;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033c\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[1;1R
+reset unplaced
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033c\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[1;1R
+alternate kept
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[?1049h\033[?1049l\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[5;5R
+scrolled off
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=10,v=38,a=T,i=5,q=2;!/wAA*380!\033\134\033[24;1H\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\012\033[5;5H\033_Ga=p,i=5,C=1\033\134\033_Ga=p,i=6,C=1\033\134\033[6n
+\033_Gi=5;OK\033\134\033_Gi=6;ENOENT:Put command refers to non-existent image with id: 6 and number: 0\033\134\033[5;5R
+placed at 5 at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+placed at 5 at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+placed at 5 at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+placed at 5 at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+placed at 5 at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+placed at 5 at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+placed at 5 at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+placed at 5 at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+placed at 5 at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+placed at 5 at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+placed at 5 at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+placed at 5 at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+columns at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=1,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+columns at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=2,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+columns at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=3,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+columns at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=4,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+columns at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+columns at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=6,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+columns at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=7,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+columns at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=8,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+columns at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=9,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+columns at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=10,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+columns at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=11,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+columns at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=12,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+columns at 13
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Ga=d,d=P,x=13,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 2 at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2S\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 2 at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2S\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 2 at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2S\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SU 2 at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2S\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SU 2 at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2S\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SU 2 at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2S\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 2 at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2S\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 2 at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2S\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 2 at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2S\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 2 at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2S\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 2 at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2S\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 2 at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2S\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SD 2 at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2T\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SD 2 at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2T\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SD 2 at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2T\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SD 2 at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2T\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SD 2 at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2T\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SD 2 at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2T\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SD 2 at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2T\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SD 2 at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2T\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SD 2 at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2T\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SD 2 at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2T\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SD 2 at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2T\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SD 2 at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[2T\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SU 5 at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SU 5 at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 SD 5 at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 SD 5 at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 SD 5 at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 SD 5 at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 SD 5 at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SU 5 SD 5 at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SU 5 SD 5 at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SU 5 SD 5 at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 SD 5 at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 SD 5 at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 SD 5 at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 5 SD 5 at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 9 SD 9 at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 9 SD 9 at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 9 SD 9 at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 9 SD 9 at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 9 SD 9 at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SU 9 SD 9 at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SU 9 SD 9 at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+SU 9 SD 9 at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 9 SD 9 at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 9 SD 9 at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 9 SD 9 at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+SU 9 SD 9 at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+RI at top at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;5H\033M\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+RI at top at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;5H\033M\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+RI at top at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;5H\033M\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+RI at top at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;5H\033M\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+RI at top at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;5H\033M\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+RI at top at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;5H\033M\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+RI at top at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;5H\033M\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+RI at top at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;5H\033M\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+RI at top at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;5H\033M\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+RI at top at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;5H\033M\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+RI at top at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;5H\033M\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+RI at top at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;5H\033M\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL above at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[2L\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL above at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[2L\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL above at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[2L\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL above at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[2L\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL above at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[2L\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+IL above at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[2L\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+IL above at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[2L\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+IL above at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[2L\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL above at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[2L\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL above at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[2L\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL above at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[2L\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL above at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[2L\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+DL above at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[1M\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+DL above at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[1M\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+DL above at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[1M\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+DL above at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[1M\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+DL above at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[1M\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+DL above at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[1M\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+DL above at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[1M\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+DL above at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[1M\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+DL above at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[1M\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+DL above at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[1M\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+DL above at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[1M\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+DL above at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[3;5H\033[1M\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL inside at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[6;5H\033[2L\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL inside at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[6;5H\033[2L\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL inside at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[6;5H\033[2L\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL inside at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[6;5H\033[2L\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL inside at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[6;5H\033[2L\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+IL inside at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[6;5H\033[2L\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+IL inside at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[6;5H\033[2L\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+IL inside at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[6;5H\033[2L\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL inside at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[6;5H\033[2L\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL inside at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[6;5H\033[2L\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL inside at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[6;5H\033[2L\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+IL inside at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[6;5H\033[2L\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 1 at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 1 at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 1 at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 1 at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region SU 1 at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region SU 1 at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region SU 1 at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 1 at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 1 at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 1 at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 1 at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 1 at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region SU 2 at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region SU 2 at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 SD 2 at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033[2T\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 SD 2 at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033[2T\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 SD 2 at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033[2T\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 SD 2 at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033[2T\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 SD 2 at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033[2T\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 SD 2 at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033[2T\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region SU 2 SD 2 at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033[2T\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region SU 2 SD 2 at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033[2T\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 SD 2 at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033[2T\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 SD 2 at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033[2T\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 SD 2 at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033[2T\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 2 SD 2 at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2S\033[2T\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 4 at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4S\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 4 at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4S\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 4 at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4S\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 4 at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4S\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 4 at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4S\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 4 at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4S\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 4 at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4S\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 4 at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4S\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 4 at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4S\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 4 at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4S\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 4 at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4S\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SU 4 at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4S\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 2 at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2T\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 2 at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2T\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 2 at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2T\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 2 at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2T\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 2 at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2T\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 2 at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2T\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 2 at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2T\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region SD 2 at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2T\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region SD 2 at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2T\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region SD 2 at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2T\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 2 at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2T\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 2 at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[2T\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 4 at 1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4T\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 4 at 2
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4T\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 4 at 3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4T\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 4 at 4
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4T\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 4 at 5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4T\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 4 at 6
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4T\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 4 at 7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4T\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 4 at 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4T\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 4 at 9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4T\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region SD 4 at 10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4T\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 4 at 11
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4T\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region SD 4 at 12
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[4T\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+partly in region SU 1 at 1
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+partly in region SU 1 at 2
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+partly in region SU 1 at 3
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+partly in region SU 1 at 4
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+partly in region SU 1 at 5
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+partly in region SU 1 at 6
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+partly in region SU 1 at 7
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+partly in region SU 1 at 8
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+partly in region SU 1 at 9
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+partly in region SU 1 at 10
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+partly in region SU 1 at 11
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+partly in region SU 1 at 12
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+below region SU 1 at 1
+\033[r\033c\033[2J\033[10;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+below region SU 1 at 2
+\033[r\033c\033[2J\033[10;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+below region SU 1 at 3
+\033[r\033c\033[2J\033[10;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+below region SU 1 at 4
+\033[r\033c\033[2J\033[10;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+below region SU 1 at 5
+\033[r\033c\033[2J\033[10;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+below region SU 1 at 6
+\033[r\033c\033[2J\033[10;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+below region SU 1 at 7
+\033[r\033c\033[2J\033[10;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+below region SU 1 at 8
+\033[r\033c\033[2J\033[10;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+below region SU 1 at 9
+\033[r\033c\033[2J\033[10;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+below region SU 1 at 10
+\033[r\033c\033[2J\033[10;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+below region SU 1 at 11
+\033[r\033c\033[2J\033[10;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+below region SU 1 at 12
+\033[r\033c\033[2J\033[10;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+above region SU 1 at 1
+\033[r\033c\033[2J\033[1;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+above region SU 1 at 2
+\033[r\033c\033[2J\033[1;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+above region SU 1 at 3
+\033[r\033c\033[2J\033[1;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+above region SU 1 at 4
+\033[r\033c\033[2J\033[1;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+above region SU 1 at 5
+\033[r\033c\033[2J\033[1;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+above region SU 1 at 6
+\033[r\033c\033[2J\033[1;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+above region SU 1 at 7
+\033[r\033c\033[2J\033[1;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+above region SU 1 at 8
+\033[r\033c\033[2J\033[1;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+above region SU 1 at 9
+\033[r\033c\033[2J\033[1;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+above region SU 1 at 10
+\033[r\033c\033[2J\033[1;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+above region SU 1 at 11
+\033[r\033c\033[2J\033[1;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+above region SU 1 at 12
+\033[r\033c\033[2J\033[1;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[4;9r\033[1S\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 2 at 1
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[2S\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region from top SU 2 at 2
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[2S\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region from top SU 2 at 3
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[2S\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region from top SU 2 at 4
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[2S\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 2 at 5
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[2S\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 2 at 6
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[2S\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 2 at 7
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[2S\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 2 at 8
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[2S\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 2 at 9
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[2S\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 2 at 10
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[2S\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 2 at 11
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[2S\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 2 at 12
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[2S\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 at 1
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region from top SU 4 at 2
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 at 3
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 at 4
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 at 5
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 at 6
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 at 7
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 at 8
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 at 9
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 at 10
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 at 11
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 at 12
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 SD 4 at 1
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033[4T\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 SD 4 at 2
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033[4T\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 SD 4 at 3
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033[4T\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 SD 4 at 4
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033[4T\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 SD 4 at 5
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033[4T\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region from top SU 4 SD 4 at 6
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033[4T\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 SD 4 at 7
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033[4T\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 SD 4 at 8
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033[4T\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 SD 4 at 9
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033[4T\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 SD 4 at 10
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033[4T\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 SD 4 at 11
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033[4T\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region from top SU 4 SD 4 at 12
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[1;9r\033[4S\033[4T\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 5 SD 5 at 1
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 5 SD 5 at 2
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 5 SD 5 at 3
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 5 SD 5 at 4
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 5 SD 5 at 5
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+alternate SU 5 SD 5 at 6
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+alternate SU 5 SD 5 at 7
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+alternate SU 5 SD 5 at 8
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 5 SD 5 at 9
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 5 SD 5 at 10
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 5 SD 5 at 11
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 5 SD 5 at 12
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[5T\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 9 SD 9 at 1
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 9 SD 9 at 2
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 9 SD 9 at 3
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 9 SD 9 at 4
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 9 SD 9 at 5
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 9 SD 9 at 6
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 9 SD 9 at 7
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 9 SD 9 at 8
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 9 SD 9 at 9
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 9 SD 9 at 10
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 9 SD 9 at 11
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+alternate SU 9 SD 9 at 12
+\033[r\033c\033[2J\033[?1049h\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[9S\033[9T\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+in history
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[12S\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+in history 2J
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[12S\033[2J\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+in history 3J
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[12S\033[3J\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+in history 22J
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[12S\033[22J\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+partly 2J
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[5S\033[2J\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+unplaced 3J
+\033[r\033c\033[2J\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[3J\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+unplaced and 1J
+\033[r\033c\033[2J\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[24;5H\033[1J\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+placed 1J
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[24;5H\033[1J\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+holders 2J
+\033[r\033c\033[2J\033_Gf=24,s=3,v=2,a=T,U=1,i=5,q=2,c=2,r=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[2J\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+relative 2J
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Gf=24,s=3,v=2,a=T,i=6,P=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[2J\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+holders 3J
+\033[r\033c\033[2J\033_Gf=24,s=3,v=2,a=T,U=1,i=5,q=2,c=2,r=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[3J\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+soft reset
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[!p\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+DECALN
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033#8\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+text over
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134hello\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+holders d=a
+\033[r\033c\033[2J\033_Gf=24,s=3,v=2,a=T,U=1,i=5,q=2,c=2,r=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=d,d=A\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+history d=A
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[12S\033_Ga=d,d=A\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+history d=C
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[12S\033_Ga=d,d=C\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+history d=Z
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[12S\033_Ga=d,d=Z,z=0\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+history d=X
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[12S\033_Ga=d,d=X,x=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+history d=I
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[12S\033_Ga=d,d=I,i=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+history d=R
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033[12S\033_Ga=d,d=R,x=1,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+delete lower z
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=10,v=19,a=T,i=5,z=-5,C=1,q=2;!/wAA*190!\033\134\033_Ga=d,d=Z,z=-5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+replace drops places
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,C=1,q=2;!/wAA*1710!\033\134\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=d,d=A\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+two uploads same id
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,m=1;AAAA\033\134\033_Gf=24,s=3,v=2,i=5;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+upload then text
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=1,v=2,i=5,m=1;AAAA\033\134x\033_Gm=0;AAAA\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;6R
+chunk 1 byte pieces
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=1,v=1,i=5,m=1;AA\033\134\033_Gm=0;AA\033\134\033[6n
+\033_Gi=5;ENODATA:Insufficient image data: 2 < 3\033\134\033[5;5R
+chunk q=2 last error
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,m=1;AAAA\033\134\033_Gm=0,q=2;AAAA\033\134\033[6n
+\033[5;5R
+frame chunks
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Ga=f,i=5,f=24,s=4,v=4,m=1;!AAAA*8!\033\134\033_Ga=f,m=0;!AAAA*8!\033\134\033[6n
+\033[5;5R
+T h only
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=40,v=76,a=T,i=5,h=19;!/wAA*3040!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;9R
+T x y
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=40,v=76,a=T,i=5,x=20,y=57;!/wAA*3040!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;7R
+T c=1 small
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=40,v=76,a=T,i=5,c=1;!/wAA*3040!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;6R
+T huge c
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,a=T,i=5,c=1000,r=1000,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+T c=4294967295
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,a=T,i=5,c=4294967295,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+p x beyond
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,x=4294967295,w=4294967295\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+z min
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,a=T,i=5,z=-2147483648;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;6R
+z less
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,a=T,i=5,z=-2147483649;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;6R
+z max+1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,a=T,i=5,z=2147483648;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;6R
+i max
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=4294967295;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=4294967295;OK\033\134\033[5;5R
+i max+1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=4294967296;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033[5;5R
+dup key
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=4,i=5;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+payload in put
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5;eHg=\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;6R
+empty payload
+\033[r\033c\033[2J\033[5;5H\033_Ga=p,i=5;\033\134\033[6n
+\033_Gi=5;ENOENT:Put command refers to non-existent image with id: 5 and number: 0\033\134\033[5;5R
+I two
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,I=9,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Gf=24,s=3,v=2,I=9,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=d,d=N,I=9\033\134\033_Ga=p,I=9\033\134\033[6n
+\033_Gi=1,I=9;OK\033\134\033[5;6R
+p same twice
+\033[r\033c\033[2J\033[5;5H\033[5;5H\033_Gf=24,s=3,v=2,i=5,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,p=3,q=2\033\134\033[9;5H\033_Ga=p,i=5,p=3\033\134\033[6n
+\033_Gi=5,p=3;OK\033\134\033[9;6R
+p moved at 1
+\033[r\033c\033[2J\033_Gf=24,s=30,v=57,i=5,q=2;!/wAA*1710!\033\134\033[2;5H\033_Ga=p,i=5,p=3,q=2,C=1\033\134\033[9;5H\033_Ga=p,i=5,p=3,C=1,q=2\033\134\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+p moved at 2
+\033[r\033c\033[2J\033_Gf=24,s=30,v=57,i=5,q=2;!/wAA*1710!\033\134\033[2;5H\033_Ga=p,i=5,p=3,q=2,C=1\033\134\033[9;5H\033_Ga=p,i=5,p=3,C=1,q=2\033\134\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+p moved at 3
+\033[r\033c\033[2J\033_Gf=24,s=30,v=57,i=5,q=2;!/wAA*1710!\033\134\033[2;5H\033_Ga=p,i=5,p=3,q=2,C=1\033\134\033[9;5H\033_Ga=p,i=5,p=3,C=1,q=2\033\134\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+p moved at 4
+\033[r\033c\033[2J\033_Gf=24,s=30,v=57,i=5,q=2;!/wAA*1710!\033\134\033[2;5H\033_Ga=p,i=5,p=3,q=2,C=1\033\134\033[9;5H\033_Ga=p,i=5,p=3,C=1,q=2\033\134\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+p moved at 5
+\033[r\033c\033[2J\033_Gf=24,s=30,v=57,i=5,q=2;!/wAA*1710!\033\134\033[2;5H\033_Ga=p,i=5,p=3,q=2,C=1\033\134\033[9;5H\033_Ga=p,i=5,p=3,C=1,q=2\033\134\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+p moved at 6
+\033[r\033c\033[2J\033_Gf=24,s=30,v=57,i=5,q=2;!/wAA*1710!\033\134\033[2;5H\033_Ga=p,i=5,p=3,q=2,C=1\033\134\033[9;5H\033_Ga=p,i=5,p=3,C=1,q=2\033\134\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+p moved at 7
+\033[r\033c\033[2J\033_Gf=24,s=30,v=57,i=5,q=2;!/wAA*1710!\033\134\033[2;5H\033_Ga=p,i=5,p=3,q=2,C=1\033\134\033[9;5H\033_Ga=p,i=5,p=3,C=1,q=2\033\134\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+p moved at 8
+\033[r\033c\033[2J\033_Gf=24,s=30,v=57,i=5,q=2;!/wAA*1710!\033\134\033[2;5H\033_Ga=p,i=5,p=3,q=2,C=1\033\134\033[9;5H\033_Ga=p,i=5,p=3,C=1,q=2\033\134\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+p moved at 9
+\033[r\033c\033[2J\033_Gf=24,s=30,v=57,i=5,q=2;!/wAA*1710!\033\134\033[2;5H\033_Ga=p,i=5,p=3,q=2,C=1\033\134\033[9;5H\033_Ga=p,i=5,p=3,C=1,q=2\033\134\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+p moved at 10
+\033[r\033c\033[2J\033_Gf=24,s=30,v=57,i=5,q=2;!/wAA*1710!\033\134\033[2;5H\033_Ga=p,i=5,p=3,q=2,C=1\033\134\033[9;5H\033_Ga=p,i=5,p=3,C=1,q=2\033\134\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+p moved at 11
+\033[r\033c\033[2J\033_Gf=24,s=30,v=57,i=5,q=2;!/wAA*1710!\033\134\033[2;5H\033_Ga=p,i=5,p=3,q=2,C=1\033\134\033[9;5H\033_Ga=p,i=5,p=3,C=1,q=2\033\134\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+p moved at 12
+\033[r\033c\033[2J\033_Gf=24,s=30,v=57,i=5,q=2;!/wAA*1710!\033\134\033[2;5H\033_Ga=p,i=5,p=3,q=2,C=1\033\134\033[9;5H\033_Ga=p,i=5,p=3,C=1,q=2\033\134\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+rel image kept when parent goes
+\033[r\033c\033[2J\033[3;5H\033_Gf=24,s=30,v=19,a=T,i=6,p=1,q=2,C=1;!/wAA*570!\033\134\033_Gf=24,s=30,v=19,a=T,i=5,P=6,Q=1,V=3,q=2;!/wAA*570!\033\134\033_Ga=d,d=I,i=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at bottom at 16
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=16\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at bottom at 17
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=17\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at bottom at 18
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=18\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at bottom at 19
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=19\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at bottom at 20
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=20\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at bottom at 21
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=21\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+T at bottom at 22
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=22\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+T at bottom at 23
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=23\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+T at bottom at 24
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=24\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+T at bottom cursor
+\033[r\033c\033[2J\033[5;5H\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033[6n
+\033[24;8R
+T C=1 at bottom at 16
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2,C=1;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=16\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T C=1 at bottom at 17
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2,C=1;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=17\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T C=1 at bottom at 18
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2,C=1;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=18\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T C=1 at bottom at 19
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2,C=1;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=19\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T C=1 at bottom at 20
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2,C=1;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=20\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T C=1 at bottom at 21
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2,C=1;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=21\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T C=1 at bottom at 22
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2,C=1;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=22\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T C=1 at bottom at 23
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2,C=1;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=23\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T C=1 at bottom at 24
+\033[r\033c\033[2J\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2,C=1;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=24\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+T C=1 at bottom cursor
+\033[r\033c\033[2J\033[5;5H\033[24;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2,C=1;!/wAA*2280!\033\134\033[6n
+\033[24;5R
+T at 22 at 16
+\033[r\033c\033[2J\033[22;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=16\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at 22 at 17
+\033[r\033c\033[2J\033[22;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=17\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at 22 at 18
+\033[r\033c\033[2J\033[22;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=18\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at 22 at 19
+\033[r\033c\033[2J\033[22;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=19\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at 22 at 20
+\033[r\033c\033[2J\033[22;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=20\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at 22 at 21
+\033[r\033c\033[2J\033[22;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=21\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+T at 22 at 22
+\033[r\033c\033[2J\033[22;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=22\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+T at 22 at 23
+\033[r\033c\033[2J\033[22;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=23\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+T at 22 at 24
+\033[r\033c\033[2J\033[22;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=24\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+T at 22 cursor
+\033[r\033c\033[2J\033[5;5H\033[22;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033[6n
+\033[24;8R
+T at 21 at 16
+\033[r\033c\033[2J\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=16\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at 21 at 17
+\033[r\033c\033[2J\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=17\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at 21 at 18
+\033[r\033c\033[2J\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=18\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at 21 at 19
+\033[r\033c\033[2J\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=19\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at 21 at 20
+\033[r\033c\033[2J\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=20\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+T at 21 at 21
+\033[r\033c\033[2J\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=21\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+T at 21 at 22
+\033[r\033c\033[2J\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=22\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+T at 21 at 23
+\033[r\033c\033[2J\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=23\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+T at 21 at 24
+\033[r\033c\033[2J\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=24\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+T at 21 cursor
+\033[r\033c\033[2J\033[5;5H\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033[6n
+\033[24;8R
+region 3-8 at 7 at 1
+\033[r\033c\033[2J\033[3;8r\033[7;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 7 at 2
+\033[r\033c\033[2J\033[3;8r\033[7;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 7 at 3
+\033[r\033c\033[2J\033[3;8r\033[7;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 7 at 4
+\033[r\033c\033[2J\033[3;8r\033[7;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 7 at 5
+\033[r\033c\033[2J\033[3;8r\033[7;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 7 at 6
+\033[r\033c\033[2J\033[3;8r\033[7;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 7 at 7
+\033[r\033c\033[2J\033[3;8r\033[7;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 7 at 8
+\033[r\033c\033[2J\033[3;8r\033[7;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 7 at 9
+\033[r\033c\033[2J\033[3;8r\033[7;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 7 at 10
+\033[r\033c\033[2J\033[3;8r\033[7;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 7 at 11
+\033[r\033c\033[2J\033[3;8r\033[7;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 7 at 12
+\033[r\033c\033[2J\033[3;8r\033[7;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 7 cursor
+\033[r\033c\033[2J\033[5;5H\033[3;8r\033[7;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033[6n
+\033[10;8R
+region 3-8 at 5 at 1
+\033[r\033c\033[2J\033[3;8r\033[5;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 5 at 2
+\033[r\033c\033[2J\033[3;8r\033[5;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 5 at 3
+\033[r\033c\033[2J\033[3;8r\033[5;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 5 at 4
+\033[r\033c\033[2J\033[3;8r\033[5;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 5 at 5
+\033[r\033c\033[2J\033[3;8r\033[5;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 5 at 6
+\033[r\033c\033[2J\033[3;8r\033[5;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 5 at 7
+\033[r\033c\033[2J\033[3;8r\033[5;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 5 at 8
+\033[r\033c\033[2J\033[3;8r\033[5;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 5 at 9
+\033[r\033c\033[2J\033[3;8r\033[5;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 5 at 10
+\033[r\033c\033[2J\033[3;8r\033[5;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 5 at 11
+\033[r\033c\033[2J\033[3;8r\033[5;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 5 at 12
+\033[r\033c\033[2J\033[3;8r\033[5;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 5 cursor
+\033[r\033c\033[2J\033[5;5H\033[3;8r\033[5;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033[6n
+\033[8;8R
+region 3-8 at 8 at 1
+\033[r\033c\033[2J\033[3;8r\033[8;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 8 at 2
+\033[r\033c\033[2J\033[3;8r\033[8;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 8 at 3
+\033[r\033c\033[2J\033[3;8r\033[8;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 8 at 4
+\033[r\033c\033[2J\033[3;8r\033[8;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 8 at 5
+\033[r\033c\033[2J\033[3;8r\033[8;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 8 at 6
+\033[r\033c\033[2J\033[3;8r\033[8;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 8 at 7
+\033[r\033c\033[2J\033[3;8r\033[8;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 8 at 8
+\033[r\033c\033[2J\033[3;8r\033[8;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 8 at 9
+\033[r\033c\033[2J\033[3;8r\033[8;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 8 at 10
+\033[r\033c\033[2J\033[3;8r\033[8;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 8 at 11
+\033[r\033c\033[2J\033[3;8r\033[8;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 8 at 12
+\033[r\033c\033[2J\033[3;8r\033[8;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 8 cursor
+\033[r\033c\033[2J\033[5;5H\033[3;8r\033[8;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033[6n
+\033[11;8R
+region 3-8 at 10 at 1
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=1\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 10 at 2
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=2\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 10 at 3
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=3\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 10 at 4
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=4\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 10 at 5
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=5\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 10 at 6
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=6\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 10 at 7
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=7\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 10 at 8
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=8\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 10 at 9
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=9\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 10 at 10
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=10\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 10 at 11
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=11\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 10 at 12
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=12\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 10 at 13
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=13\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-8 at 10 at 14
+\033[r\033c\033[2J\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=14\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-8 at 10 cursor
+\033[r\033c\033[2J\033[5;5H\033[3;8r\033[10;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033[6n
+\033[13;8R
+region 20-22 at 21 at 14
+\033[r\033c\033[2J\033[20;22r\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=14\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 20-22 at 21 at 15
+\033[r\033c\033[2J\033[20;22r\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=15\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 20-22 at 21 at 16
+\033[r\033c\033[2J\033[20;22r\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=16\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 20-22 at 21 at 17
+\033[r\033c\033[2J\033[20;22r\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=17\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 20-22 at 21 at 18
+\033[r\033c\033[2J\033[20;22r\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=18\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 20-22 at 21 at 19
+\033[r\033c\033[2J\033[20;22r\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=19\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 20-22 at 21 at 20
+\033[r\033c\033[2J\033[20;22r\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=20\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 20-22 at 21 at 21
+\033[r\033c\033[2J\033[20;22r\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=21\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 20-22 at 21 at 22
+\033[r\033c\033[2J\033[20;22r\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=22\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 20-22 at 21 at 23
+\033[r\033c\033[2J\033[20;22r\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=23\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 20-22 at 21 at 24
+\033[r\033c\033[2J\033[20;22r\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=24\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 20-22 at 21 cursor
+\033[r\033c\033[2J\033[5;5H\033[20;22r\033[21;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033[6n
+\033[24;8R
+region 3-24 at 23 at 14
+\033[r\033c\033[2J\033[3;24r\033[23;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=14\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-24 at 23 at 15
+\033[r\033c\033[2J\033[3;24r\033[23;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=15\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-24 at 23 at 16
+\033[r\033c\033[2J\033[3;24r\033[23;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=16\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-24 at 23 at 17
+\033[r\033c\033[2J\033[3;24r\033[23;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=17\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-24 at 23 at 18
+\033[r\033c\033[2J\033[3;24r\033[23;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=18\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-24 at 23 at 19
+\033[r\033c\033[2J\033[3;24r\033[23;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=19\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-24 at 23 at 20
+\033[r\033c\033[2J\033[3;24r\033[23;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=20\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-24 at 23 at 21
+\033[r\033c\033[2J\033[3;24r\033[23;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=21\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-24 at 23 at 22
+\033[r\033c\033[2J\033[3;24r\033[23;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=22\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*OK
+region 3-24 at 23 at 23
+\033[r\033c\033[2J\033[3;24r\033[23;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=23\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-24 at 23 at 24
+\033[r\033c\033[2J\033[3;24r\033[23;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033_Ga=d,d=P,x=5,y=24\033\134\033_Ga=p,i=5,p=99,C=1\033\134\033[6n
+*NO
+region 3-24 at 23 cursor
+\033[r\033c\033[2J\033[5;5H\033[3;24r\033[23;5H\033_Gf=24,s=30,v=76,a=T,i=5,q=2;!/wAA*2280!\033\134\033[6n
+\033[24;8R
+edge 77
+\033[r\033c\033[2J\033[5;5H\033[5;77H\033_Gf=24,s=30,v=38,a=T,i=5;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[6;80R
+edge 78
+\033[r\033c\033[2J\033[5;5H\033[5;78H\033_Gf=24,s=30,v=38,a=T,i=5;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[7;1R
+bottom edge
+\033[r\033c\033[2J\033[5;5H\033[24;78H\033_Gf=24,s=30,v=38,a=T,i=5;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[24;1R
+edge 1 row
+\033[r\033c\033[2J\033[5;5H\033[5;78H\033_Gf=24,s=30,v=19,a=T,i=5;!/wAA*570!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[6;1R
+pending wrap
+\033[r\033c\033[2J\033[5;5H\033[5;80Hx\033_Gf=24,s=30,v=19,a=T,i=5;!/wAA*570!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[6;1R
+no wrap mode
+\033[r\033c\033[2J\033[5;5H\033[?7l\033[5;78H\033_Gf=24,s=30,v=38,a=T,i=5;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[7;1R
+1
+\033[r\033c\033[2J\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5;!/wAA*16!\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[1;1R
+3
+\033[r\033c\033[2J\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5;!/wAA*16!\033\134\033[6n
+\033_Gi=5,r=4;OK\033\134\033[1;1R
+d=f
+\033[r\033c\033[2J\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=d,d=f,i=5\033\134\033_Gf=24,s=4,v=4,a=f,i=5;!/wAA*16!\033\134\033[6n
+\033_Gi=5,r=3;OK\033\134\033[1;1R
+d=f r=2
+\033[r\033c\033[2J\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=d,d=f,i=5,r=2\033\134\033_Gf=24,s=4,v=4,a=f,i=5;!/wAA*16!\033\134\033[6n
+\033_Gi=5,r=3;OK\033\134\033[1;1R
+d=f r=9
+\033[r\033c\033[2J\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=d,d=f,i=5,r=9\033\134\033_Gf=24,s=4,v=4,a=f,i=5;!/wAA*16!\033\134\033[6n
+\033_Gi=5,r=3;OK\033\134\033[1;1R
+d=f x3
+\033[r\033c\033[2J\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=d,d=f,i=5\033\134\033_Ga=d,d=f,i=5\033\134\033_Ga=d,d=f,i=5\033\134\033_Gf=24,s=4,v=4,a=f,i=5;!/wAA*16!\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[1;1R
+d=F x3
+\033[r\033c\033[2J\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=d,d=F,i=5\033\134\033_Ga=d,d=F,i=5\033\134\033_Ga=d,d=F,i=5\033\134\033_Gf=24,s=4,v=4,a=f,i=5;!/wAA*16!\033\134\033[6n
+\033_Gi=5;ENOENT:Animation command refers to non-existent image with id: 5 and number: 0\033\134\033[1;1R
+d=f no i
+\033[r\033c\033[2J\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=2;!/wAA*16!\033\134\033_Ga=d,d=f\033\134\033_Gf=24,s=4,v=4,a=f,i=5;!/wAA*16!\033\134\033[6n
+\033_Gi=5,r=4;OK\033\134\033[1;1R
+frame chunks no i
+\033[r\033c\033[2J\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Ga=f,i=5,f=24,s=4,v=4,m=1;!AAAA*8!\033\134\033_Ga=f,m=0;!AAAA*8!\033\134\033_Gf=24,s=4,v=4,a=f,i=5;!/wAA*16!\033\134\033[6n
+\033_Gi=5,r=3;OK\033\134\033[1;1R
+frame chunks i
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Ga=f,i=5,f=24,s=4,v=4,m=1;!AAAA*8!\033\134\033_Ga=f,i=5,m=0;!AAAA*8!\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[5;5R
+frame chunks no a
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Ga=f,i=5,f=24,s=4,v=4,m=1;!AAAA*8!\033\134\033_Gm=0;!AAAA*8!\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[5;5R
+frame default size
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Ga=f,i=5,f=24;!/wAA*16!\033\134\033[6n
+\033_Gi=5,r=2;EINVAL:Zero width/height not allowed\033\134\033[5;5R
+frame short
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Ga=f,i=5,f=24,s=4,v=4;YWJj\033\134\033[6n
+\033_Gi=5,r=2;ENODATA:Insufficient image data: 3 < 48\033\134\033[5;5R
+frame png
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Ga=f,i=5,f=100;iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAD0lEQVR4nGNg+M+AQMRxAJ6jD/Flt2QIAAAAAElFTkSuQmCC\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[5;5R
+frame q
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,q=1;!/wAA*16!\033\134\033[6n
+\033[5;5R
+frame p
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,p=7;!/wAA*16!\033\134\033[6n
+\033_Gi=5,p=7,r=2;OK\033\134\033[5;5R
+frame I and i
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,I=7;!/wAA*16!\033\134\033[6n
+\033_Gi=5,I=7;EINVAL:Must not specify both image id and image number\033\134\033[5;5R
+frame r far
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,r=7;!/wAA*16!\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[5;5R
+frame c=r
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,a=f,i=5,c=1,r=1;!/wAA*16!\033\134\033[6n
+\033_Gi=5,r=1;OK\033\134\033[5;5R
+frame x beyond
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Gf=24,s=2,v=2,a=f,i=5,x=9;/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5,r=2;OK\033\134\033[5;5R
+frame zero
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,q=2;!/wAA*16!\033\134\033_Ga=f,i=5,s=0,v=0\033\134\033[6n
+\033_Gi=5,r=2;EINVAL:Zero width/height not allowed\033\134\033[5;5R
+query in upload
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,m=1;!AAAA*8!\033\134\033_Gf=24,s=1,v=1,a=q,i=9;/wAA\033\134\033_Gm=0;!AAAA*8!\033\134\033[6n
+\033_Gi=9;ENODATA:Insufficient image data: 27 < 48\033\134\033[5;5R
+control in upload
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=6,q=2;!/wAA*16!\033\134\033_Gf=24,s=4,v=4,i=5,m=1;!AAAA*8!\033\134\033_Ga=a,i=6,s=3\033\134\033_Gm=0;!AAAA*8!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+d=z in upload
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,m=1;!AAAA*8!\033\134\033_Ga=d,d=Z,z=99\033\134\033_Gm=0;!AAAA*8!\033\134\033[6n
+\033[5;5R
+screen in upload
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,m=1;!AAAA*8!\033\134\033[?1049h\033_Gm=0;!AAAA*8!\033\134\033[?1049l\033[6n
+\033[5;5R
+new T in upload
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,m=1;!AAAA*8!\033\134\033_Gf=24,s=3,v=2,a=T,i=6,p=3;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033[6n
+\033_Gi=5;ENODATA:Insufficient image data: 42 < 48\033\134\033[5;5R
+q=1 first q=0 last
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=4,v=4,i=5,m=1,q=1;!AAAA*8!\033\134\033_Gm=0,q=0;!AAAA*8!\033\134\033[6n
+\033[5;5R
+q=2 error first
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=9,v=9,i=5,m=1,q=2;!AAAA*8!\033\134\033_Gm=0;!AAAA*8!\033\134\033[6n
+\033[5;5R
+rel deep 8
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,p=2,P=5,Q=1,q=1\033\134\033_Ga=p,i=5,p=3,P=5,Q=2,q=1\033\134\033_Ga=p,i=5,p=4,P=5,Q=3,q=1\033\134\033_Ga=p,i=5,p=5,P=5,Q=4,q=1\033\134\033_Ga=p,i=5,p=6,P=5,Q=5,q=1\033\134\033_Ga=p,i=5,p=7,P=5,Q=6,q=1\033\134\033_Ga=p,i=5,p=8,P=5,Q=7,q=1\033\134\033[6n
+\033[5;5R
+rel to holders
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,U=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,p=2,P=5,Q=1\033\134\033[6n
+\033_Gi=5,p=2;OK\033\134\033[5;5R
+rel no such number
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,i=5,p=1,a=T,q=2,C=1;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,p=2,P=5,Q=1,H=-99999999999\033\134\033[6n
+\033[5;5R
+U and place
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=3,v=2,a=T,i=5,U=1,q=2;/wAA/wAA/wAA/wAA/wAA/wAA\033\134\033_Ga=p,i=5,U=1,p=3\033\134\033[6n
+\033_Gi=5,p=3;OK\033\134\033[5;5R
+U no c r
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,U=1;!/wAA*1140!\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+query png
+\033[r\033c\033[2J\033[5;5H\033_Ga=q,i=5,f=100;iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAD0lEQVR4nGNg+M8ARVhYAIaXCPjDmz7KAAAAAElFTkSuQmCC\033\134\033[6n
+\033_Gi=5;OK\033\134\033[5;5R
+query bad
+\033[r\033c\033[2J\033[5;5H\033_Ga=q,i=5,f=24,s=9,v=9;YWJj\033\134\033[6n
+\033_Gi=5;ENODATA:Insufficient image data: 3 < 243\033\134\033[5;5R
+query I only bad
+\033[r\033c\033[2J\033[5;5H\033_Ga=q,I=5,f=24,s=9,v=9;YWJj\033\134\033[6n
+\033[5;5R
+query none
+\033[r\033c\033[2J\033[5;5H\033_Ga=q\033\134\033[6n
+\033[5;5R
+query i
+\033[r\033c\033[2J\033[5;5H\033_Ga=q,i=5\033\134\033[6n
+\033_Gi=5;EINVAL:Zero width/height not allowed\033\134\033[5;5R
+natural h=19 Y=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=19,a=T,i=5,q=2,Y=0;!/wAA*570!\033\134\033[6n
+\033[5;8R
+natural h=19 Y=1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=19,a=T,i=5,q=2,Y=1;!/wAA*570!\033\134\033[6n
+\033[5;8R
+natural h=19 Y=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=19,a=T,i=5,q=2,Y=5;!/wAA*570!\033\134\033[6n
+\033[5;8R
+natural h=19 Y=13
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=19,a=T,i=5,q=2,Y=13;!/wAA*570!\033\134\033[6n
+\033[5;8R
+natural h=19 Y=16
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=19,a=T,i=5,q=2,Y=16;!/wAA*570!\033\134\033[6n
+\033[5;8R
+natural h=19 Y=18
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=19,a=T,i=5,q=2,Y=18;!/wAA*570!\033\134\033[6n
+\033[5;8R
+natural h=19 Y=19
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=19,a=T,i=5,q=2,Y=19;!/wAA*570!\033\134\033[6n
+\033[5;8R
+natural h=19 Y=24
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=19,a=T,i=5,q=2,Y=24;!/wAA*570!\033\134\033[6n
+\033[5;8R
+natural h=19 Y=38
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=19,a=T,i=5,q=2,Y=38;!/wAA*570!\033\134\033[6n
+\033[5;8R
+natural h=19 Y=45
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=19,a=T,i=5,q=2,Y=45;!/wAA*570!\033\134\033[6n
+\033[5;8R
+natural h=20 Y=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=20,a=T,i=5,q=2,Y=0;!/wAA*600!\033\134\033[6n
+\033[6;8R
+natural h=20 Y=1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=20,a=T,i=5,q=2,Y=1;!/wAA*600!\033\134\033[6n
+\033[6;8R
+natural h=20 Y=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=20,a=T,i=5,q=2,Y=5;!/wAA*600!\033\134\033[6n
+\033[6;8R
+natural h=20 Y=13
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=20,a=T,i=5,q=2,Y=13;!/wAA*600!\033\134\033[6n
+\033[6;8R
+natural h=20 Y=16
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=20,a=T,i=5,q=2,Y=16;!/wAA*600!\033\134\033[6n
+\033[6;8R
+natural h=20 Y=18
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=20,a=T,i=5,q=2,Y=18;!/wAA*600!\033\134\033[6n
+\033[6;8R
+natural h=20 Y=19
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=20,a=T,i=5,q=2,Y=19;!/wAA*600!\033\134\033[6n
+\033[6;8R
+natural h=20 Y=24
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=20,a=T,i=5,q=2,Y=24;!/wAA*600!\033\134\033[6n
+\033[6;8R
+natural h=20 Y=38
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=20,a=T,i=5,q=2,Y=38;!/wAA*600!\033\134\033[6n
+\033[6;8R
+natural h=20 Y=45
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=20,a=T,i=5,q=2,Y=45;!/wAA*600!\033\134\033[6n
+\033[6;8R
+natural h=38 Y=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,Y=0;!/wAA*1140!\033\134\033[6n
+\033[6;8R
+natural h=38 Y=1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,Y=1;!/wAA*1140!\033\134\033[6n
+\033[6;8R
+natural h=38 Y=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,Y=5;!/wAA*1140!\033\134\033[6n
+\033[6;8R
+natural h=38 Y=13
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,Y=13;!/wAA*1140!\033\134\033[6n
+\033[6;8R
+natural h=38 Y=16
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,Y=16;!/wAA*1140!\033\134\033[6n
+\033[6;8R
+natural h=38 Y=18
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,Y=18;!/wAA*1140!\033\134\033[6n
+\033[6;8R
+natural h=38 Y=19
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,Y=19;!/wAA*1140!\033\134\033[6n
+\033[6;8R
+natural h=38 Y=24
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,Y=24;!/wAA*1140!\033\134\033[6n
+\033[6;8R
+natural h=38 Y=38
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,Y=38;!/wAA*1140!\033\134\033[6n
+\033[6;8R
+natural h=38 Y=45
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,Y=45;!/wAA*1140!\033\134\033[6n
+\033[6;8R
+natural h=41 Y=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=41,a=T,i=5,q=2,Y=0;!/wAA*1230!\033\134\033[6n
+\033[7;8R
+natural h=41 Y=1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=41,a=T,i=5,q=2,Y=1;!/wAA*1230!\033\134\033[6n
+\033[7;8R
+natural h=41 Y=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=41,a=T,i=5,q=2,Y=5;!/wAA*1230!\033\134\033[6n
+\033[7;8R
+natural h=41 Y=13
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=41,a=T,i=5,q=2,Y=13;!/wAA*1230!\033\134\033[6n
+\033[7;8R
+natural h=41 Y=16
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=41,a=T,i=5,q=2,Y=16;!/wAA*1230!\033\134\033[6n
+\033[7;8R
+natural h=41 Y=18
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=41,a=T,i=5,q=2,Y=18;!/wAA*1230!\033\134\033[6n
+\033[7;8R
+natural h=41 Y=19
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=41,a=T,i=5,q=2,Y=19;!/wAA*1230!\033\134\033[6n
+\033[7;8R
+natural h=41 Y=24
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=41,a=T,i=5,q=2,Y=24;!/wAA*1230!\033\134\033[6n
+\033[7;8R
+natural h=41 Y=38
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=41,a=T,i=5,q=2,Y=38;!/wAA*1230!\033\134\033[6n
+\033[7;8R
+natural h=41 Y=45
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=41,a=T,i=5,q=2,Y=45;!/wAA*1230!\033\134\033[6n
+\033[7;8R
+natural h=57 Y=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,q=2,Y=0;!/wAA*1710!\033\134\033[6n
+\033[7;8R
+natural h=57 Y=1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,q=2,Y=1;!/wAA*1710!\033\134\033[6n
+\033[7;8R
+natural h=57 Y=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,q=2,Y=5;!/wAA*1710!\033\134\033[6n
+\033[7;8R
+natural h=57 Y=13
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,q=2,Y=13;!/wAA*1710!\033\134\033[6n
+\033[7;8R
+natural h=57 Y=16
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,q=2,Y=16;!/wAA*1710!\033\134\033[6n
+\033[7;8R
+natural h=57 Y=18
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,q=2,Y=18;!/wAA*1710!\033\134\033[6n
+\033[7;8R
+natural h=57 Y=19
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,q=2,Y=19;!/wAA*1710!\033\134\033[6n
+\033[7;8R
+natural h=57 Y=24
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,q=2,Y=24;!/wAA*1710!\033\134\033[6n
+\033[7;8R
+natural h=57 Y=38
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,q=2,Y=38;!/wAA*1710!\033\134\033[6n
+\033[7;8R
+natural h=57 Y=45
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=57,a=T,i=5,q=2,Y=45;!/wAA*1710!\033\134\033[6n
+\033[7;8R
+natural w=10 X=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=10,v=38,a=T,i=5,q=2,X=0;!/wAA*380!\033\134\033[6n
+\033[6;6R
+natural w=10 X=1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=10,v=38,a=T,i=5,q=2,X=1;!/wAA*380!\033\134\033[6n
+\033[9;7R
+natural w=10 X=3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=10,v=38,a=T,i=5,q=2,X=3;!/wAA*380!\033\134\033[6n
+\033[9;7R
+natural w=10 X=7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=10,v=38,a=T,i=5,q=2,X=7;!/wAA*380!\033\134\033[6n
+\033[10;7R
+natural w=10 X=9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=10,v=38,a=T,i=5,q=2,X=9;!/wAA*380!\033\134\033[6n
+\033[10;7R
+natural w=10 X=10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=10,v=38,a=T,i=5,q=2,X=10;!/wAA*380!\033\134\033[6n
+\033[10;7R
+natural w=10 X=15
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=10,v=38,a=T,i=5,q=2,X=15;!/wAA*380!\033\134\033[6n
+\033[10;7R
+natural w=10 X=25
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=10,v=38,a=T,i=5,q=2,X=25;!/wAA*380!\033\134\033[6n
+\033[10;7R
+natural w=11 X=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=11,v=38,a=T,i=5,q=2,X=0;!/wAA*418!\033\134\033[6n
+\033[8;7R
+natural w=11 X=1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=11,v=38,a=T,i=5,q=2,X=1;!/wAA*418!\033\134\033[6n
+\033[8;7R
+natural w=11 X=3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=11,v=38,a=T,i=5,q=2,X=3;!/wAA*418!\033\134\033[6n
+\033[9;7R
+natural w=11 X=7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=11,v=38,a=T,i=5,q=2,X=7;!/wAA*418!\033\134\033[6n
+\033[9;7R
+natural w=11 X=9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=11,v=38,a=T,i=5,q=2,X=9;!/wAA*418!\033\134\033[6n
+\033[10;7R
+natural w=11 X=10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=11,v=38,a=T,i=5,q=2,X=10;!/wAA*418!\033\134\033[6n
+\033[10;7R
+natural w=11 X=15
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=11,v=38,a=T,i=5,q=2,X=15;!/wAA*418!\033\134\033[6n
+\033[10;7R
+natural w=11 X=25
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=11,v=38,a=T,i=5,q=2,X=25;!/wAA*418!\033\134\033[6n
+\033[10;7R
+natural w=30 X=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,X=0;!/wAA*1140!\033\134\033[6n
+\033[6;8R
+natural w=30 X=1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,X=1;!/wAA*1140!\033\134\033[6n
+\033[7;9R
+natural w=30 X=3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,X=3;!/wAA*1140!\033\134\033[6n
+\033[7;9R
+natural w=30 X=7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,X=7;!/wAA*1140!\033\134\033[6n
+\033[8;9R
+natural w=30 X=9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,X=9;!/wAA*1140!\033\134\033[6n
+\033[8;9R
+natural w=30 X=10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,X=10;!/wAA*1140!\033\134\033[6n
+\033[8;9R
+natural w=30 X=15
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,X=15;!/wAA*1140!\033\134\033[6n
+\033[8;9R
+natural w=30 X=25
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=30,v=38,a=T,i=5,q=2,X=25;!/wAA*1140!\033\134\033[6n
+\033[8;9R
+natural w=37 X=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=37,v=38,a=T,i=5,q=2,X=0;!/wAA*1406!\033\134\033[6n
+\033[7;9R
+natural w=37 X=1
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=37,v=38,a=T,i=5,q=2,X=1;!/wAA*1406!\033\134\033[6n
+\033[7;9R
+natural w=37 X=3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=37,v=38,a=T,i=5,q=2,X=3;!/wAA*1406!\033\134\033[6n
+\033[7;9R
+natural w=37 X=7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=37,v=38,a=T,i=5,q=2,X=7;!/wAA*1406!\033\134\033[6n
+\033[8;10R
+natural w=37 X=9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=37,v=38,a=T,i=5,q=2,X=9;!/wAA*1406!\033\134\033[6n
+\033[8;10R
+natural w=37 X=10
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=37,v=38,a=T,i=5,q=2,X=10;!/wAA*1406!\033\134\033[6n
+\033[8;10R
+natural w=37 X=15
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=37,v=38,a=T,i=5,q=2,X=15;!/wAA*1406!\033\134\033[6n
+\033[8;10R
+natural w=37 X=25
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=37,v=38,a=T,i=5,q=2,X=25;!/wAA*1406!\033\134\033[6n
+\033[8;10R
+c=4 Y=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=4,Y=0;!/wAA*2400!\033\134\033[6n
+\033[6;9R
+c=12 Y=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=12,Y=0;!/wAA*2400!\033\134\033[6n
+\033[9;17R
+r=2 Y=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=2,Y=0;!/wAA*2400!\033\134\033[6n
+\033[6;11R
+r=5 Y=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=5,Y=0;!/wAA*2400!\033\134\033[6n
+\033[9;20R
+c=4 Y=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=4,Y=5;!/wAA*2400!\033\134\033[6n
+\033[6;9R
+c=12 Y=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=12,Y=5;!/wAA*2400!\033\134\033[6n
+\033[9;17R
+r=2 Y=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=2,Y=5;!/wAA*2400!\033\134\033[6n
+\033[6;12R
+r=5 Y=5
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=5,Y=5;!/wAA*2400!\033\134\033[6n
+\033[9;20R
+c=4 Y=13
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=4,Y=13;!/wAA*2400!\033\134\033[6n
+\033[6;9R
+c=12 Y=13
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=12,Y=13;!/wAA*2400!\033\134\033[6n
+\033[9;17R
+r=2 Y=13
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=2,Y=13;!/wAA*2400!\033\134\033[6n
+\033[6;13R
+r=5 Y=13
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=5,Y=13;!/wAA*2400!\033\134\033[6n
+\033[9;22R
+c=4 Y=18
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=4,Y=18;!/wAA*2400!\033\134\033[6n
+\033[6;9R
+c=12 Y=18
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=12,Y=18;!/wAA*2400!\033\134\033[6n
+\033[9;17R
+r=2 Y=18
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=2,Y=18;!/wAA*2400!\033\134\033[6n
+\033[6;14R
+r=5 Y=18
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=5,Y=18;!/wAA*2400!\033\134\033[6n
+\033[9;22R
+c=4 Y=24
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=4,Y=24;!/wAA*2400!\033\134\033[6n
+\033[6;9R
+c=12 Y=24
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=12,Y=24;!/wAA*2400!\033\134\033[6n
+\033[9;17R
+r=2 Y=24
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=2,Y=24;!/wAA*2400!\033\134\033[6n
+\033[6;14R
+r=5 Y=24
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=5,Y=24;!/wAA*2400!\033\134\033[6n
+\033[9;22R
+c=4 X=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=4,X=0;!/wAA*2400!\033\134\033[6n
+\033[6;9R
+c=12 X=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=12,X=0;!/wAA*2400!\033\134\033[6n
+\033[9;17R
+r=2 X=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=2,X=0;!/wAA*2400!\033\134\033[6n
+\033[6;11R
+r=5 X=0
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=5,X=0;!/wAA*2400!\033\134\033[6n
+\033[9;20R
+c=4 X=3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=4,X=3;!/wAA*2400!\033\134\033[6n
+\033[6;9R
+c=12 X=3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=12,X=3;!/wAA*2400!\033\134\033[6n
+\033[9;17R
+r=2 X=3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=2,X=3;!/wAA*2400!\033\134\033[6n
+\033[6;11R
+r=5 X=3
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=5,X=3;!/wAA*2400!\033\134\033[6n
+\033[9;20R
+c=4 X=7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=4,X=7;!/wAA*2400!\033\134\033[6n
+\033[6;9R
+c=12 X=7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=12,X=7;!/wAA*2400!\033\134\033[6n
+\033[9;17R
+r=2 X=7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=2,X=7;!/wAA*2400!\033\134\033[6n
+\033[6;11R
+r=5 X=7
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=5,X=7;!/wAA*2400!\033\134\033[6n
+\033[9;20R
+c=4 X=9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=4,X=9;!/wAA*2400!\033\134\033[6n
+\033[6;9R
+c=12 X=9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=12,X=9;!/wAA*2400!\033\134\033[6n
+\033[9;17R
+r=2 X=9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=2,X=9;!/wAA*2400!\033\134\033[6n
+\033[6;11R
+r=5 X=9
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=5,X=9;!/wAA*2400!\033\134\033[6n
+\033[9;20R
+c=4 X=15
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=4,X=15;!/wAA*2400!\033\134\033[6n
+\033[6;9R
+c=12 X=15
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,c=12,X=15;!/wAA*2400!\033\134\033[6n
+\033[9;17R
+r=2 X=15
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=2,X=15;!/wAA*2400!\033\134\033[6n
+\033[6;11R
+r=5 X=15
+\033[r\033c\033[2J\033[5;5H\033_Gf=24,s=60,v=40,a=T,i=5,q=2,r=5,X=15;!/wAA*2400!\033\134\033[6n
+\033[9;20R

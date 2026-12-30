@@ -691,6 +691,14 @@ const KmOptionEntry km_option_table[]={
     HOOK("window-unzoomed",KM_SCOPE_WINDOW,"Run when a window is unzoomed."),
     HOOK("window-zoomed",KM_SCOPE_WINDOW,"Run when a window is zoomed."),
     HOOK("window-unlinked",KM_SCOPE_SESSION,"Run when a window is unlinked from a session."),
+
+    /* kmux's own, which tmux does not have. */
+    {.name="allow-graphics",.type=KM_OPTION_FLAG,.scope=KM_SCOPE_WINDOW|KM_SCOPE_PANE,.flags=KM_OPTION_OWN,.default_number=1,
+     .help="Whether applications are allowed to show images with the Kitty graphics protocol."},
+    {.name="graphics-limit",.type=KM_OPTION_NUMBER,.scope=KM_SCOPE_SERVER,.flags=KM_OPTION_OWN,.low=1,.high=65536,.default_number=320,.unit="megabytes",
+     .help="How much image data the server keeps for one screen of a pane. Animations may have five times as much."},
+    {.name="graphics-total-limit",.type=KM_OPTION_NUMBER,.scope=KM_SCOPE_SERVER,.flags=KM_OPTION_OWN,.low=1,.high=1048576,.default_number=1024,.unit="megabytes",
+     .help="How much image data the server keeps for all panes together. The oldest images are dropped first."},
 };
 const size_t km_option_count=KM_COUNT(km_option_table);
 

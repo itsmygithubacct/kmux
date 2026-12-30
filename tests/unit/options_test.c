@@ -50,7 +50,7 @@ static void show(const KmArgs *args) {
             if(!(entry->scope&scope) || (entry->flags&KM_OPTION_HOOK && !km_args_has(args,'H'))) continue;
             const KmOption *o=km_options_get_only(options,entry->name); bool parent=!o;
             if(!o && km_args_has(args,'A')) o=km_options_get(options,entry->name);
-            if(o) show_one(args,o,NULL,parent);
+            if(o && km_option_listed(o)) show_one(args,o,NULL,parent);
         }
         return;
     }
@@ -157,8 +157,18 @@ static void test_style(void) {
     CHECK(km_options_style_format(all,"status-style",NULL,&style)); CHECK_TEXT(km_style_print(&style),"fg=themeblack,bg=themegreen");
     km_options_free(all);
 }
+/* What only kmux has: found by its whole name, and in lists after it was changed. */
+static void count_own(void *data, KmOption *o) { const KmOptionEntry *e=km_option_entry(o); if(e && e->flags&KM_OPTION_OWN) ++*(unsigned *)data; }
+static unsigned own_listed(const KmOptions *options) { unsigned n=0; km_options_each(options,count_own,&n); return n; }
+static void test_own(void) {
+    KmOptions *all=km_options_new(NULL),*one=km_options_new(all); char *why=NULL,*key; bool ambiguous; km_options_defaults(all,KM_SCOPE_SERVER|KM_SCOPE_WINDOW);
+    CHECK_INT(own_listed(all),0); CHECK_INT(km_options_number(all,"graphics-limit"),320); CHECK(!km_option_match("graphics-lim",&key,&ambiguous)); CHECK(!ambiguous);
+    CHECK(km_options_set(all,"graphics-limit","100",false,&why)); CHECK_INT(own_listed(all),1); CHECK(km_options_set(all,"graphics-limit","320",false,&why)); CHECK_INT(own_listed(all),0);
+    CHECK(km_options_set(one,"allow-graphics","on",false,&why)); CHECK_INT(own_listed(one),1); /* it hides what the others have */
+    CHECK(!km_options_set(all,"graphics-limit","0",false,&why)); km_free(why); km_options_free(one); km_options_free(all);
+}
 int main(void) {
     run_cases("data/options.txt",run); run_cases("data/styles.txt",run);
-    test_interface(); test_style();
+    test_interface(); test_style(); test_own();
     return test_result();
 }

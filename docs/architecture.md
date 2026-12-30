@@ -16,14 +16,14 @@ kmux is new code that behaves like tmux 3.8a. This page is for people who change
 | Module | Files in `src/` | Knows about |
 | --- | --- | --- |
 | Base | `base` `loop` `stream` `wire` | Nothing else |
-| Text and screens | `utf8*` `colour*` `links` `grid*` `screen*` `image*` `vt*` | Base |
+| Text and screens | `utf8*` `colour*` `links` `grid*` `screen*` `image*` `sixel` `graphics*` (not `graphics_pane`) `vt*` | Base |
 | Client terminal | `terminfo` `keys*` `tty*` | Base, cells and frames |
 | Compositor | `compose*` | Cells, screens, frames, layout places. No server objects |
 | Language | `args` `parse` `command` `options*` `style*` `format*` | Base. Reaches objects only through callbacks |
 | Layout | `layout*` `json` | Base. Works on numbers, not panes |
 | Objects | `model` `session` `window` `pane` `program` `environ` `buffers` `bindings*` | All of the above |
 | Prompts | `prompt` `prompt_text` `prompt_complete` `prompt_draw` `prompt_history` | Options, formats and command names. Not where they are shown |
-| Server | `server` `client` `queue` `target` `variables*` `events` `monitor` `jobs` `files` `access` `config` `draw` `status` `input` `mouse` `control` `prompt_pane` | Objects |
+| Server | `server` `client` `queue` `target` `variables*` `events` `monitor` `jobs` `files` `access` `config` `draw` `status` `input` `mouse` `control` `prompt_pane` `graphics_pane` | Objects |
 | On top of panes | `overlay` `menu` `popup` `box` | Objects and the parser for programs |
 | Modes | `mode` `copy*` `clock` `panes_mode` `tree` `tree_draw` `choose_*` `switcher` `customize*` `editor` | Objects and prompts |
 | Commands | `cmd_*` `command_table` | Everything |
@@ -135,6 +135,9 @@ virtual machine, because panes run shells and commands from test input.
 |---|---|
 | `compare.py` | The same steps with both, with attached clients, their screens and control mode |
 | `compare_commands.py` | Many command lines with both, comparing output, errors and exit status. A new command line is one more line in `GROUPS` |
+| `compare_images.py` | Sixel images with a tmux that has them and with kmux |
+| `graphics.py` | The Kitty graphics protocol through a whole kmux, with `terminal.py` as the terminal: windows, splits, popups, copy mode, answers, a slow terminal |
+| `pictures.py` | Programs with images in a real Kitty, with kmux in between and without it, compared pixel by pixel |
 | `hostile_client.py` | Broken and hostile messages to a kmux built with `SANITIZE=1`. Looks for crashes, a server that stops answering and descriptors left open |
 | `random_commands.py` | Random commands in a kmux built with `SANITIZE=1`, looking for crashes and servers that stop answering |
 

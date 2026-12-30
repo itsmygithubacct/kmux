@@ -9,7 +9,7 @@
 #include <string.h>
 
 enum { QUESTION=0xfffff, FIRST_IMAGE=0x100000, IMAGE_NUMBERS=0xe00000, PLACE_NUMBERS=0xffffff,
-       PIECE=64*1024,          /* bytes that go out at once, before other output has its turn */
+       PIECE=24*1024,          /* bytes that go out at once; what other panes show waits for them in a slow terminal */
        CHUNK=3072,             /* bytes in one escape sequence, before base64 */
        KEPT_MAX=256, KEPT_BYTES=192*1024*1024, /* pixels of images that are not shown now */
        TRIES=3, STOPS=2, PANES=64 };
@@ -158,7 +158,7 @@ static void drop_sent(Images *s, Sent *n) {
 static bool may_delete(KmTty *t) {
     Images *s=t->images; Sent *n=s->sending; if(!n) return true;
     if(!s->step.data || s->step.data->size-s->at<=PIECE/2) { send_piece(t,SIZE_MAX); return true; }
-    if(n->wanted && n->stops>=STOPS) return false;
+    if(n->stops>=STOPS) return false; /* also if there is a newer one, or a film would never be seen */
     ++n->stops; end_sending(s); return true;
 }
 static void delete_image(KmTty *t, Sent *n) { km_buf_printf(t->out,"\033_Ga=d,d=I,q=2,i=%u\033\\",n->id); drop_sent(t->images,n); }
@@ -174,7 +174,7 @@ static void spans(const KmImagePlace *p, Span *x, Span *y) {
     } else if(p->asked_cols) { x->shown=box_w; y->shown=h*box_w/w; }
     else if(p->asked_rows) { y->shown=box_h; x->shown=w*box_h/h; }
 }
-typedef struct { unsigned from,size,cells,skip,offset; } Cut; /* in the image; cells, and where they start */
+typedef struct { unsigned from,size,cells,skip,offset; double shown,room; } Cut; /* in the image; cells, and where they start; pixels, and how many there may be */
 static bool cut_span(Span s, unsigned from, unsigned size, unsigned cell, unsigned first, unsigned count, bool natural, Cut *out) {
     double start=(double)first*cell,end=start+(double)count*cell,a=s.at>start?s.at:start,b=s.at+s.shown<end?s.at+s.shown:end;
     if(b<=a || s.shown<=0 || !cell) return false;
@@ -185,7 +185,13 @@ static bool cut_span(Span s, unsigned from, unsigned size, unsigned cell, unsign
     double skip=(a-start)/cell; out->skip=(unsigned)skip; out->offset=natural?(unsigned)(a-start)%cell:0;
     if(!natural) { out->skip=(unsigned)(skip+0.5); if(out->skip>=count) out->skip=count-1; }
     unsigned cells=(unsigned)((b-a)/cell+0.5); if(!cells) cells=1;
-    out->cells=cells>count-out->skip?count-out->skip:cells; return true;
+    out->cells=cells>count-out->skip?count-out->skip:cells; out->shown=b-a; out->room=(double)(count-out->skip)*cell; return true;
+}
+static double distance(double a, double b) { return a<b?b-a:a-b; }
+/* If the program gave only one dimension, the other one need not be whole cells. True if leaving it to the terminal, which
+ * keeps the shape of the part, comes closer to the right size. */
+static bool leave_out(const Cut *given, unsigned given_cell, const Cut *other, unsigned cell) {
+    double size=(double)other->size*given->cells*given_cell/given->size; return size<=other->room && distance(size,other->shown)<distance((double)other->cells*cell,other->shown);
 }
 static void send_put(KmTty *t, Put *put) {
     const KmFrameImage *f=&put->part; const KmImagePlace *p=&f->how; KmBuf *out=t->out; put->lost=false;
@@ -202,7 +208,8 @@ static void send_put(KmTty *t, Put *put) {
         if(!cut_span(across,p->x,p->width,p->cell_width,f->from_x,f->cols,natural,&a) ||
            !cut_span(down,p->y,p->height,p->cell_height,f->from_y,f->rows,natural,&b)) return; /* only its empty border is seen */
         x+=a.skip; y+=b.skip; from_x=a.from; from_y=b.from; w=a.size; h=b.size; left=a.offset; top=b.offset;
-        cols=natural?0:a.cells; rows=natural?0:b.cells;
+        bool no_rows=same && cols && !rows && leave_out(&a,width,&b,height),no_cols=same && rows && !cols && leave_out(&b,height,&a,width);
+        cols=natural || no_cols?0:a.cells; rows=natural || no_rows?0:b.cells;
     }
     if(x>=t->cols || y>=t->rows) return;
     km_tty_move(t,x,y);
@@ -241,10 +248,12 @@ static Sent *stand_in(const Images *s, const KmFrameImage *part) {
     }
     return best;
 }
-static Put *find_put(Images *s, const Sent *n, const KmFrameImage *part) {
+/* stands_in: the image stands in for a newer one, whose placement is new as well. It must stay the same one here, because
+ * to delete the old one would end the upload of the newer image. */
+static Put *find_put(Images *s, const Sent *n, const KmFrameImage *part, bool stands_in) {
     Put *other=NULL;
     for(size_t i=0;i<s->put_count;++i) {
-        Put *p=&s->puts[i]; if(p->sent!=n || p->seen || p->part.place!=part->place || p->part.holders!=part->holders) continue;
+        Put *p=&s->puts[i]; if(p->sent!=n || p->seen || (!stands_in && p->part.place!=part->place) || p->part.holders!=part->holders) continue;
         if(p->part.from_x==part->from_x && p->part.from_y==part->from_y) return p;
         if(!other) other=p;
     }
@@ -253,13 +262,13 @@ static Put *find_put(Images *s, const Sent *n, const KmFrameImage *part) {
 static bool want_kitty(KmTty *t, KmFrameImage part, size_t index) {
     Images *s=t->images; Sent *n=find_sent(s,part.image); if(!n) n=add_sent(s,part.image);
     if(!part.holders || !n->wanted) { n->x=(int64_t)part.x-part.from_x; n->y=(int64_t)part.y-part.from_y; n->how=part.how; n->pane=part.pane; }
-    n->wanted=true; n->used=++s->tick;
+    bool stands_in=!n->ready; n->wanted=true; n->used=++s->tick;
     if(!n->ready) {
         if(part.holders) return false;
         n=stand_in(s,&part); if(!n) return false;
         n->used=++s->tick; part.how=n->how;
     }
-    Put *p=find_put(s,n,&part); bool changed=!p || p->lost || !same_part(&p->part,&part);
+    Put *p=find_put(s,n,&part,stands_in); bool changed=!p || p->lost || !same_part(&p->part,&part);
     if(!p) {
         if(s->put_count==s->put_capacity) { s->put_capacity=s->put_capacity?s->put_capacity*2:16; s->puts=km_realloc(s->puts,s->put_capacity,sizeof(*s->puts)); }
         p=&s->puts[s->put_count++]; *p=(Put){.sent=n,.id=s->next_place}; s->next_place=s->next_place%PLACE_NUMBERS+1;
@@ -341,7 +350,7 @@ void km_tty_images_end(KmTty *t) {
         size_t kept=0;
         for(size_t i=0;i<s->put_count;++i) {
             Put *p=&s->puts[i]; if(p->seen) { s->puts[kept++]=*p; continue; }
-            if(!p->sent->image->gone || p->sent->wanted) km_buf_printf(t->out,"\033_Ga=d,d=i,q=2,i=%u,p=%u\033\\",p->sent->id,p->id);
+            km_buf_printf(t->out,"\033_Ga=d,d=i,q=2,i=%u,p=%u\033\\",p->sent->id,p->id);
         }
         s->put_count=kept;
     }

@@ -173,7 +173,7 @@ void km_draw_alignment_test(KmScreen *s) {
 }
 void km_draw_reset(KmScreen *s, bool into_history) {
     km_screen_reset_tabs(s); km_draw_region(s,0,s->rows-1);
-    s->mode=KM_MODE_CURSOR|KM_MODE_WRAP;
+    s->mode=KM_MODE_CURSOR|KM_MODE_WRAP; km_images_end_upload(s->images);
     km_draw_erase_screen(s,KM_COLOUR_DEFAULT,into_history); km_draw_set_cursor(s,0,0);
 }
 
