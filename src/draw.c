@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: MIT */
 /* What a client shows: describes its window, panes and status lines for compose.c. */
+#include "menu.h"
 #include "mode.h"
 #include "model.h"
+#include "overlay.h"
 #include "prompt.h"
 #include <string.h>
 
@@ -10,8 +12,9 @@ typedef struct {
     KmList panes;                    /* KmPane, one for each in shown, lowest first */
     KmScenePane *shown;
     KmList made;                     /* KmScreen, only for this frame */
-    KmSceneScreen lines[KM_COUNT(((KmClient *)0)->status)+1],focus;
+    KmSceneScreen lines[KM_COUNT(((KmClient *)0)->status)+1],focus,menu,over;
     unsigned still_row;              /* of the message or prompt */
+    bool prompts; int prompt_x,prompt_y; /* the cursor of the client's prompt */
 } Picture;
 
 static KmCell option_cell(KmOptions *options, const char *name, const KmScope *scope) {
@@ -110,7 +113,21 @@ static void describe_lines(Picture *d) {
     KmScreen *over=message?message:km_status_prompt(c,&at); if(!over) return;
     km_list_add(&d->made,over); d->still_row=at;
     const KmSceneScreen line={over,0,(int)at}; d->lines[d->scene.line_count++]=line;
-    if(!message) { d->focus=line; d->scene.focus=&d->focus; }
+    if(!message) { d->focus=line; d->scene.focus=&d->focus; d->prompts=true; d->prompt_x=(int)over->cx; d->prompt_y=(int)(at+over->cy); }
+}
+
+/* A menu over the panes and a popup over everything. The one on top has the cursor and says which mouse events
+ * are wanted, then prompts, then the active pane. */
+static void describe_top(Picture *d) {
+    KmClient *c=d->client; KmWindow *w=c->session->current->window; KmScene *s=&d->scene;
+    if(w->menu) {
+        d->menu=km_menu_draw(w); s->menus=&d->menu; s->menu_count=1;
+        d->focus=d->menu; d->focus.x-=(int)s->view_x; d->focus.y+=(s->status_top?(int)s->status_lines:0)-(int)s->view_y; s->focus=&d->focus;
+    }
+    if(!c->overlay) return;
+    KmOverlayPicture p={0}; c->overlay->kind->draw(c,c->overlay->data,&p); if(!p.screen) return;
+    d->over=(KmSceneScreen){p.screen,p.x,p.y}; s->over=&d->over; s->over_count=1;
+    if(p.inside) { d->focus=(KmSceneScreen){p.inside,p.inside_x,p.inside_y}; s->focus=&d->focus; } else { s->focus=NULL; s->no_cursor=true; }
 }
 
 /* The cursor is in the prompt of the active pane, if that has one and the client has not. */
@@ -129,6 +146,17 @@ static int32_t own_colour(const KmClient *c, bool foreground) {
     return foreground==(c->theme==KM_THEME_DARK)?7:0;
 }
 
+/* Shape and colour that the options give to a cursor for which the program has not chosen them. */
+static void default_cursor(const Picture *d, KmFrame *f) {
+    const KmClient *c=d->client; const KmPane *p=c->session->current->window->active; KmOptions *options=km_server.window_options; const KmScreen *s=d->scene.focus?d->scene.focus->screen:NULL;
+    if(!f->cursor_visible || (d->scene.focus && !c->overlay)) return; /* prompts have options of their own */
+    if(!s) { s=km_pane_shown(p); if(!p->mode) options=p->options; else if(!p->mode->history) return; }
+    if(s->cursor_colour==KM_COLOUR_NONE) { KmStyle style; km_options_style(options,"cursor-colour",NULL,&style); f->cursor_colour=style.cell.fg; }
+    if(s->cursor_style!=KM_CURSOR_DEFAULT) return;
+    static const KmCursorStyle shapes[]={KM_CURSOR_DEFAULT,KM_CURSOR_BLOCK,KM_CURSOR_BLOCK,KM_CURSOR_UNDERLINE,KM_CURSOR_UNDERLINE,KM_CURSOR_BAR,KM_CURSOR_BAR};
+    int64_t shape=km_options_number(options,"cursor-style"); if(shape<0 || (size_t)shape>=KM_COUNT(shapes)) shape=0;
+    f->cursor_style=shapes[shape]; if(!(s->mode&KM_MODE_CURSOR_BLINKING_SET)) f->cursor_blinking=shape%2==1;
+}
 void km_client_draw(KmClient *c) {
     KmWindow *w=c->session->current->window; KmOptions *options=c->session->options; if(!w->active || !w->layout) return;
     if(!c->frame) c->frame=km_frame_new(c->cols,c->rows);
@@ -136,17 +164,24 @@ void km_client_draw(KmClient *c) {
     KmFrame *f=c->frame; Picture d={.client=c,.scene=KM_SCENE_EMPTY}; KmScene *s=&d.scene; const KmScope scope=km_scope(c,NULL,NULL,NULL);
     km_tty_cell_size(c->tty,c->cell_width,c->cell_height); s->shows=km_tty_shows(c->tty);
     s->cols=c->cols; s->rows=c->rows; s->window_cols=w->cols; s->window_rows=w->rows;
-    describe_lines(&d); describe_panes(&d); choose_view(&d); focus_prompt(&d);
+    describe_lines(&d); describe_panes(&d); choose_view(&d); describe_top(&d); focus_prompt(&d);
     s->indicators=(KmIndicators)km_options_number(w->options,"pane-border-indicators");
     s->halves=km_layout_two_panes(w->layout,&s->halves_split);
     s->border=option_cell(w->options,"pane-border-style",&scope); s->inside=fill(w,true); s->outside=fill(w,false);
     s->pane_status=border_text; s->data=&d;
     const char *bars=km_options_choice(w->options,"pane-scrollbars");
     s->mouse=km_options_number(options,"mouse")!=0; s->plain_bold=km_tty_has_capability(c->tty,"Nobr");
+    static const struct { const char *name; unsigned erases; } ways[]={{"el",KM_ERASES_END},{"el1",KM_ERASES_START},{"ech",KM_ERASES_SOME}};
+    s->erases=km_tty_erases_colour(c->tty)?KM_ERASES_COLOUR:0;
+    for(size_t i=0;i<KM_COUNT(ways);++i) if(km_tty_has_capability(c->tty,ways[i].name)) s->erases|=ways[i].erases;
     s->mouse_moves=km_options_number(options,"focus-follows-mouse") || !strcmp(bars,"modal") || !strcmp(bars,"auto-hide");
     km_client_theme_colours(c,d.theme); s->theme=d.theme; s->default_fg=own_colour(c,true); s->default_bg=own_colour(c,false);
-    if(s->focus) for(size_t i=0;i<s->pane_count;++i) if(d.shown[i].screen->mode&KM_MODE_MOUSE_ALL) s->mouse_moves=true;
-    km_compose(&c->composer,s,f);
+    /* With a prompt the panes still say if all movement is wanted. */
+    if(s->focus && !w->menu && !c->overlay) for(size_t i=0;i<s->pane_count;++i) if(d.shown[i].screen->mode&KM_MODE_MOUSE_ALL) s->mouse_moves=true;
+    km_compose(&c->composer,s,f); default_cursor(&d,f);
+    /* With a menu or popup on top a prompt still has the cursor, but they say if it shows. */
+    if(d.prompts && (w->menu || c->overlay) && d.prompt_x<(int)f->cols && d.prompt_y<(int)f->rows) { f->cx=(unsigned)d.prompt_x; f->cy=(unsigned)d.prompt_y; }
+    else if(w->menu && !c->overlay && d.focus.y+(int)d.focus.screen->cy>=(int)f->rows) { f->cx=(unsigned)(d.focus.x+(int)d.focus.screen->cx); f->cy=f->rows-1; if(f->cx>=f->cols) f->cx=f->cols-1; }
     if(c->message) f->cursor_visible=false;
     /* Under a message or prompt that freezes the panes only the status lines change, until all is drawn again. */
     bool frozen=km_client_frozen(c) && !c->redraw; int row=km_status_row(c);

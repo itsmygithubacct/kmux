@@ -26,14 +26,19 @@ typedef struct { Copy *copy; const KmScope *scope; const KmArgs *args,*outer; /*
 static const char *value(const Call *k, unsigned i) { return km_args_string(k->args,i); }
 static const char *separators(const Call *k) { return km_options_string(k->scope->session?k->scope->session->options:km_server.session_options,"word-separators"); }
 
-/* ---- repeating. Counts can be up to 4294967295, so it ends when nothing changes any more, or after some seconds. */
-typedef struct { Copy before; uint64_t until; unsigned left; } Repeat;
+/* ---- repeating. Counts can be up to 4294967295, so it ends when nothing changes any more, or after some seconds.
+ * A search can stay where it is and only find new marks, and go on the next time. The second time it is the end. */
+typedef struct { Copy before; uint64_t until; unsigned left,same; } Repeat;
+static bool unchanged(const Copy *a, const Copy *b) {
+    return a->cx==b->cx && a->cy==b->cy && a->oy==b->oy && a->last_cx==b->last_cx && a->last_length==b->last_length && a->follows==b->follows &&
+           a->lines==b->lines && a->start.x==b->start.x && a->start.line==b->start.line && a->end.x==b->end.x && a->end.line==b->end.line;
+}
 static bool again(Copy *c, Repeat *r) {
-    const Copy *b=&r->before;
     if(!r->until) { r->until=km_now_ms()+COPY_TIME_LIMIT_MS; r->left=c->repeat; }
-    else if(b->cx==c->cx && b->cy==c->cy && b->oy==c->oy && b->last_cx==c->last_cx && b->last_length==c->last_length && b->follows==c->follows &&
-            b->lines==c->lines && b->start.x==c->start.x && b->start.line==c->start.line && b->end.x==c->end.x && b->end.line==c->end.line) return false;
-    else if(!(r->left&63) && km_now_ms()>r->until) return false;
+    else {
+        r->same=unchanged(&r->before,c)?r->same+1:0;
+        if(r->same==2 || (!(r->left&63) && km_now_ms()>r->until)) return false;
+    }
     r->before=*c;
     return r->left && r->left--;
 }
@@ -223,8 +228,8 @@ static void search_incremental(Call *k) {
     char where=*text; if(where) ++text;
     if(!c->has_search_start) { c->has_search_start=true; c->search_x=c->cx; c->search_y=c->cy; c->search_oy=c->oy; }
     else if(c->search && strcmp(text,c->search)) {
-        c->cy=c->search_y; c->oy=c->search_oy; c->cx=c->search_x; copy_marks_scrolled(c);
-        unsigned most=copy_limit(c,copy_line(c),false); if(c->cx>most) c->cx=most;
+        c->cy=c->search_y; c->oy=c->search_oy; copy_marks_scrolled(c);
+        c->cx=copy_limit(c,copy_line(c),false); /* not the column where it began, as in tmux */
     }
     if(!*text) { copy_marks_clear(c); return; }
     if(where!='=' && where!='+' && where!='-') return;
@@ -251,7 +256,7 @@ static const struct { const char *name,*flags; int least,most,rules; void (*run)
     {"begin-selection","",0,0,ALWAYS,begin_selection,0},
     {"bottom-line","",0,0,EMACS|READ,to_row,BOTTOM},
     {"cancel","",0,0,ALWAYS|READ,cancel,0},
-    {"clear-selection","",0,0,ALWAYS|READ,clear_selection,0},
+    {"clear-selection","",0,0,ALWAYS,clear_selection,0},
     {"copy-end-of-line","CP",0,1,ALWAYS,copy_to_end,CLEAR},
     {"copy-end-of-line-and-cancel","CP",0,1,ALWAYS,copy_to_end,LEAVE},
     {"copy-pipe-end-of-line","CP",0,2,ALWAYS,copy_to_end,PIPE|CLEAR},
@@ -338,7 +343,7 @@ static const struct { const char *name,*flags; int least,most,rules; void (*run)
     {"search-reverse","",0,0,ALWAYS,search_again,1},
     {"select-line","",0,0,ALWAYS,select_line,0},
     {"select-word","",0,0,ALWAYS,select_word,0},
-    {"selection-mode","",0,1,NEVER,selection_mode,0},
+    {"selection-mode","",0,1,ALWAYS,selection_mode,0},
     {"set-mark","",0,0,ALWAYS|READ,set_mark,0},
     {"start-of-line","",0,0,EMACS|READ,start_of_line,0},
     {"stop-selection","",0,0,ALWAYS,stop_selection,0},

@@ -58,6 +58,8 @@ const char *km_option_item(const KmOption *, const char *key);      /* NULL if n
 int64_t km_option_item_number(const KmOption *, const char *key, int64_t missing);
 KmCommandList *km_option_item_command(const KmOption *, const char *key);
 void km_options_each(const KmOptions *, void (*visit)(void *, KmOption *), void *data); /* by name */
+/* False if no set can have an option of this name, so that formats need not look in all of them for each variable. */
+bool km_options_may_have(const char *name);
 /* The value of "name" or "name[key]" as formats show it, NULL if there is no such option. */
 char *km_options_text(const KmOptions *, const char *name);
 

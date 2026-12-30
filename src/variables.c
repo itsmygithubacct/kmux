@@ -371,16 +371,22 @@ static char *pane_at_right(const View *v) { return v->pane?flag(v->pane->x+(int)
 static char *pane_bottom(const View *v) { return v->pane?km_printf("%d",v->pane->y+(int)v->pane->rows-1):NULL; }
 static char *pane_right(const View *v) { return v->pane?km_printf("%d",v->pane->x+(int)v->pane->cols-1):NULL; }
 static char *pane_z(const View *v) { return v->pane?km_printf("%d",km_pane_level(v->pane)):NULL; }
-/* The status line on a border takes a row of the tiled panes that touch that edge. */
-static bool unzoomed_place(const KmPane *pane, KmPlace *out) {
-    if(!km_layout_place(pane->window->layout,pane->id,out)) return false;
-    if(out->floating || out->rows<2) return true;
-    KmBorderStatus status=border_status(pane); unsigned cols,rows; km_layout_size(pane->window->layout,&cols,&rows);
-    if(status==KM_BORDER_STATUS_TOP?!out->y:status==KM_BORDER_STATUS_BOTTOM && out->y+(int)out->rows==(int)rows) --out->rows;
-    return true;
+/* The size without zoom. As in tmux a mode that hides the status on the border does not count while zoomed. */
+static bool unzoomed_place(const KmPane *pane, KmPlace *out) { return km_layout_whole_place(pane->window->layout,pane->id,out); }
+static char *pane_unzoomed_height(const View *v) {
+    KmPlace place; if(!v->pane || !unzoomed_place(v->pane,&place)) return NULL;
+    KmBorderStatus status=km_window_zoomed_pane(v->pane->window)?km_window_border_status(v->pane->window):km_pane_border_status(v->pane);
+    return km_printf("%u",place.rows-(!place.floating && place.rows>1 && km_layout_whole_touches(v->pane->window->layout,v->pane->id,status)));
 }
-static char *pane_unzoomed_height(const View *v) { KmPlace place; return v->pane && unzoomed_place(v->pane,&place)?km_printf("%u",place.rows):NULL; }
-static char *pane_unzoomed_width(const View *v) { KmPlace place; return v->pane && unzoomed_place(v->pane,&place)?km_printf("%u",place.cols):NULL; }
+static char *pane_unzoomed_width(const View *v) {
+    KmPlace place; if(!v->pane || !unzoomed_place(v->pane,&place)) return NULL;
+    KmStyle style; int cols=(int)place.cols,bar;
+    if(!v->pane->screen->saved_grid && !strcmp(km_options_choice(v->pane->window->options,"pane-scrollbars"),"on")) {
+        km_options_style(v->pane->options,"pane-scrollbars-style",NULL,&style); bar=(style.width>0?style.width:1)+(style.pad>0?style.pad:0);
+        cols=cols-bar<KM_PANE_MINIMUM?KM_PANE_MINIMUM:cols-bar;
+    }
+    return km_printf("%d",cols);
+}
 static char *pane_colour(const KmPane *pane, bool background) {
     if(!pane) return NULL;
     static const char *const names[]={"window-active-style","window-style"};
@@ -608,15 +614,16 @@ static char *neighbour(const char *name) {
     const KmOption *option=*name=='@'?km_options_get_only(place->window->options,name):NULL;
     return option?km_option_text(option,NULL,true):NULL;
 }
-/* A mode adds its variables to a format, so ask one that has nothing else. */
+/* A mode adds its variables to a format, so ask one that has nothing else. The name must be exactly one of them: it
+   can also be a whole expression, as a condition is looked up as a name first. */
 static char *mode_variable(KmPane *pane, const char *name) {
     static bool busy;
     if(busy || !pane || !pane->mode || !pane->mode->formats) return NULL;
-    KmFormat *format=km_format_new(NULL); char *text=km_printf("#{%s}",name);
-    busy=true; pane->mode->formats(pane,format);
-    char *value=km_format_expand(format,text); busy=false;
-    km_format_free(format); km_free(text);
-    if(!*value) { km_free(value); value=NULL; }
+    KmFormat *format=km_format_new(NULL); char *value=NULL;
+    km_format_only(format,name); busy=true; pane->mode->formats(pane,format);
+    const char *found=km_format_added(format,name); busy=false; /* the name can be the text of a whole condition */
+    if(found && *found) value=km_strdup(found);
+    km_format_free(format);
     return value;
 }
 static char *variable(const KmScope *scope, const char *name, bool *is_time) {

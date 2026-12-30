@@ -5,7 +5,10 @@
 /* copy-mode. What a key or the mouse does in the mode is in copy_commands.c. */
 KmResult km_cmd_copy_mode(KmCommand *command, KmItem *item) {
     KmArgs *args=command->args; KmPane *pane=item->target.pane; KmClient *client=item->client;
-    if(km_args_has(args,'q')) { km_mode_close_all(pane); return KM_DONE; }
+    if(km_args_has(args,'q')) { /* a mode that was opened with -k takes the pane with it */
+        for(uint32_t id=pane->id;(pane=km_pane_by_id(id)) && pane->mode;) km_mode_close(pane);
+        return KM_DONE;
+    }
     if(km_args_has(args,'M')) {
         KmScope at; if(!item->mouse.valid || !km_target_from_mouse(&item->mouse,true,&at) || !client || client->session!=at.session) return KM_DONE;
         pane=at.pane;

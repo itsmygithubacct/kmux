@@ -93,7 +93,8 @@ static bool find_id(KmItem *item, const char *text, KmAccessId *id, char **name)
     return *name!=NULL;
 }
 static KmResult change_access(KmItem *item, KmAccessId id, const char *name) {
-    const KmArgs *args=item->command->args; const char *type=id.group?"group":"user"; bool allow=km_args_has(args,'a'),read=km_args_has(args,'r'),write=km_args_has(args,'w');
+    const KmArgs *args=item->command->args; const char *type=id.group?"group":"user";
+    bool allow=km_args_has(args,'a'),read=km_args_has(args,'r'),write=km_args_has(args,'w');
     if(!id.group && (!id.id || id.id==getuid())) { km_item_error(item,"%s owns the server, can't change access",name); return KM_FAILED; }
     if(allow && km_args_has(args,'d')) { km_item_error(item,"-a and -d cannot be used together"); return KM_FAILED; }
     if(read && write) { km_item_error(item,"-r and -w cannot be used together"); return KM_FAILED; }

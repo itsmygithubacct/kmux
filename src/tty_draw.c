@@ -11,11 +11,13 @@
 enum { UNKNOWN=KM_TTY_BLANK_ANY, LINKS_MAX=16384, LINK_BYTES_MAX=8*1024*1024 };
 static const KmCell plain=KM_CELL_DEFAULT;
 
-static KmCell *shown_at(const KmTty *t, unsigned x, unsigned y) { return &t->shown[(size_t)y*t->cols+x]; }
-static KmCell *wanted_at(const KmTty *t, unsigned x, unsigned y) { return &t->wanted[(size_t)y*t->cols+x]; }
-static bool same(const KmCell *a, const KmCell *b) {
-    return a->size==b->size && a->attr==b->attr && a->fg==b->fg && a->bg==b->bg && a->us==b->us && a->link==b->link &&
-        a->flags==b->flags && a->width==b->width && !memcmp(a->text,b->text,a->size<=KM_CELL_BYTES?a->size:0);
+static KmCell *shown_at(const KmTty *t, unsigned x, unsigned y) { return &t->shown[y][x]; }
+static KmCell *wanted_at(const KmTty *t, unsigned x, unsigned y) { return &t->wanted[y][x]; }
+/* Resolved cells have zeros after their text. */
+static inline bool same(const KmCell *a, const KmCell *b) {
+    uint64_t x,y; memcpy(&x,a->text,sizeof(x)); memcpy(&y,b->text,sizeof(y));
+    return x==y && a->size==b->size && a->attr==b->attr && a->fg==b->fg && a->bg==b->bg && a->us==b->us && a->link==b->link &&
+        a->flags==b->flags && a->width==b->width && (a->size<=sizeof(x) || a->size>KM_CELL_BYTES || !memcmp(a->text,b->text,a->size));
 }
 static bool is_padding(const KmCell *c) { return c->flags&KM_CELL_PADDING; }
 /* Erasing leaves the current background only on some terminals. */
@@ -28,17 +30,20 @@ bool km_tty_erases_colour(const KmTty *t) { return km_tty_number(t,KM_TTYC_BCE)!
 
 /* The size and what is known about the screen. */
 void km_tty_invalidate(KmTty *t) {
-    for(size_t i=0;i<(size_t)t->cols*t->rows;++i) { t->shown[i]=plain; t->shown[i].size=UNKNOWN; }
-    if(t->rows) memset(t->joined,0,t->rows);
-    t->cx=t->cy=KM_TTY_UNKNOWN; t->pen_known=false; t->raw_valid=false; t->lost=true; km_tty_images_unknown(t);
+    for(size_t i=0;i<(size_t)t->cols*t->rows;++i) { t->shown_cells[i]=plain; t->shown_cells[i].size=UNKNOWN; }
+    for(unsigned y=0;y<t->rows;++y) { t->joined[y]=0; t->stale[y]=true; }
+    t->cx=t->cy=KM_TTY_UNKNOWN; t->pen_known=false; t->resolve_all=t->lost=true; km_tty_images_unknown(t);
 }
 void km_tty_resize(KmTty *t, unsigned cols, unsigned rows) {
     size_t row;
     if(__builtin_mul_overflow((size_t)cols,sizeof(KmCell),&row)) km_fatal("terminal of %u columns",cols);
-    t->shown=km_realloc(t->shown,rows,row); t->wanted=km_realloc(t->wanted,rows,row); t->raw=km_realloc(t->raw,rows,row);
+    t->shown_cells=km_realloc(t->shown_cells,rows,row); t->wanted_cells=km_realloc(t->wanted_cells,rows,row);
+    t->shown=km_realloc(t->shown,rows,sizeof(*t->shown)); t->wanted=km_realloc(t->wanted,rows,sizeof(*t->wanted));
+    t->stale=km_realloc(t->stale,rows,sizeof(*t->stale)); t->matches=km_realloc(t->matches,rows,sizeof(*t->matches));
     t->joined=km_realloc(t->joined,rows,1); t->hashes=km_realloc(t->hashes,rows,2*sizeof(*t->hashes));
     t->cols=cols; t->rows=rows;
-    for(size_t i=0;i<(size_t)cols*rows;++i) t->shown[i]=t->wanted[i]=t->raw[i]=plain;
+    for(size_t i=0;i<(size_t)cols*rows;++i) t->shown_cells[i]=t->wanted_cells[i]=plain;
+    for(unsigned y=0;y<rows;++y) { t->shown[y]=t->shown_cells+(size_t)y*cols; t->wanted[y]=t->wanted_cells+(size_t)y*cols; }
     km_tty_invalidate(t);
 }
 
@@ -52,8 +57,9 @@ void km_tty_free_links(KmTty *t) {
 static void limit_links(KmTty *t) {
     if(t->link_count<LINKS_MAX && t->link_bytes<LINK_BYTES_MAX) return;
     if(t->pen.link) km_tty_reset_pen(t);
-    for(size_t i=0;i<(size_t)t->cols*t->rows;++i) if(t->shown[i].link) { t->shown[i]=plain; t->shown[i].size=UNKNOWN; }
-    t->raw_valid=false; km_tty_free_links(t);
+    for(size_t i=0;i<(size_t)t->cols*t->rows;++i) if(t->shown_cells[i].link) { t->shown_cells[i]=plain; t->shown_cells[i].size=UNKNOWN; }
+    if(t->rows) memset(t->stale,true,t->rows*sizeof(*t->stale));
+    t->resolve_all=true; km_tty_free_links(t);
 }
 static bool safe_text(const char *s, char forbidden) {
     for(;*s;++s) {
@@ -110,14 +116,14 @@ static void resolve_holder(const KmTty *t, KmCell *in) {
     int32_t image,place; if(!km_tty_holder(t,(unsigned)in->fg,&image,&place)) { make_blank(in); in->fg=KM_COLOUR_DEFAULT; in->flags=0; return; }
     in->fg=image; in->us=place; in->flags=0;
 }
-static bool resolve_row(KmTty *t, const KmFrame *f, unsigned y) {
-    const KmCell *from=&f->cells[(size_t)y*f->cols]; bool links=false;
+static void resolve_row(KmTty *t, const KmFrame *f, unsigned y) {
+    const KmCell *from=f->row[y];
     unsigned cols=f->cols<t->cols?f->cols:t->cols;
     for(unsigned x=0;x<cols;) {
         KmCell in=from[x],*out=wanted_at(t,x,y); unsigned end=x+1;
-        if(in.link) { links=true; in.link=map_link(t,f,in.link); }
+        if(in.link) in.link=map_link(t,f,in.link);
         if(in.flags&KM_CELL_IMAGE) {
-            links=true; resolve_holder(t,&in); km_tty_resolve(t,&in,out);
+            resolve_holder(t,&in); km_tty_resolve(t,&in,out);
             out->fg=in.fg; out->us=in.us; x=end; continue;
         }
         if(!is_padding(&in)) {
@@ -132,28 +138,32 @@ static bool resolve_row(KmTty *t, const KmFrame *f, unsigned y) {
         x=end;
     }
     for(unsigned x=cols;x<t->cols;++x) *wanted_at(t,x,y)=plain;
-    return links;
 }
 /* Wants what the terminal shows. False if that is not known. */
 static bool keep_row(KmTty *t, unsigned y) {
     for(unsigned x=0;x<t->cols;++x) if(shown_at(t,x,y)->size==UNKNOWN) return false;
-    memcpy(wanted_at(t,0,y),shown_at(t,0,y),t->cols*sizeof(*t->wanted));
-    t->raw[(size_t)y*t->cols].size=UNKNOWN; return true;
+    memcpy(t->wanted[y],t->shown[y],t->cols*sizeof(**t->wanted)); return true;
 }
-static void resolve_frame(KmTty *t, const KmFrame *f) {
-    bool same_size=f->cols==t->cols && f->rows==t->rows;
+/* Afterwards rows that are not stale show what is wanted. True if wanted moved with the frame, and matches is set. */
+static bool resolve_frame(KmTty *t, KmFrame *f) {
+    bool same_size=f->cols==t->cols && f->rows==t->rows,all=t->resolve_all || !same_size;
+    if(f->moved && !f->scroll_lines) all=true; /* someone took the hint away */
+    for(unsigned y=0;y<f->rows && f->moved;++y) all=all || f->kept[y]; /* they stay where they are, and the others not */
     t->link_map_size=0;
-    for(unsigned y=0;y<t->rows;++y) {
-        if(y>=f->rows) { for(unsigned x=0;x<t->cols;++x) *wanted_at(t,x,y)=plain; continue; }
-        if(same_size && f->kept[y] && keep_row(t,y)) continue;
-        const KmCell *from=&f->cells[(size_t)y*f->cols]; KmCell *raw=&t->raw[(size_t)y*t->cols]; size_t n=t->cols*sizeof(*raw);
-        if(same_size && t->raw_valid && !memcmp(from,raw,n)) continue;
-        bool links=resolve_row(t,f,y);
-        if(!same_size) continue;
-        memcpy(raw,from,n);
-        if(links) raw[0].size=UNKNOWN; /* the numbers of links mean something else in the next frame */
+    bool moved=!all && f->moved;
+    if(moved) {
+        unsigned top=f->scroll_top,count=f->scroll_bottom-top+1,by=f->scroll_lines;
+        km_rotate_rows(t->wanted+top,count,by);
+        for(unsigned y=0;y<count;++y) { t->matches[top+y]=y+by<count && !t->stale[top+y+by]; }
+        memset(t->stale+top,true,count*sizeof(*t->stale));
     }
-    t->raw_valid=same_size;
+    for(unsigned y=0;y<t->rows;++y) {
+        if(y>=f->rows) { for(unsigned x=0;x<t->cols;++x) *wanted_at(t,x,y)=plain; t->stale[y]=true; continue; }
+        if(same_size && f->kept[y] && keep_row(t,y)) { t->stale[y]=false; f->changed[y]=true; continue; }
+        if(!all && !f->changed[y]) continue;
+        resolve_row(t,f,y); t->stale[y]=true; t->matches[y]=false; f->changed[y]=false;
+    }
+    t->resolve_all=!same_size;
     km_free(t->link_map); t->link_map=NULL; t->link_map_size=0;
     /* Writing the last cell of the screen scrolls it, or may do so, unless the terminal waits
      * for the next character before it wraps. */
@@ -161,8 +171,9 @@ static void resolve_frame(KmTty *t, const KmFrame *f) {
         KmCell *last=wanted_at(t,t->cols-1,t->rows-1);
         if(is_padding(last)) { make_blank(last-1); last[-1].attr=0; last[-1].link=0; last[-1].fg=last[-1].us=KM_COLOUR_DEFAULT; }
         if(!can_erase(t,last)) { int32_t bg=last->bg; *last=plain; last->bg=bg; if(!can_erase(t,last)) last->bg=KM_COLOUR_DEFAULT; }
-        t->raw_valid=false;
+        t->stale[t->rows-1]=t->resolve_all=true;
     }
+    return moved;
 }
 
 /* Moving the cursor. */
@@ -216,7 +227,7 @@ void km_tty_move(KmTty *t, unsigned x, unsigned y) { move(t,x,y); }
 /* Drawing. */
 
 static void mark_unknown(KmTty *t, unsigned x, unsigned y) {
-    if(x<t->cols) { *shown_at(t,x,y)=plain; shown_at(t,x,y)->size=UNKNOWN; }
+    if(x<t->cols) { *shown_at(t,x,y)=plain; shown_at(t,x,y)->size=UNKNOWN; t->stale[y]=true; }
 }
 /* The cells from x to end are about to change. A wide character that is cut loses its other half, and
  * what the terminal puts there is its own business. */
@@ -293,10 +304,6 @@ static void write_cell(KmTty *t, unsigned x, unsigned y, bool joins) {
     }
 }
 static bool differs(const KmTty *t, unsigned x, unsigned y) { return !same(shown_at(t,x,y),wanted_at(t,x,y)); }
-bool km_tty_row_changes(const KmTty *t, unsigned y) {
-    for(unsigned x=0;y<t->rows && x<t->cols;++x) if(differs(t,x,y)) return true;
-    return false;
-}
 void km_tty_mark(KmTty *t, unsigned x, unsigned y, unsigned cols, unsigned rows) {
     for(unsigned row=y;row<t->rows && row-y<rows;++row) for(unsigned at=x;at<t->cols && at-x<cols;++at) mark_unknown(t,at,row);
 }
@@ -357,40 +364,48 @@ static void draw_row(KmTty *t, unsigned y, bool joins) {
 
 /* Scrolling. */
 
+/* Of some cells only: rows with different numbers differ, and that is all it has to tell. 0 is for rows that say
+ * nothing about scrolling. */
 static uint32_t hash_row(const KmCell *c, unsigned n) {
+    enum { ALL=24, STEP=7 };
     uint32_t h=2166136261u; bool blank=true;
-    for(unsigned x=0;x<n;++x) {
+    for(unsigned x=0;x<n;x+=x<ALL?1:STEP) {
+        uint32_t text; memcpy(&text,c[x].text,sizeof(text));
         if(c[x].size==UNKNOWN) return 0;
-        for(unsigned i=0;i<c[x].size;++i) h=(h^(uint8_t)c[x].text[i])*16777619u;
-        h=(h^(uint32_t)c[x].fg)*16777619u; h=(h^(uint32_t)c[x].bg)*16777619u; h=(h^c[x].attr^c[x].link<<16)*16777619u;
-        if(!same(&c[x],&plain)) blank=false;
+        h=(h^text)*16777619u; h=(h^(uint32_t)c[x].fg^(uint32_t)c[x].bg<<7^(uint32_t)c[x].attr<<15^c[x].link<<3)*16777619u; h^=h>>15;
+        if(text!=' ' || c[x].attr || c[x].bg!=plain.bg) blank=false;
     }
-    return blank?0:h|1; /* 0 is for rows that say nothing about scrolling */
+    return blank?0:h|1;
 }
-/* About how many bytes it takes to turn one row into another. */
+/* About how many bytes it takes to turn one row into another, counted until it is a lot. */
 static unsigned row_cost(const KmTty *t, const KmCell *from, unsigned y) {
-    const KmCell *to=wanted_at(t,0,y); unsigned text=0,blanks=0;
-    for(unsigned x=0;x<t->cols;++x) {
+    enum { MUCH=200 };
+    const KmCell *to=t->wanted[y]; unsigned text=0,blanks=0;
+    for(unsigned x=0;x<t->cols && text<MUCH;++x) {
         if(same(from?&from[x]:&plain,&to[x])) continue;
         if(to[x].size==1 && to[x].text[0]==' ') blanks=1; else text+=to[x].size;
     }
     return text+(text?6:0)+blanks*8;
 }
 typedef struct { unsigned top,bottom; int lines; } Shift; /* lines>0 moves up */
-static int shift_saves(const KmTty *t, Shift s) {
-    int saves=0;
-    for(unsigned y=s.top;y<=s.bottom;++y) {
-        int from=(int)y+s.lines; bool inside=from>=(int)s.top && from<=(int)s.bottom;
-        saves+=(int)row_cost(t,shown_at(t,0,y),y)-(int)row_cost(t,inside?shown_at(t,0,(unsigned)from):NULL,y);
+/* Whether it takes fewer bytes to scroll. The rows that come new are counted first, as they speak against it. */
+static bool shift_saves(const KmTty *t, Shift s, bool matches) {
+    enum { COST=32 }; /* bytes to set the region, move, scroll and set the region back */
+    int saves=-COST; unsigned lines=(unsigned)(s.lines<0?-s.lines:s.lines),height=s.bottom-s.top+1;
+    for(unsigned i=0;i<height;++i) {
+        unsigned y=s.lines>0?s.bottom-i:s.top+i; int from=(int)y+s.lines;
+        bool right=matches && t->matches[y];
+        if(i>=lines && saves>0 && right) continue; /* it can only save more */
+        saves+=(int)row_cost(t,t->shown[y],y)-(right?0:(int)row_cost(t,i<lines?NULL:t->shown[from],y));
     }
-    return saves;
+    return saves>0;
 }
 /* The distance that most of the changed rows seem to have moved, and the rows it fits. */
 static bool find_shift(KmTty *t, Shift *out) {
     enum { ROWS_MAX=512 };
     uint32_t *shown=t->hashes,*wanted=t->hashes+t->rows; unsigned most=1; int lines=0,rows=(int)t->rows;
     if(t->rows>ROWS_MAX) return false;
-    for(unsigned y=0;y<t->rows;++y) { shown[y]=hash_row(shown_at(t,0,y),t->cols); wanted[y]=hash_row(wanted_at(t,0,y),t->cols); }
+    for(unsigned y=0;y<t->rows;++y) { shown[y]=hash_row(t->shown[y],t->cols); wanted[y]=t->stale[y]?hash_row(t->wanted[y],t->cols):shown[y]; }
     for(int d=1-rows;d<rows;++d) {
         unsigned count=0;
         for(int y=d<0?-d:0;d && y<rows && y+d<rows;++y) count+=wanted[y] && wanted[y]==shown[y+d] && wanted[y]!=shown[y];
@@ -408,7 +423,6 @@ static bool find_shift(KmTty *t, Shift *out) {
 }
 static void scroll(KmTty *t, Shift s) {
     bool whole=!s.top && s.bottom==t->rows-1; unsigned n=(unsigned)(s.lines<0?-s.lines:s.lines),height=s.bottom-s.top+1;
-    size_t row=t->cols*sizeof(KmCell);
     km_tty_reset_pen(t); /* new rows get its background */
     km_tty_images_moved(t,s.top,s.bottom);
     if(!whole) { km_tty_put_2(t,KM_TTYC_CSR,s.top,s.bottom); t->cx=t->cy=KM_TTY_UNKNOWN; }
@@ -416,13 +430,13 @@ static void scroll(KmTty *t, Shift s) {
         move(t,0,s.bottom);
         if(n>1 && km_tty_has(t,KM_TTYC_INDN)) km_tty_put_1(t,KM_TTYC_INDN,n);
         else for(unsigned i=0;i<n;++i) { if(km_tty_has(t,KM_TTYC_IND)) km_tty_put(t,KM_TTYC_IND); else km_buf_add_byte(t->out,'\n'); }
-        memmove(shown_at(t,0,s.top),shown_at(t,0,s.top+n),(height-n)*row);
+        km_rotate_rows(t->shown+s.top,height,n);
         memmove(t->joined+s.top,t->joined+s.top+n,height-n);
     } else {
         move(t,0,s.top);
         if(n>1 && km_tty_has(t,KM_TTYC_RIN)) km_tty_put_1(t,KM_TTYC_RIN,n);
         else for(unsigned i=0;i<n;++i) km_tty_put(t,KM_TTYC_RI);
-        memmove(shown_at(t,0,s.top+n),shown_at(t,0,s.top),(height-n)*row);
+        km_rotate_rows(t->shown+s.top,height,height-n);
         memmove(t->joined+s.top+n,t->joined+s.top,height-n);
     }
     for(unsigned i=0;i<n;++i) {
@@ -430,6 +444,7 @@ static void scroll(KmTty *t, Shift s) {
         for(unsigned x=0;x<t->cols;++x) *shown_at(t,x,y)=plain;
         t->joined[y]=0;
     }
+    memset(t->stale+s.top,true,height*sizeof(*t->stale));
     /* The rows at the edges are no longer next to what they went on from. */
     t->joined[s.lines>0?s.bottom-n:s.bottom]=0;
     if(s.top) t->joined[s.top-1]=0;
@@ -440,17 +455,20 @@ static bool can_shift(const KmTty *t, Shift s) {
     if((s.top || s.bottom!=t->rows-1) && !km_tty_has(t,KM_TTYC_CSR)) return false;
     return s.lines>0 || km_tty_has(t,KM_TTYC_RI);
 }
-static void scroll_if_shorter(KmTty *t, const KmFrame *f, unsigned changed) {
-    enum { COST=32 }; /* bytes to set the region, move, scroll and set the region back */
+static void scroll_if_shorter(KmTty *t, const KmFrame *f, unsigned changed, bool moved) {
     Shift hint={f->scroll_top,f->scroll_bottom,f->scroll_lines<t->rows?(int)f->scroll_lines:0},found={0};
-    if(can_shift(t,hint) && shift_saves(t,hint)>COST) { scroll(t,hint); return; }
-    if(changed>2 && find_shift(t,&found) && can_shift(t,found) && shift_saves(t,found)>COST) scroll(t,found);
+    if(can_shift(t,hint) && shift_saves(t,hint,moved)) {
+        scroll(t,hint);
+        if(moved) for(unsigned y=hint.top;y<=hint.bottom;++y) t->stale[y]=!t->matches[y];
+        return;
+    }
+    if(changed>2 && find_shift(t,&found) && can_shift(t,found) && shift_saves(t,found,false)) scroll(t,found);
 }
 
 /* The rest of the screen is blank: erase it in one go. */
-static void erase_below(KmTty *t) {
+static void erase_below(KmTty *t, unsigned rows) {
     unsigned y=t->rows,changed=0;
-    if(!km_tty_has(t,KM_TTYC_ED)) return;
+    if(rows<3 || !km_tty_has(t,KM_TTYC_ED)) return;
     for(;y;--y) {
         bool differ=false;
         for(unsigned x=0;x<t->cols;++x) {
@@ -479,7 +497,7 @@ static void prepare_joins(KmTty *t, const KmFrame *f) {
     }
 }
 
-void km_tty_draw(KmTty *t, const KmFrame *f) {
+void km_tty_draw(KmTty *t, KmFrame *f) {
     enum { LARGE=40 };
     unsigned changed=0,cells=0;
     if(!t->started || !t->cols || !t->rows) return;
@@ -488,23 +506,29 @@ void km_tty_draw(KmTty *t, const KmFrame *f) {
     if(t->lost && !km_tty_has(t,KM_TTYC_EL)) {
         /* Without a way to erase, the only sure start is an empty screen. */
         km_tty_reset_pen(t); km_tty_put(t,KM_TTYC_CLEAR);
-        for(unsigned y=0;y<t->rows;++y) for(unsigned x=0;x<t->cols;++x) *shown_at(t,x,y)=plain;
+        for(size_t i=0;i<(size_t)t->cols*t->rows;++i) t->shown_cells[i]=plain;
         t->cx=t->cy=KM_TTY_UNKNOWN;
     }
-    t->lost=false; bool images=km_tty_images_begin(t,f);
-    resolve_frame(t,f);
+    t->lost=false; bool images=km_tty_images_begin(t,f),moved=resolve_frame(t,f);
     for(unsigned y=0;y<t->rows;++y) {
+        if(!t->stale[y]) continue;
         unsigned n=0;
-        for(unsigned x=0;x<t->cols;++x) n+=differs(t,x,y);
-        cells+=n; changed+=n>0;
+        for(unsigned x=0;x<t->cols && (cells+n<=LARGE || !n);++x) n+=differs(t,x,y);
+        cells+=n; changed+=n>0; t->stale[y]=n>0;
     }
     /* Do not let a large change be seen half done. */
-    km_tty_images_touched(t);
     bool large=(changed>1 && cells>LARGE) || images,sync=(large || (f->together && cells)) && km_tty_has(t,KM_TTYC_SYNC);
     if(sync) km_tty_put_1(t,KM_TTYC_SYNC,1); else if(large) km_tty_hide_cursor(t);
-    if(changed>1 && !km_tty_images_in_text(t)) { scroll_if_shorter(t,f,changed); erase_below(t); }
+    if(changed>1 && !km_tty_images_in_text(t)) { scroll_if_shorter(t,f,changed,moved); erase_below(t,changed); }
     prepare_joins(t,f);
-    for(unsigned y=0;y<t->rows;++y) draw_row(t,y,y && t->joined[y-1] && t->cx==t->cols && t->cy==y-1);
+    for(unsigned y=0;y<t->rows;++y) {
+        if(!t->stale[y]) continue;
+        size_t before=km_buf_length(t->out);
+        t->stale[y]=false; draw_row(t,y,y && t->joined[y-1] && t->cx==t->cols && t->cy==y-1);
+        if(km_buf_length(t->out)>before) km_tty_images_wrote(t,y);
+        for(unsigned x=0;x<t->cols && !t->stale[y];++x) t->stale[y]=differs(t,x,y);
+    }
+    f->moved=false;
     km_tty_reset_pen(t); km_tty_images_end(t);
     move(t,f->cx<t->cols?f->cx:t->cols-1,f->cy<t->rows?f->cy:t->rows-1);
     km_tty_update_cursor(t,f);

@@ -49,13 +49,14 @@ static void add_parts(KmFrame *f, const Box *boxes, size_t count, KmFrameImage p
 
 /* A terminal without images gets a box of text, as from tmux: only its first line starts where the image does. tmux writes
  * the others from the left side of the terminal, even over other panes; here they stay in the pane. */
-static void draw_box(const Map *m, unsigned pane, const KmSixelPlace *p, KmFrame *f, int64_t left, int64_t y) {
+static void draw_box(const Map *m, unsigned pane, const KmSixelPlace *p, KmFrame *f, bool *overlaid, int64_t left, int64_t y) {
     char *text=km_images_sixel_text(p->cols,p->rows),*line=text;
     for(unsigned row=0;row<p->rows;++row) {
         size_t n=strcspn(line,"\n"); int64_t at=y+row,x=row?left:left+p->x;
         for(size_t i=0;i<n;++i) {
             int64_t to=x+(int64_t)i; if(at<0 || at>=f->rows || to<0 || to>=f->cols) continue;
             const MapCell *c=&m->cells[(size_t)at*m->cols+(size_t)to]; if(c->kind!=MAP_PANE || c->owner!=pane) continue;
+            f->changed[at]=overlaid[at]=true;
             KmCell cell=KM_CELL_DEFAULT,*old=km_frame_cell(f,(unsigned)to,(unsigned)at); cell.text[0]=line[i];
             /* Half of a wide character cannot stay. */
             if(old->flags&KM_CELL_PADDING && to) for(int64_t k=to-1;k>=0;--k) {
@@ -69,10 +70,10 @@ static void draw_box(const Map *m, unsigned pane, const KmSixelPlace *p, KmFrame
     }
     km_free(text);
 }
-static void add_sixels(const Map *m, unsigned pane, const KmImages *images, KmFrame *f, const Box *boxes, size_t count, int64_t x, int64_t y) {
+static void add_sixels(const Map *m, unsigned pane, const KmImages *images, KmFrame *f, bool *overlaid, const Box *boxes, size_t count, int64_t x, int64_t y) {
     for(size_t i=0;i<images->sixels.count;++i) {
         const KmSixelPlace *p=images->sixels.items[i];
-        if(!m->scene->shows) { draw_box(m,pane,p,f,x,y+p->y); continue; }
+        if(!m->scene->shows) { draw_box(m,pane,p,f,overlaid,x,y+p->y); continue; }
         KmFrameImage part={.image=p->image,.place=p->place,.pane=pane,.how={.cols=p->cols,.rows=p->rows,.width=p->image->width,.height=p->image->height}};
         km_sixel_cell_size(p->image->sixel,&part.how.cell_width,&part.how.cell_height);
         add_parts(f,boxes,count,part,x+p->x,y+p->y,0,0);
@@ -110,7 +111,7 @@ static size_t holder_image(KmFrame *f, const KmImages *images, unsigned pane, co
     }
     return 0;
 }
-static void mark_holders(const Map *m, unsigned pane, const KmImages *images, KmFrame *f, const Box *boxes, size_t count, int64_t left, int64_t top) {
+static void mark_holders(const Map *m, unsigned pane, const KmImages *images, KmFrame *f, bool *overlaid, const Box *boxes, size_t count, int64_t left, int64_t top) {
     const KmScreen *s=m->scene->panes[pane].screen; unsigned history=km_grid_history(s->grid); size_t first=f->image_count; bool any=false;
     for(size_t i=0;i<images->placement_count && !any;++i) any=images->placements[i].holders;
     for(size_t i=0;i<count && any;++i) for(unsigned y=boxes[i].y;y<boxes[i].y+boxes[i].rows;++y) {
@@ -121,6 +122,7 @@ static void mark_holders(const Map *m, unsigned pane, const KmImages *images, Km
             if(!h.on || x<from || h.row>=KM_HOLDER_MARKS || h.col>=KM_HOLDER_MARKS) continue;
             if(!known.on || known.fg!=h.fg || known.us!=h.us || known.high!=h.high) { known=h; image=holder_image(f,images,pane,&h,first); }
             if(!image) continue; /* it may belong to an image that went to the terminal without us */
+            f->changed[y]=overlaid[y]=true;
             KmCell *to=km_frame_cell(f,(unsigned)(x+left),y); char *text=to->text; size_t n=km_utf8_encode(KM_HOLDER,text);
             n+=km_utf8_encode(km_holder_mark(h.row),text+n); n+=km_utf8_encode(km_holder_mark(h.col),text+n);
             to->size=(uint8_t)n; to->width=1; to->flags=KM_CELL_IMAGE; to->fg=(int32_t)image; to->us=KM_COLOUR_DEFAULT; to->attr=0; to->link=0;
@@ -135,7 +137,8 @@ static int by_height(const void *a, const void *b) {
     if(x->place!=y->place) return x->place<y->place?-1:1;
     return x->y!=y->y?(x->y<y->y?-1:1):x->x<y->x?-1:x->x>y->x;
 }
-void compose_images(const Map *m, KmFrame *f) {
+/* Rows of the frame it writes to are noted in overlaid: their text has to come back before the next time. */
+void compose_images(const Map *m, KmFrame *f, bool *overlaid) {
     const KmScene *s=m->scene; Box *boxes=NULL; size_t panes=s->pane_count<MAP_NOBODY?s->pane_count:MAP_NOBODY-1;
     f->image_count=0;
     for(unsigned i=0;i<panes;++i) {
@@ -151,9 +154,9 @@ void compose_images(const Map *m, KmFrame *f) {
                 add_parts(f,boxes,count,part,left+x+p->images_x,top+y+p->images_y,place->cut_top,place->cut_bottom);
             }
             if(f->image_count>first+1) qsort(f->images+first,f->image_count-first,sizeof(*f->images),by_height);
-            mark_holders(m,i,images,f,boxes,count,left,top);
+            mark_holders(m,i,images,f,overlaid,boxes,count,left,top);
         }
-        add_sixels(m,i,images,f,boxes,count,left+p->images_x,top+p->images_y);
+        add_sixels(m,i,images,f,overlaid,boxes,count,left+p->images_x,top+p->images_y);
     }
     km_free(boxes);
 }

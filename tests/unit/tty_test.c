@@ -45,6 +45,7 @@ static void test_features(void) {
     bad.capabilities=(const char *const[]){"clear=x$<50>",NULL}; CHECK(!km_tty_new(&bad,NULL,NULL,&out,&error)); CHECK_TEXT(error,"terminal does not support cup"); km_free(error);
 }
 
+static void draw(KmTty *t, KmFrame *f) { km_frame_change_all(f); km_tty_draw(t,f); }
 /* How one cell comes out. */
 static const char *styled(KmTty *t, KmCell c) { KmCell r; km_tty_reset_pen(t); km_buf_clear(&out); km_tty_resolve(t,&c,&r); km_tty_set_pen(t,&r); km_buf_add(&out,r.text,r.size); return sent(); }
 static KmCell cell(const char *text, unsigned width, uint16_t attr, int32_t fg, int32_t bg, int32_t us) {
@@ -76,18 +77,18 @@ static void test_styles(void) {
 }
 static void test_start_stop(void) {
     KmTty *t=open_with("xterm",xterm_caps,"cstyle,ccolour,osc7,progressbar,extkeys",NULL,NULL,NULL); KmFrame *f=km_frame_new(20,4);
-    km_tty_draw(t,f); CHECK_TEXT(sent(),""); km_tty_bell(t); CHECK_TEXT(sent(),"");
+    draw(t,f); CHECK_TEXT(sent(),""); km_tty_bell(t); CHECK_TEXT(sent(),"");
     km_tty_start(t);
     CHECK_TEXT(sent(),"^[?1049h^[H^[2J^[?1h^=^[?12l^[?25h^[?1000l^[?1002l^[?1003l^[?1006l^[?1005l^[?2004h^[?2031h^[?996n^_Gi=1048575,s=1,v=1,a=q,t=d,f=24;AAAA^\\^[c^[>c^[>q^[?2026$p^]10;?^\\^]11;?^\\");
     f->cursor_visible=true; f->mode=KM_MODE_MOUSE_BUTTON|KM_MODE_FOCUSON|KM_MODE_KEYS_EXTENDED; f->title="a\033]b\302\234é"; f->path="file:///x"; f->progress=KM_PROGRESS_NORMAL; f->progress_value=40;
     f->cursor_style=KM_CURSOR_BAR; f->cursor_blinking=true; f->cursor_colour=KM_RGB(1,2,255);
-    km_tty_draw(t,f); const char *s=sent(),*first="^[?1006l^[?1000l^[?1002l^[?1003l^[?1006h^[?1000h^[?1002h^[?1004h^[>4;2m^]0;a]bé\\007^]7;file:///x\\007^]9;4;1;40^\\";
+    draw(t,f); const char *s=sent(),*first="^[?1006l^[?1000l^[?1002l^[?1003l^[?1006h^[?1000h^[?1002h^[?1004h^[>4;2m^]0;a]bé\\007^]7;file:///x\\007^]9;4;1;40^\\";
     CHECK(!strncmp(s,first,strlen(first))); if(strncmp(s,first,strlen(first))) fprintf(stderr,"%s\n",s);
-    CHECK(strstr(s,"^]12;rgb:01/02/ff\\007^[?12l^[?25h^[5 q")); km_tty_draw(t,f); CHECK_TEXT(sent(),"");
-    f->cursor_visible=false; km_tty_draw(t,f); CHECK_TEXT(sent(),"^[?25l"); f->cursor_visible=true; f->cursor_style=KM_CURSOR_DEFAULT; f->cursor_blinking=false; f->mode=0; f->cursor_colour=KM_COLOUR_NONE;
-    km_tty_draw(t,f); CHECK_TEXT(sent(),"^[?1006l^[?1000l^[?1002l^[?1003l^[?1004l^[>4m^]112\\007^[?12l^[?25h^[2 q");
+    CHECK(strstr(s,"^]12;rgb:01/02/ff\\007^[?12l^[?25h^[5 q")); draw(t,f); CHECK_TEXT(sent(),"");
+    f->cursor_visible=false; draw(t,f); CHECK_TEXT(sent(),"^[?25l"); f->cursor_visible=true; f->cursor_style=KM_CURSOR_DEFAULT; f->cursor_blinking=false; f->mode=0; f->cursor_colour=KM_COLOUR_NONE;
+    draw(t,f); CHECK_TEXT(sent(),"^[?1006l^[?1000l^[?1002l^[?1003l^[?1004l^[>4m^]112\\007^[?12l^[?25h^[2 q");
     km_tty_clipboard(t,"c","hello",5); CHECK_TEXT(sent(),""); km_tty_add_features(t,"clipboard"); km_buf_clear(&out); km_tty_clipboard(t,"c","hello",5); CHECK_TEXT(sent(),"^]52;c;aGVsbG8=\\007");
-    f->cursor_style=KM_CURSOR_BLOCK; km_tty_draw(t,f); km_buf_clear(&out); km_tty_stop(t);
+    f->cursor_style=KM_CURSOR_BLOCK; draw(t,f); km_buf_clear(&out); km_tty_stop(t);
     CHECK_TEXT(sent(),"^[1;4r^(B^[m^[?1l^>^[H^[2J^[2 q^]9;4;0;0^\\^[?12l^[?25h^[?1000l^[?1002l^[?1003l^[?1006l^[?1005l^[?2004l^[?1004l^[>4m^[?1049l^[?2031l");
     km_tty_stop(t); CHECK_TEXT(sent(),"");
     km_tty_options(t)->clear_on_attach=false; km_tty_start(t); CHECK(strstr(sent(),"^[1;4r^[4;1H^[5S^[?1h")); km_tty_stop(t); km_buf_clear(&out);
@@ -96,25 +97,25 @@ static void test_start_stop(void) {
 /* Kitty says who it is only after the first frame. */
 static void test_late_answer(void) {
     KmTty *t=open_with("xterm-kitty",kitty_caps,NULL,NULL,NULL,NULL); KmFrame *f=km_frame_new(20,4); km_tty_start(t);
-    f->mode=KM_MODE_MOUSE_ALL|KM_MODE_MOUSE_BUTTON|KM_MODE_FOCUSON|KM_MODE_KEYS_EXTENDED; km_tty_draw(t,f); CHECK(!strstr(sent(),"^[=1u"));
+    f->mode=KM_MODE_MOUSE_ALL|KM_MODE_MOUSE_BUTTON|KM_MODE_FOCUSON|KM_MODE_KEYS_EXTENDED; draw(t,f); CHECK(!strstr(sent(),"^[=1u"));
     km_tty_input(t,"\033P>|kitty(0.40.0)\033\\",19); CHECK_TEXT(sent(),"^[?1004h^[=1u");
-    f->mode=0; km_tty_draw(t,f); const char *s=sent(); CHECK(!strncmp(s,"^[?1006l^[?1000l^[?1002l^[?1003l^[?1004l^[=0u",45));
-    km_tty_draw(t,f); CHECK_TEXT(sent(),""); km_tty_free(t); km_frame_free(f);
+    f->mode=0; draw(t,f); const char *s=sent(); CHECK(!strncmp(s,"^[?1006l^[?1000l^[?1002l^[?1003l^[?1004l^[=0u",45));
+    draw(t,f); CHECK_TEXT(sent(),""); km_tty_free(t); km_frame_free(f);
 }
 /* That little is sent for small changes. */
 static void test_drawing(void) {
     KmTty *t=open_with("xterm",xterm_caps,NULL,NULL,NULL,NULL); KmFrame *f=km_frame_new(20,4); km_tty_start(t);
     for(unsigned y=0;y<4;++y) for(unsigned x=0;x<20;++x) { km_frame_cell(f,x,y)->text[0]=(char)('a'+x); km_frame_cell(f,x,y)->fg=(int32_t)y; }
-    f->cursor_visible=true; km_tty_draw(t,f); km_buf_clear(&out);
-    km_frame_cell(f,0,0)->text[0]='X'; f->cx=1; km_tty_draw(t,f); CHECK_TEXT(sent(),"^[30mX^(B^[m");
-    f->cx=5; f->cy=2; km_tty_draw(t,f); CHECK_TEXT(sent(),"^[3;6H"); f->cx=0; f->cy=3; km_tty_draw(t,f); CHECK_TEXT(sent(),"\\015\\012");
+    f->cursor_visible=true; draw(t,f); km_buf_clear(&out);
+    km_frame_cell(f,0,0)->text[0]='X'; f->cx=1; draw(t,f); CHECK_TEXT(sent(),"^[30mX^(B^[m");
+    f->cx=5; f->cy=2; draw(t,f); CHECK_TEXT(sent(),"^[3;6H"); f->cx=0; f->cy=3; draw(t,f); CHECK_TEXT(sent(),"\\015\\012");
     for(unsigned x=3;x<20;++x) { KmCell blank=KM_CELL_DEFAULT; *km_frame_cell(f,x,3)=blank; }
-    km_tty_draw(t,f); CHECK_TEXT(sent(),"^[3C^[K\\015"); f->cx=99; f->cy=99; km_tty_draw(t,f); CHECK_TEXT(sent(),"^[19C");
+    draw(t,f); CHECK_TEXT(sent(),"^[3C^[K\\015"); f->cx=99; f->cy=99; draw(t,f); CHECK_TEXT(sent(),"^[19C");
     memmove(f->cells,f->cells+20,3*20*sizeof(KmCell)); for(unsigned x=0;x<20;++x) { KmCell blank=KM_CELL_DEFAULT; *km_frame_cell(f,x,3)=blank; }
-    f->cx=0; f->cy=3; km_tty_draw(t,f); CHECK_TEXT(sent(),"^[?25l\\015\\012^[?12l^[?25h");
+    f->cx=0; f->cy=3; draw(t,f); CHECK_TEXT(sent(),"^[?25l\\015\\012^[?12l^[?25h");
     /* A line that goes on in the next row is written without a jump between the two. */
     for(unsigned y=0;y<2;++y) for(unsigned x=0;x<20;++x) { KmCell c=KM_CELL_DEFAULT; c.text[0]='0'; if(x%2) c.text[0]='1'; *km_frame_cell(f,x,y)=c; }
-    f->wrapped[0]=true; km_tty_draw(t,f); const char *s=sent(); CHECK(strstr(s,"0101010101010101010101010101010101010101"));
+    f->wrapped[0]=true; draw(t,f); const char *s=sent(); CHECK(strstr(s,"0101010101010101010101010101010101010101"));
     km_tty_free(t); km_frame_free(f);
 }
 /* A terminal for text in both directions is told not to order it across a border. */
@@ -123,9 +124,9 @@ static void test_isolates(void) {
     static const char *const bidi[]={"*:Bidi=\033[8h",NULL};
     for(int able=0;able<3;++able) {
         KmTty *t=open_with("xterm",xterm_caps,NULL,NULL,NULL,able?bidi:NULL); KmFrame *f=km_frame_new(20,2); km_tty_start(t); t->utf8=able!=2;
-        km_tty_draw(t,f); km_buf_clear(&out);
-        KmCell *c=km_frame_cell(f,0,0); c->text[0]='|'; c->flags=KM_CELL_ISOLATE; km_tty_draw(t,f);
-        CHECK_TEXT(sent(),able==1?"\342\201\251|\342\201\246\\015":"|\\015"); km_tty_draw(t,f); CHECK_TEXT(sent(),"");
+        draw(t,f); km_buf_clear(&out);
+        KmCell *c=km_frame_cell(f,0,0); c->text[0]='|'; c->flags=KM_CELL_ISOLATE; draw(t,f);
+        CHECK_TEXT(sent(),able==1?"\342\201\251|\342\201\246\\015":"|\\015"); draw(t,f); CHECK_TEXT(sent(),"");
         km_tty_free(t); km_frame_free(f);
     }
 }

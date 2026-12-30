@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "terminal_images.h"
 
 typedef struct {
     bool am,xenl,bce;
@@ -17,7 +18,7 @@ typedef struct {
     KmCell pen; unsigned top,bottom; bool wrap,cursor,charset; unsigned style;
     char link[256]; unsigned links; char seen[64][256];
     bool sync; unsigned mistakes,scrolled; char mistake[128]; KmCell last;
-    char title[128];
+    char title[128]; TermImages images;
 } Terminal;
 
 static void term_mistake(Terminal *t, const char *what, const char *p, size_t n) {
@@ -25,12 +26,12 @@ static void term_mistake(Terminal *t, const char *what, const char *p, size_t n)
 }
 static KmCell term_blank(const Terminal *t) { KmCell c=KM_CELL_DEFAULT; if(t->bce) c.bg=t->pen.bg; return c; }
 static KmCell *term_cell(const Terminal *t, unsigned x, unsigned y) { return &t->cells[y*t->cols+x]; }
-static void term_free(Terminal *t) { free(t->cells); free(t->wrapped); }
+static void term_free(Terminal *t) { free(t->cells); free(t->wrapped); free(t->images.pixels); t->images.pixels=NULL; }
 static void term_garbage(Terminal *t, unsigned seed) {
-    for(unsigned i=0;i<t->cols*t->rows;++i) { KmCell c=KM_CELL_DEFAULT; c.text[0]=(char)('A'+(i*7+seed)%26); c.bg=(int32_t)(i%7); t->cells[i]=c; }
+    for(unsigned i=0;i<t->cols*t->rows;++i) { KmCell c=KM_CELL_DEFAULT; c.text[0]=(char)('A'+(i*7+seed)%26); c.bg=(int32_t)(i%7); t->cells[i]=c; t->images.pixels[i]=999; }
 }
 static void term_init(Terminal *t, unsigned cols, unsigned rows) {
-    t->cols=cols; t->rows=rows; t->cells=calloc((size_t)cols*rows,sizeof(KmCell)); t->wrapped=calloc(rows,sizeof(bool));
+    t->cols=cols; t->rows=rows; t->cells=calloc((size_t)cols*rows,sizeof(KmCell)); t->wrapped=calloc(rows,sizeof(bool)); t->images.pixels=calloc((size_t)cols*rows,sizeof(unsigned));
     t->pen=KM_CELL_DEFAULT; t->bottom=rows-1; t->wrap=t->cursor=true;
     term_garbage(t,1);
 }
@@ -43,18 +44,19 @@ static void term_split(Terminal *t, unsigned x, unsigned y) {
 }
 static void term_erase(Terminal *t, unsigned x, unsigned end, unsigned y) {
     term_split(t,x,y); term_split(t,end,y);
-    for(;x<end;++x) *term_cell(t,x,y)=term_blank(t);
+    for(;x<end;++x) { *term_cell(t,x,y)=term_blank(t); t->images.pixels[y*t->cols+x]=0; }
     if(end==t->cols) t->wrapped[y]=false;
 }
 static void term_scroll(Terminal *t, int n) {
     size_t row=t->cols*sizeof(KmCell);
-    ++t->scrolled;
+    ++t->scrolled; term_scroll_images(&t->images,n,(int)t->top,(int)t->bottom,!t->top && t->bottom==t->rows-1);
+    unsigned *pixels=t->images.pixels+(size_t)t->top*t->cols; size_t numbers=(t->bottom-t->top)*t->cols*sizeof(*pixels);
     for(;n>0;--n) {
-        memmove(term_cell(t,0,t->top),term_cell(t,0,t->top)+t->cols,(t->bottom-t->top)*row);
+        memmove(pixels,pixels+t->cols,numbers); memmove(term_cell(t,0,t->top),term_cell(t,0,t->top)+t->cols,(t->bottom-t->top)*row);
         memmove(t->wrapped+t->top,t->wrapped+t->top+1,t->bottom-t->top); term_erase(t,0,t->cols,t->bottom);
     }
     for(;n<0;++n) {
-        memmove(term_cell(t,0,t->top)+t->cols,term_cell(t,0,t->top),(t->bottom-t->top)*row);
+        memmove(pixels+t->cols,pixels,numbers); memmove(term_cell(t,0,t->top)+t->cols,term_cell(t,0,t->top),(t->bottom-t->top)*row);
         memmove(t->wrapped+t->top+1,t->wrapped+t->top,t->bottom-t->top); term_erase(t,0,t->cols,t->top);
     }
 }
@@ -70,7 +72,7 @@ static void term_print(Terminal *t, KmCell c) {
     }
     term_split(t,t->x,t->y); term_split(t,t->x+c.width,t->y);
     c.attr=t->pen.attr; c.fg=t->pen.fg; c.bg=t->pen.bg; c.us=t->pen.us; c.link=t->pen.link; c.flags=0;
-    *term_cell(t,t->x,t->y)=c;
+    *term_cell(t,t->x,t->y)=c; for(unsigned i=0;i<c.width;++i) t->images.pixels[t->y*t->cols+t->x+i]=0;
     if(c.width==2) { KmCell rest=c; rest.flags=KM_CELL_PADDING; rest.size=0; *term_cell(t,t->x+1,t->y)=rest; }
     if(t->x+c.width==t->cols) t->wrapped[t->y]=false;
     t->x+=c.width; t->last=c;
@@ -176,9 +178,13 @@ static size_t term_csi(Terminal *t, const char *p, size_t n) {
     t->x=x; t->y=y; return i;
 #undef LIMIT
 }
-/* Images, which do not change text. */
-static size_t term_apc(const char *p, size_t n) {
+/* Images: ESC _ and ESC P. */
+static size_t term_picture(Terminal *t, const char *p, size_t n) {
     size_t i=2; while(i<n && !(p[i]=='\033' && i+1<n && p[i+1]=='\\')) ++i;
+    if(i>=n) { term_mistake(t,"unfinished image",p,n); return n; }
+    const char *wrong=p[1]=='_'?term_graphics(&t->images,t->x,t->y,p+2,i-2):term_sixel(&t->images,t->x,t->y,t->cols,t->rows,p+2,i-2);
+    if(wrong) term_mistake(t,wrong,p,i);
+    if(p[1]=='P') { t->x=t->y=0; t->pending=false; } /* terminals do not agree where it is now */
     return i+2;
 }
 static size_t term_osc(Terminal *t, const char *p, size_t n) {
@@ -204,7 +210,7 @@ static void term_write(Terminal *t, const char *p, size_t n) {
             char next=i+1<n?p[i+1]:0;
             if(next=='[') i+=term_csi(t,p+i,n-i);
             else if(next==']') i+=term_osc(t,p+i,n-i);
-            else if(next=='_') i+=term_apc(p+i,n-i);
+            else if(next=='_' || next=='P') i+=term_picture(t,p+i,n-i);
             else if(next=='(' || next==')') { if(next=='(') t->charset=i+2<n && p[i+2]=='0'; i+=3; }
             else if(next=='M') { if(t->y==t->top) term_scroll(t,-1); else if(t->y) --t->y; i+=2; }
             else if(next=='=' || next=='>') i+=2;

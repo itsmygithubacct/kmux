@@ -19,6 +19,8 @@
 #define _GNU_SOURCE
 #include "control.h"
 #include "events.h"
+#include "menu.h"
+#include "mode.h"
 #include "model.h"
 #include "queue.h"
 #include "utf8.h"
@@ -45,11 +47,14 @@ void km_window_unref(KmWindow *w) {
     if(!w) return;
     if(--w->references) return;
     ++w->references; /* closing panes must not come back here */
+    km_menu_drop(w);
     km_notify("window-closed",NULL,w,NULL,NULL);
+    /* Without a layout, so that a mode that closes with its pane does not arrange the others again. */
+    km_layout_free(w->layout); w->layout=NULL;
     while(w->panes.count) { KmPane *p=km_list_last(&w->panes); --w->panes.count; km_pane_free(p); }
     km_list_remove(&km_server.windows,w);
     km_timer_stop(&w->silence_timer); km_timer_stop(&w->name_timer);
-    km_layout_free(w->layout); km_options_free(w->options);
+    km_options_free(w->options);
     km_list_free(&w->panes); km_list_free(&w->last); km_list_free(&w->places);
     km_free(w->name); km_free(w->old_layout); km_free(w);
 }
@@ -105,8 +110,11 @@ static KmPane *pane_in(const KmWindow *w, uint32_t id) {
     for(size_t i=0;i<w->panes.count;++i) { KmPane *p=w->panes.items[i]; if(p->id==id) return p; }
     return NULL;
 }
+/* Some modes want all of the window while their pane is zoomed. */
+static bool only_a_mode(const KmWindow *w) { const KmPane *p=km_window_zoomed_pane(w); return p && p->mode && p->mode->hides_border_status; }
 /* What the options say about borders and scroll bars. */
 static void layout_rules(KmWindow *w) {
+    bool hidden=only_a_mode(w);
     KmLayoutRules rules={.border_status=km_window_border_status(w),
         .bars=!strcmp(km_options_choice(w->options,"pane-scrollbars"),"on"),
         .bars_left=!strcmp(km_options_choice(w->options,"pane-scrollbars-position"),"left")};
@@ -115,7 +123,7 @@ static void layout_rules(KmWindow *w) {
         KmPane *p=w->panes.items[i]; KmStyle bar; unsigned width=1;
         if(km_options_style(p->options,"pane-scrollbars-style",NULL,&bar)) width=(unsigned)((bar.width>0?bar.width:1)+(bar.pad>0?bar.pad:0));
         KmLayoutTraits traits={.borderless=!strcmp(km_options_choice(p->options,"pane-border-lines"),"none"),
-                               .over_zoom=p->over_zoom,.bar_hidden=p->screen->saved_grid!=NULL,.bar=width};
+                               .over_zoom=p->over_zoom,.bar_hidden=hidden || p->screen->saved_grid,.bar=width};
         km_layout_set_traits(w->layout,p->id,&traits);
     }
 }
@@ -131,7 +139,7 @@ void km_window_apply_layout(KmWindow *w) {
     if(!w->layout) return;
     layout_rules(w); follow_order(w);
     size_t n=km_layout_count(w->layout); KmPlace *places=km_alloc((n+1)*sizeof(*places));
-    n=km_layout_places(w->layout,km_window_border_status(w),places,n);
+    n=km_layout_places(w->layout,only_a_mode(w)?KM_BORDER_STATUS_OFF:km_window_border_status(w),places,n);
     for(size_t i=0;i<w->panes.count;++i) { KmPane *p=w->panes.items[i]; p->visible=p->floating=false; }
     for(size_t i=0;i<n;++i) {
         KmPane *p=pane_in(w,places[i].pane); if(!p) continue;
@@ -146,8 +154,8 @@ void km_window_resize(KmWindow *w, unsigned cols, unsigned rows) {
     if(w->layout) { km_layout_resize(w->layout,cols,rows); km_layout_size(w->layout,&least_cols,&least_rows); }
     /* It can be no smaller than its layout. */
     w->cols=cols>least_cols?cols:least_cols; w->rows=rows>least_rows?rows:least_rows;
-    if(zoomed) km_window_zoom(w,zoomed);
-    km_window_apply_layout(w);
+    if(zoomed) { km_window_apply_layout(w); km_window_zoom(w,zoomed); } /* the panes that it hides have the new sizes too */
+    km_window_apply_layout(w); km_menu_fit(w);
     km_notify("window-layout-changed",NULL,w,NULL,NULL);
     if(w->cols!=old_cols || w->rows!=old_rows) km_notify_with("window-resized",NULL,w,NULL,NULL,km_event_sizes(w->cols,w->rows,old_cols,old_rows));
 }

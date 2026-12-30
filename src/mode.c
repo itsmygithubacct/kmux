@@ -8,8 +8,6 @@
 typedef struct KmModeSaved { struct KmModeSaved *below; const KmMode *mode; void *data; KmScreen *screen; bool kills; } Saved;
 
 static void changed(KmPane *p, const char *before, bool entered) {
-    /* The pane has left its window and is being freed: nobody hears of it, and the window may be going too. */
-    if(km_list_index(&p->window->panes,p)==p->window->panes.count) return;
     p->style_changed=true;
     if(p->window->layout) km_window_apply_layout(p->window); /* scroll bars can come and go with a mode */
     km_pane_redraw(p); km_window_redraw_status(p->window);
@@ -33,7 +31,8 @@ static void leave(KmPane *p) {
 }
 bool km_mode_open(KmPane *p, const KmMode *mode, KmItem *item, const KmScope *target, KmArgs *args) {
     if(p->mode==mode) return false;
-    if(p->mode && p->mode->no_stack) km_mode_close(p);
+    /* -k ends the pane when the mode closes, not when another takes its place: the pane is needed for that one. */
+    if(p->mode && p->mode->no_stack) { p->mode_kills=false; km_mode_close(p); }
     const char *before=p->mode?p->mode->name:NULL;
     Saved *below=NULL,*previous=NULL;
     for(Saved *s=p->mode_below;s;previous=s,s=s->below) if(s->mode==mode) { below=s; break; }
@@ -58,15 +57,18 @@ void km_mode_close(KmPane *p) {
     leave(p); changed(p,before,false);
     if(kills && km_pane_by_id(id)==p) km_window_remove_pane(p->window,p); /* opened with -k */
 }
-/* The pane is going or starts again, so -k no longer matters. */
+/* The pane starts again, so -k no longer matters. */
 void km_mode_close_all(KmPane *p) {
     while(p->mode) { p->mode_kills=false; for(Saved *s=p->mode_below;s;s=s->below) s->kills=false; km_mode_close(p); }
 }
+/* The pane is being freed: no events, and nothing is drawn. */
+void km_mode_free_all(KmPane *p) { while(p->mode) leave(p); }
 void km_modes_update(const KmClient *c) {
     if(!c->session || !c->session->current || c->flags&(KM_CLIENT_CONTROL|KM_CLIENT_SUSPENDED)) return;
     const KmList *panes=&c->session->current->window->panes;
     for(size_t i=0;i<panes->count;++i) { KmPane *p=panes->items[i]; if(p->mode && p->mode->update) p->mode->update(p); }
 }
+const KmScreen *km_mode_screen_below(const KmPane *p) { return p->mode_below && p->mode_below->screen?p->mode_below->screen:p->screen; }
 size_t km_mode_depth(const KmPane *p) {
     size_t n=p->mode!=NULL;
     for(const Saved *s=p->mode_below;s;s=s->below) ++n;

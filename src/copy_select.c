@@ -100,9 +100,7 @@ void copy_other_end(Copy *c) {
     copy_marks(c); c->cx=to.x;
     if(to.line<top) { c->oy=to.line<history?history-to.line:0; c->cy=0; }
     else if(to.line>top+rows) { unsigned last=history+rows-1; c->oy=to.line<last?last-to.line:0; c->cy=rows-1; }
-    else c->cy=to.line-top;
-    /* tmux takes the line just below the view for one inside it. The view has no such row, so go there. */
-    if(c->cy>=rows) { c->cy=rows-1; if(c->oy) --c->oy; }
+    else c->cy=to.line-top; /* this can be the row below the view, see copy_internal.h */
     unsigned most=copy_limit(c,copy_line(c),c->rectangle); if(c->cx>most) c->cx=most;
     copy_select_update(c,true);
 }

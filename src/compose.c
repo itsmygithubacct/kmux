@@ -25,10 +25,18 @@ typedef struct { int32_t fg,bg; unsigned dim; const KmPalette *palette; } Look;
 static const Look plain_look={KM_COLOUR_DEFAULT,KM_COLOUR_DEFAULT,0,NULL};
 
 typedef struct { const KmLinks *table; uint32_t link; uint32_t index; } LinkSlot;
-typedef struct {
-    const KmScene *scene; KmFrame *frame; Map map;
-    LinkSlot *links; size_t link_slots,link_capacity; /* which links the frame has: a hash table */
-} Drawing;
+/* Which links the frame has: a hash table. */
+typedef struct { LinkSlot *slots; size_t count; } LinkTable;
+/* Neighbouring cells of one thing with a content that can change by itself. */
+typedef struct { unsigned x,y,count; uint64_t revision; } Run;
+enum { NEVER=0 };
+struct KmComposed {
+    Map map; SceneCopy *scene; const KmFrame *frame;
+    Run *runs; size_t run_count,*first;   /* the runs of row y are those from first[y] to first[y+1] */
+    LinkTable links;
+    bool *overlaid;                       /* images wrote something over the text of row y */
+};
+typedef struct { const KmScene *scene; KmFrame *frame; Map map; LinkTable *links; } Drawing;
 
 /* Colours. */
 
@@ -77,29 +85,24 @@ static size_t link_hash(const KmLinks *table, uint32_t link) {
     uint64_t n=((uint64_t)(uintptr_t)table>>4)*0x9e3779b97f4a7c15u+link;
     return (size_t)((n*0xff51afd7ed558ccdu)>>32);
 }
-static LinkSlot *link_slot(Drawing *d, const KmLinks *table, uint32_t link) {
-    size_t i=link_hash(table,link)&(d->link_slots-1);
-    while(d->links[i].table && (d->links[i].table!=table || d->links[i].link!=link)) i=(i+1)&(d->link_slots-1);
-    return &d->links[i];
+static LinkSlot *link_slot(const LinkTable *t, const KmLinks *table, uint32_t link) {
+    size_t i=link_hash(table,link)&(t->count-1);
+    while(t->slots[i].table && (t->slots[i].table!=table || t->slots[i].link!=link)) i=(i+1)&(t->count-1);
+    return &t->slots[i];
 }
 static uint32_t frame_link(Drawing *d, const KmLinks *table, uint32_t link) {
-    KmFrame *f=d->frame; const char *uri,*id;
-    if(!link || !table) return 0;
-    if((f->link_count+1)*2>d->link_slots) {
-        LinkSlot *old=d->links; size_t count=d->link_slots;
-        d->link_slots=count?count*2:64; d->links=km_alloc(d->link_slots*sizeof(*d->links));
-        for(size_t i=0;i<count;++i) if(old[i].table) *link_slot(d,old[i].table,old[i].link)=old[i];
-        km_free(old);
+    KmFrame *f=d->frame; LinkTable *t=d->links; const char *uri,*id;
+    if(!link || !table || !km_links_get(table,link,&uri,NULL,&id)) return 0;
+    if((f->link_count+1)*2>t->count) {
+        LinkTable old=*t;
+        t->count=old.count?old.count*2:64; t->slots=km_alloc(t->count*sizeof(*t->slots));
+        for(size_t i=0;i<old.count;++i) if(old.slots[i].table) *link_slot(t,old.slots[i].table,old.slots[i].link)=old.slots[i];
+        km_free(old.slots);
     }
-    LinkSlot *s=link_slot(d,table,link);
-    if(s->table) return s->index;
-    if(!km_links_get(table,link,&uri,NULL,&id)) return 0;
-    if(f->link_count==d->link_capacity) {
-        d->link_capacity=d->link_capacity?d->link_capacity*2:8;
-        f->links=km_realloc(f->links,d->link_capacity,sizeof(*f->links));
-    }
-    f->links[f->link_count].uri=uri; f->links[f->link_count].id=id;
-    *s=(LinkSlot){table,link,(uint32_t)++f->link_count};
+    LinkSlot *s=link_slot(t,table,link);
+    /* The number may be from a frame before, and the table a new one at the same place. */
+    if(s->table && s->index<=f->link_count && !strcmp(f->links[s->index-1].uri,uri) && !strcmp(f->links[s->index-1].id,id)) return s->index;
+    *s=(LinkSlot){table,link,km_frame_link(f,uri,id)};
     return s->index;
 }
 
@@ -307,57 +310,92 @@ static void draw_state(Drawing *d) {
     f->mode=mode;
 }
 
+/* Which line, and which part of a bar, a run shows. */
+static uint64_t run_revision(const Drawing *d, const KmScreen *const *status, const unsigned *sliders, const MapCell *m) {
+    const KmScreen *s; unsigned row=0;
+    switch((MapKind)m->kind) {
+    case MAP_PANE: s=d->scene->panes[m->owner].screen; row=(unsigned)m->at.y; break;
+    case MAP_SCREEN: s=d->map.screens[m->owner].screen; row=(unsigned)m->at.y; break;
+    case MAP_STATUS: s=status[m->owner]; break;
+    case MAP_BAR: return ((uint64_t)sliders[2*m->owner]<<32|sliders[2*m->owner+1])+1;
+    default: return 1;
+    }
+    return s && row<s->rows?km_grid_line_revision(s->grid,km_grid_history(s->grid)+row)+1:1;
+}
+
 /* Scrolling. A line of a grid keeps its number when it moves, so a row that has the number another row had
  * in the last frame has moved. Only rows that one pane fills from side to side count. */
-static const MapCell *whole_row(const Drawing *d, unsigned y) {
-    const MapCell *m=&d->map.cells[(size_t)y*d->map.cols];
-    if(!d->map.cols || m->kind!=MAP_PANE || m->at.x || m[d->map.cols-1].kind!=MAP_PANE || m[d->map.cols-1].owner!=m->owner ||
-       (unsigned)m[d->map.cols-1].at.x!=d->map.cols-1) return NULL;
-    for(unsigned x=1;x<d->map.cols;++x) if(m[x].kind!=MAP_PANE || m[x].owner!=m->owner) return NULL;
-    return m;
+static Run *whole_row(const KmComposed *k, unsigned y) {
+    Run *r=&k->runs[k->first[y]]; const MapCell *m;
+    if(k->first[y]==k->first[y+1] || r->x || r->count!=k->map.cols) return NULL;
+    m=&k->map.cells[(size_t)y*k->map.cols]; return m->kind==MAP_PANE && !m->at.x?r:NULL;
 }
-static uint64_t row_number(const Drawing *d, unsigned y) {
-    const MapCell *m=whole_row(d,y); if(!m) return 0;
-    const KmGrid *g=d->scene->panes[m->owner].screen->grid;
-    return km_grid_line_revision(g,km_grid_history(g)+(unsigned)m->at.y);
+static bool goes_on(const KmComposed *k, unsigned y) { /* row y+1 is the next one of the same pane */
+    const MapCell *a=&k->map.cells[(size_t)y*k->map.cols],*b=a+k->map.cols;
+    return whole_row(k,y) && whole_row(k,y+1) && a->owner==b->owner && a->at.y+1==b->at.y;
 }
 /* Rows that are one line of a program, so that the terminal can know it. */
-static void find_wrapped(const Drawing *d) {
-    const MapCell *m=d->map.rows?whole_row(d,0):NULL;
-    for(unsigned y=0;y<d->map.rows;++y) {
-        const MapCell *next=y+1<d->map.rows?whole_row(d,y+1):NULL; bool wrapped=false;
-        if(m && next && next->owner==m->owner && next->at.y==m->at.y+1) {
-            const KmGrid *g=d->scene->panes[m->owner].screen->grid;
-            wrapped=km_grid_line_flags(g,km_grid_history(g)+(unsigned)m->at.y)&KM_LINE_WRAPPED;
-        }
-        d->frame->wrapped[y]=wrapped; m=next;
+static void find_wrapped(const KmComposed *k, const KmScene *s, KmFrame *f) {
+    for(unsigned y=0;y<f->rows;++y) {
+        f->wrapped[y]=false; if(y+1>=f->rows || !goes_on(k,y)) continue;
+        const MapCell *m=&k->map.cells[(size_t)y*k->map.cols]; const KmGrid *g=s->panes[m->owner].screen->grid;
+        f->wrapped[y]=km_grid_line_flags(g,km_grid_history(g)+(unsigned)m->at.y)&KM_LINE_WRAPPED;
     }
 }
-static void find_scroll(KmComposer *k, const Drawing *d) {
-    KmFrame *f=d->frame; unsigned rows=d->map.rows;
-    uint64_t *now=km_alloc(((size_t)rows+1)*sizeof(*now)),*old=k->rows;
-    for(unsigned y=0;y<rows;++y) now[y]=row_number(d,y);
-    f->scroll_top=f->scroll_bottom=f->scroll_lines=0;
-    if(old && k->count==rows && k->cols==d->map.cols) {
-        unsigned top=0,by=0,same=0;
-        while(top<rows && (!now[top] || now[top]==old[top])) ++top;
-        for(unsigned y=top+1;y<rows && !by;++y) if(top<rows && old[y]==now[top]) by=y-top;
-        if(by) {
-            while(top+same+by<rows && now[top+same] && now[top+same]==old[top+same+by]) ++same;
-            unsigned bottom=top+same+by-1;
-            while(bottom+1<rows && now[bottom+1] && now[bottom+1]!=old[bottom+1]) ++bottom;
-            f->scroll_top=top; f->scroll_bottom=bottom; f->scroll_lines=by;
-        }
+/* Moves the rows of the frame and what is known about them. */
+static void find_scroll(KmComposed *k, const Drawing *d) {
+    KmFrame *f=d->frame; unsigned rows=f->rows,top=0,by=0,same=0;
+    uint64_t *now=km_alloc(((size_t)rows+1)*sizeof(*now)),*old=km_alloc(((size_t)rows+1)*sizeof(*old));
+    for(unsigned y=0;y<rows;++y) {
+        const Run *r=whole_row(k,y); if(!r) continue;
+        now[y]=run_revision(d,NULL,NULL,&k->map.cells[(size_t)y*f->cols]); old[y]=r->revision;
     }
-    km_free(old); k->rows=now; k->count=rows; k->cols=d->map.cols;
+    while(top<rows && now[top]==old[top]) ++top;
+    unsigned end=top; while(end+1<rows && goes_on(k,end)) ++end;
+    for(unsigned y=top+1;y<=end && y<rows && !by;++y) if(old[y]==now[top]) by=y-top;
+    if(by) {
+        while(top+same+by<=end && now[top+same]==old[top+same+by]) ++same;
+        unsigned bottom=top+same+by-1;
+        while(bottom<end && now[bottom+1]!=old[bottom+1]) ++bottom;
+        km_frame_scroll(f,top,bottom,by);
+        for(unsigned y=top;y<=bottom;++y) k->overlaid[y]=y+by<=bottom && k->overlaid[y+by];
+        for(unsigned y=top;y<=bottom;++y) whole_row(k,y)->revision=y+by<=bottom?old[y+by]:NEVER;
+    }
+    km_free(now); km_free(old);
 }
-void km_composer_free(KmComposer *k) { km_free(k->rows); *k=(KmComposer){0}; }
 
-void km_compose(KmComposer *k, const KmScene *s, KmFrame *f) {
-    Drawing d={.scene=s,.frame=f,.link_capacity=0};
-    f->link_count=0; km_free(f->links); f->links=NULL; f->image_count=0;
-    if(f->cols!=s->cols || f->rows!=s->rows) return;
-    map_build(&d.map,s);
+static void composed_free(KmComposed *k) {
+    if(!k) return;
+    map_free(&k->map); scene_copy_free(k->scene); km_free(k->runs); km_free(k->first); km_free(k->overlaid); km_free(k->links.slots); km_free(k);
+}
+void km_composer_free(KmComposer *k) { composed_free(k->last); k->last=NULL; }
+
+/* Where everything is, and what of it can change. */
+static KmComposed *composed_new(const KmScene *s, const KmFrame *f) {
+    KmComposed *k=km_alloc(sizeof(*k)); size_t room=0;
+    map_build(&k->map,s); k->scene=scene_copy(s); k->frame=f; k->first=km_alloc(((size_t)f->rows+1)*sizeof(*k->first));
+    k->overlaid=km_alloc(((size_t)f->rows+1)*sizeof(*k->overlaid));
+    for(unsigned y=0;y<f->rows;++y) {
+        const MapCell *row=&k->map.cells[(size_t)y*f->cols]; k->first[y]=k->run_count;
+        for(unsigned x=0,next;x<f->cols;x=next) {
+            for(next=x+1;next<f->cols && same_run(&row[next-1],&row[next]);++next) {}
+            if(k->run_count==room) { room=room?room*2:64; k->runs=km_realloc(k->runs,room,sizeof(*k->runs)); }
+            k->runs[k->run_count++]=(Run){x,y,next-x,NEVER};
+        }
+    }
+    if(!k->runs) k->runs=km_alloc(sizeof(*k->runs));
+    k->first[f->rows]=k->run_count; return k;
+}
+
+void km_compose(KmComposer *composer, const KmScene *s, KmFrame *f) {
+    enum { LINKS_MAX=4096 }; /* of old frames most of them */
+    if(f->cols!=s->cols || f->rows!=s->rows) { km_composer_free(composer); f->image_count=0; return; }
+    KmComposed *k=composer->last;
+    if(!k || k->frame!=f || !f->composed || f->link_count>LINKS_MAX || !scene_same(k->scene,s)) {
+        composed_free(k); k=composer->last=composed_new(s,f); km_frame_clear_links(f); km_frame_change_all(f); f->composed=true;
+    }
+    Drawing d={.scene=s,.frame=f,.links=&k->links};
+    map_renew(&k->map,s); d.map=k->map;
     size_t panes=s->pane_count;
     const KmScreen **status=km_alloc((panes+1)*sizeof(*status)); unsigned *sliders=km_alloc((panes+1)*2*sizeof(*sliders));
     for(size_t i=0;i<panes && i<MAP_NOBODY-1;++i) {
@@ -365,15 +403,16 @@ void km_compose(KmComposer *k, const KmScene *s, KmFrame *f) {
         if(s->panes[i].bar.width) km_compose_slider(&s->panes[i],&sliders[2*i],&sliders[2*i+1]);
     }
     KmCell fills[2]={fill_cell(s,false),fill_cell(s,true)};
-    for(unsigned y=0;y<f->rows;++y) {
-        const MapCell *row=&d.map.cells[(size_t)y*f->cols];
-        for(unsigned x=0,next;x<f->cols;x=next) {
-            for(next=x+1;next<f->cols && same_run(&row[next-1],&row[next]);++next) {}
-            draw_run(&d,status,fills,sliders,&row[x],next-x,x,y);
-        }
+    if(!f->moved) f->scroll_lines=0;
+    find_scroll(k,&d);
+    for(size_t i=0;i<k->run_count;++i) {
+        Run *r=&k->runs[i]; const MapCell *m=&d.map.cells[(size_t)r->y*f->cols+r->x]; uint64_t revision=run_revision(&d,status,sliders,m);
+        if(r->revision==revision && !k->overlaid[r->y]) continue;
+        draw_run(&d,status,fills,sliders,m,r->count,r->x,r->y); r->revision=revision; f->changed[r->y]=true;
     }
-    compose_images(&d.map,f); draw_state(&d); find_wrapped(&d); find_scroll(k,&d);
-    km_free(status); km_free(sliders); km_free(d.links); map_free(&d.map);
+    memset(k->overlaid,0,f->rows*sizeof(*k->overlaid));
+    compose_images(&d.map,f,k->overlaid); draw_state(&d); find_wrapped(k,s,f);
+    km_free(status); km_free(sliders);
 }
 
 /* As in tmux these numbers have no sign. A cursor left of the window or above it is very far to the right

@@ -21,7 +21,7 @@ typedef struct {
     int64_t x,y; KmImagePlace how; unsigned pane; /* where it was wanted last */
 } Sent;
 typedef struct { KmFrameImage part; Sent *sent; uint32_t id; bool lost,seen; } Put;   /* a placement there */
-typedef struct { uint64_t image; KmFrameImage part; bool draw,seen; } Drawn;          /* a Sixel image there */
+typedef struct { uint64_t image; KmFrameImage part; bool draw,seen,lost; } Drawn;          /* a Sixel image there */
 struct KmTtyImages {
     KmList sent; Put *puts; size_t put_count,put_capacity; Drawn *drawn; size_t drawn_count,drawn_capacity;
     KmFrameImage *wanted; size_t wanted_count; bool still; /* of the frame being drawn; still: leave all as it is */
@@ -29,6 +29,7 @@ struct KmTtyImages {
     uint32_t next_image,next_place; uint64_t tick,served[PANES];
     /* What goes out now. */
     Sent *sending; KmImageStep step; bool whole; size_t at; uint64_t serial;
+    bool news; /* all of an image went out since the last frame, so the next one shows it */
 };
 typedef struct KmTtyImages Images;
 
@@ -136,8 +137,12 @@ static Sent *choose_next(Images *s) {
     }
     return best;
 }
-bool km_tty_sending(const KmTty *t) { return t->started && t->images && t->images->sending; }
-bool km_tty_send(KmTty *t) { return km_tty_sending(t) && send_piece(t,PIECE); }
+bool km_tty_sending(const KmTty *t) { return t->started && t->images && (t->images->sending || t->images->news); }
+bool km_tty_send(KmTty *t) {
+    if(!km_tty_sending(t)) return false;
+    if(t->images->sending && send_piece(t,PIECE)) t->images->news=true;
+    return t->images->news;
+}
 
 /* ---- removing */
 static void forget_puts(Images *s, const Sent *n) {
@@ -269,16 +274,17 @@ static bool want_sixel(KmTty *t, const KmFrameImage *part) {
         Drawn *d=&s->drawn[i]; if(d->image==part->image->serial && !d->seen && same_part(&d->part,part)) { d->part=*part; d->seen=true; return false; }
     }
     if(s->drawn_count==s->drawn_capacity) { s->drawn_capacity=s->drawn_capacity?s->drawn_capacity*2:16; s->drawn=km_realloc(s->drawn,s->drawn_capacity,sizeof(*s->drawn)); }
-    s->drawn[s->drawn_count++]=(Drawn){part->image->serial,*part,true,true}; return true;
+    s->drawn[s->drawn_count++]=(Drawn){part->image->serial,*part,true,true,false}; return true;
 }
 bool km_tty_images_begin(KmTty *t, const KmFrame *f) {
     Images *s=t->images; bool changed=false,sixel=takes_sixel(t),kitty=takes_kitty(t); if(!s && !f->image_count) return false;
     s=images_of(t); s->still=false;
     for(unsigned y=0;y<f->rows && y<t->rows;++y) if(f->kept[y]) s->still=true;
     if(s->still) return false;
+    s->news=false;
     for(size_t i=0;i<s->sent.count;++i) ((Sent *)s->sent.items[i])->wanted=false;
     for(size_t i=0;i<s->put_count;++i) s->puts[i].seen=false;
-    for(size_t i=0;i<s->drawn_count;++i) s->drawn[i].seen=s->drawn[i].draw=false;
+    for(size_t i=0;i<s->drawn_count;++i) { s->drawn[i].seen=false; s->drawn[i].draw=s->drawn[i].lost; s->drawn[i].lost=false; }
     km_free(s->holders); s->holder_count=f->image_count; s->holders=km_alloc((f->image_count+1)*sizeof(*s->holders));
     for(size_t i=0;i<f->image_count;++i) {
         const KmFrameImage *part=&f->images[i];
@@ -294,11 +300,9 @@ bool km_tty_images_begin(KmTty *t, const KmFrame *f) {
     s->drawn_count=kept; return changed;
 }
 bool km_tty_images_in_text(const KmTty *t) { return t->images && t->images->drawn_count; }
-void km_tty_images_touched(KmTty *t) {
+void km_tty_images_wrote(KmTty *t, unsigned y) {
     Images *s=t->images; if(!s || s->still) return;
-    for(size_t i=0;i<s->drawn_count;++i) {
-        Drawn *d=&s->drawn[i]; for(unsigned y=d->part.y;y<d->part.y+d->part.rows && !d->draw;++y) d->draw=km_tty_row_changes(t,y);
-    }
+    for(size_t i=0;i<s->drawn_count;++i) { Drawn *d=&s->drawn[i]; if(y>=d->part.y && y<d->part.y+d->part.rows) d->draw=true; }
 }
 static void draw_sixel(KmTty *t, const KmFrameImage *part) {
     KmSixel *own=km_sixel_scale(part->image->sixel,t->cell_width,t->cell_height,part->from_x,part->from_y,part->cols,part->rows,false); if(!own) return;
@@ -356,7 +360,11 @@ void km_tty_images_moved(KmTty *t, unsigned top, unsigned bottom) {
         Put *p=&t->images->puts[i]; if(!p->part.holders && p->part.y<=bottom && p->part.y+p->part.rows>top) p->lost=true;
     }
 }
-void km_tty_images_unknown(KmTty *t) { if(t->images) for(size_t i=0;i<t->images->put_count;++i) t->images->puts[i].lost=true; }
+void km_tty_images_unknown(KmTty *t) {
+    Images *s=t->images; if(!s) return;
+    for(size_t i=0;i<s->put_count;++i) s->puts[i].lost=true;
+    for(size_t i=0;i<s->drawn_count;++i) s->drawn[i].lost=true;
+}
 void km_tty_forget_images(KmTty *t) {
     Images *s=t->images; if(!s) return;
     end_sending(s); s->drawn_count=0;

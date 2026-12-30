@@ -291,7 +291,7 @@ static void step_over(Copy *c, const Search *s, unsigned *x, unsigned *line, boo
 }
 static void place(Copy *c, unsigned x, unsigned line) {
     unsigned top=copy_top(c);
-    if(line>=top && line-top<c->screen->rows) { c->cx=x; c->cy=line-top; } else copy_go_to(c,x,line,false);
+    if(line>=top && line-top<=c->screen->rows) { c->cx=x; c->cy=line-top; } else copy_go_to(c,x,line,false);
 }
 bool copy_search(Copy *c, bool down, bool regex) {
     KmPane *p=c->pane; const char *text=c->search; bool wrap=km_options_number(p->window->options,"wrap-search"),vi=copy_vi_keys(c),visible=false;
@@ -316,8 +316,11 @@ bool copy_search(Copy *c, bool down, bool regex) {
             step_over(c,&s,&x,&line,wrap); run(c,&s,x,line,down,wrap); x=c->cx; line=copy_line(c);
         }
         if(down && !vi) { step_over(c,&s,&x,&line,wrap); place(c,x,line); }
-        unsigned start,stop;
-        if(!down && cell_of(c,x,line,&at) && copy_match_around(c,at,&start,&stop)) { c->cx=start%s.cols; c->cy=start/s.cols; }
+        /* To the start of the match. If the cell is in none, as can be with ^, tmux goes to the end of the one before. */
+        if(!down && c->marks && cell_of(c,x,line,&at)) {
+            unsigned start=at; while(start && c->marks[start-1]==c->marks[at]) --start;
+            c->cx=start%s.cols; c->cy=start/s.cols;
+        }
     }
     end(&s);
     return found;

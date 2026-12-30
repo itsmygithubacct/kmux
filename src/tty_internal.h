@@ -26,8 +26,9 @@ struct KmTty {
     char acs[128];                      /* letter to send in the alternate character set, 0 for none */
 
     /* What the terminal shows. Cells are in the form km_tty_resolve() makes. */
-    unsigned cols,rows; KmCell *shown,*wanted;
-    KmCell *raw; bool raw_valid;        /* the last frame, so that rows that are the same are not resolved again */
+    unsigned cols,rows; KmCell *shown_cells,*wanted_cells,**shown,**wanted; /* the cells, and where the rows are in them */
+    bool *stale,*matches;               /* shown may differ from wanted in this row; will do so after the scroll of the frame */
+    bool resolve_all;                   /* wanted is not the last frame */
     uint8_t *joined; uint32_t *hashes;  /* row went on in the next one; space for finding scrolled rows */
     bool lost;                          /* nothing is known about the screen */
     uint32_t cx,cy;                     /* cx==cols while a wrap is pending */
@@ -90,11 +91,10 @@ void km_tty_reset_pen(KmTty *);
 void km_tty_free_links(KmTty *);
 void km_tty_move(KmTty *, unsigned x, unsigned y);
 void km_tty_mark(KmTty *, unsigned x, unsigned y, unsigned cols, unsigned rows); /* not known any more */
-bool km_tty_row_changes(const KmTty *, unsigned y);
 /* tty_images.c. Around the text of a frame: begin decides what to show, and end shows it. */
 bool km_tty_images_begin(KmTty *, const KmFrame *); /* true if anything changes */
 bool km_tty_images_in_text(const KmTty *);      /* Sixel images are there: rows must not be moved */
-void km_tty_images_touched(KmTty *);            /* before the text: which of them it goes over */
+void km_tty_images_wrote(KmTty *, unsigned y);  /* text went to this row */
 void km_tty_images_end(KmTty *);
 void km_tty_images_moved(KmTty *, unsigned top, unsigned bottom); /* the terminal has scrolled these rows */
 void km_tty_images_unknown(KmTty *);            /* places are lost, but not the data */

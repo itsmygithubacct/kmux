@@ -6,6 +6,7 @@
 #include "events.h"
 #include "files.h"
 #include "mode.h"
+#include "overlay.h"
 #include "prompt.h"
 #include "queue.h"
 #include <errno.h>
@@ -19,7 +20,7 @@
 #include <unistd.h>
 
 static uint32_t next_client;
-enum { EXIT_WAIT_MS=10000 };
+enum { EXIT_WAIT_MS=10000, MOST_TAKEN=32<<20 };
 enum { GONE=KM_CLIENT_DEAD|KM_CLIENT_SUSPENDED|KM_CLIENT_EXITING };
 
 KmClient *km_client_ref(KmClient *c) { ++c->references; return c; }
@@ -261,7 +262,7 @@ void km_client_lost(KmClient *c) {
     if(c->flags&KM_CLIENT_DEAD) return;
     bool known=c->name && c->flags&(KM_CLIENT_CONTROL|KM_CLIENT_TERMINAL);
     c->flags|=KM_CLIENT_DEAD; km_timer_stop(&c->exit_timer); km_list_remove(&km_server.clients,c);
-    km_client_clear_prompt(c); km_files_lost(c); km_waits_end(c); km_queue_client_lost(c); left_session(c);
+    km_overlay_close(c); km_client_clear_prompt(c); km_files_lost(c); km_waits_end(c); km_queue_client_lost(c); left_session(c);
     if(known) km_notify("client-closed",NULL,NULL,NULL,c);
     if(c->control) km_control_stop(c);
     km_peer_free(c->peer); c->peer=NULL; terminal_close(c); km_client_unref(c);
@@ -342,6 +343,8 @@ static void hello(KmClient *c, KmMessage *m) {
     c->pid=h.pid; c->flags|=h.flags&FROM_CLIENT; km_log("client %p IDENTIFY_CLIENTPID %ld",(void *)c,(long)c->pid);
 }
 static void take_part(KmClient *c, const KmMessage *m) {
+    /* Linux allows a command line and its environment 6 MiB. */
+    c->taken+=m->length+64; if(c->taken>MOST_TAKEN) { km_client_exit(c,1,"too much from the client"); return; }
     km_buf_add(&c->part,m->data,m->length); if(m->more) return;
     char *text=km_buf_take(&c->part); char **to=NULL;
     switch(m->type) {
@@ -360,7 +363,7 @@ static void take_part(KmClient *c, const KmMessage *m) {
 static void received(void *data, KmMessage *m) {
     KmClient *c=data;
     if(!m) { km_client_lost(c); return; }
-    if(m->type!=KM_MSG_HELLO || c->identified) for(unsigned i=0;i<m->fd_count;++i) close(m->fds[i]);
+    if(m->type!=KM_MSG_HELLO || c->identified || c->flags&KM_CLIENT_EXITING) for(unsigned i=0;i<m->fd_count;++i) close(m->fds[i]);
     if(c->flags&KM_CLIENT_EXITING && m->type!=KM_MSG_FILE_DATA && m->type!=KM_MSG_FILE_END) return;
     if(m->type<=KM_MSG_RUN) {
         if(c->identified) return;
@@ -374,11 +377,12 @@ static void received(void *data, KmMessage *m) {
         { unsigned cols=c->cols,rows=c->rows; read_size(c);
           if(c->started) { km_tty_resize(c->tty,c->cols,c->rows); if(c->ask_size) km_tty_ask_size(c->tty); km_client_flush(c); }
           if(c->session && c->session->current) c->session->current->window->latest=c;
-          km_windows_fit(); km_client_redraw(c);
+          km_overlay_resize(c); km_windows_fit(); km_client_redraw(c);
           if(c->session && (cols!=c->cols || rows!=c->rows)) km_notify_with("client-resized",c->session,NULL,NULL,c,km_event_sizes(c->cols,c->rows,cols,rows)); }
         break;
     case KM_MSG_WAKEUP: case KM_MSG_UNLOCK: km_client_resume(c); break;
     case KM_MSG_FILE_DATA: case KM_MSG_FILE_END: km_files_received(c,m); break;
+    case KM_MSG_LEAVING: { char *why=km_strndup((char *)m->data,m->length); km_client_exit(c,m->value,why); km_free(why); break; }
     default: break;
     }
 }

@@ -60,7 +60,9 @@ bool km_float_place(KmItem *item, KmWindow *window, uint32_t pane, bool borderle
 static void set_style(KmPane *pane, const char *option, const char *style) { if(style) km_options_set_string(pane->options,option,style); }
 void km_set_title(KmPane *pane, const char *title) {
     if(!km_screen_set_title(pane->screen,title)) return;
-    KmFormat *f=km_event_details(); km_format_add(f,"hook_new_title","%s",title); km_notify_with("pane-title-changed",NULL,pane->window,pane,NULL,f); km_window_redraw(pane->window); km_window_redraw_status(pane->window);
+    KmFormat *f=km_event_details(); km_format_add(f,"hook_new_title","%s",title);
+    km_notify_with("pane-title-changed",NULL,pane->window,pane,NULL,f);
+    km_window_redraw(pane->window); km_window_redraw_status(pane->window);
 }
 /* The flags that change options of the new pane. */
 static void dress(KmItem *item, KmPane *pane, int lines) {

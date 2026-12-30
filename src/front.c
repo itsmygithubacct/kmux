@@ -20,12 +20,11 @@
 
 typedef struct { int stream,fd,error; bool reading; KmIo *io; } File;
 static KmPeer *peer; static unsigned front_flags;
-static bool attached,hangup,suspended; static int status=1; static KmBuf reason,exec_text,path_text;
+static bool attached,hangup,suspended,exiting; static int status=1; static KmBuf reason,exec_text,path_text;
 static File files[64];
 
-static void leave(int value, const char *why) {
-    status=value; km_buf_clear(&reason); km_buf_add_string(&reason,why); km_loop_stop();
-}
+static void leave_with(int value, const char *why) { status=value; km_buf_clear(&reason); km_buf_add_string(&reason,why); }
+static void leave(int value, const char *why) { leave_with(value,why); km_loop_stop(); }
 static void write_all(int fd, const void *data, size_t n) {
     const char *p=data;
     while(n) {
@@ -89,6 +88,7 @@ static void received(void *data, KmMessage *m) {
     case KM_MSG_ATTACHED: attached=true; break;
     case KM_MSG_OUTPUT: write_all(m->value==2?2:1,m->data,m->length); break;
     case KM_MSG_EXIT:
+        if(!exiting) { exiting=true; km_buf_clear(&reason); }
         km_buf_add(&reason,m->data,m->length);
         front_flags|=m->flags&KM_CLIENT_WAIT_EXIT;
         if(!m->more) { status=m->value; km_loop_stop(); }
@@ -121,11 +121,19 @@ static void received(void *data, KmMessage *m) {
     }
 }
 static const int watched[]={SIGWINCH,SIGTERM,SIGHUP,SIGINT,SIGQUIT,SIGCONT};
+static void no_answer(void *data) { (void)data; km_loop_stop(); }
+/* The server gives the terminal back before the reason is printed there. */
+static void ask_to_leave(const char *why) {
+    static KmTimer wait; static bool asked;
+    leave_with(1,why); if(asked) { km_loop_stop(); return; }
+    asked=true; km_timer_start(&wait,3000,no_answer,NULL); km_peer_send(peer,KM_MSG_LEAVING,1,0,why,strlen(why));
+}
 static void on_signal(int sig) {
     if(sig==SIGWINCH) km_peer_send(peer,KM_MSG_RESIZE,0,0,"",0);
     else if(sig==SIGCONT) { if(suspended) { suspended=false; km_peer_send(peer,KM_MSG_WAKEUP,0,0,"",0); } }
-    else if(sig==SIGHUP) leave(1,"lost tty");
-    else if(sig==SIGTERM) leave(1,"terminated");
+    /* Only a client that shows something on a terminal says why it ends. */
+    else if((!attached || front_flags&(KM_CLIENT_CONTROL|KM_CLIENT_CONTROL_QUIET)) && (sig==SIGHUP || sig==SIGTERM)) leave(0,"");
+    else if(sig==SIGHUP || sig==SIGTERM) ask_to_leave(suspended?"":sig==SIGHUP?"lost tty":"terminated");
     else if(!attached) { signal(sig,SIG_DFL); sigset_t set; sigemptyset(&set); sigaddset(&set,sig);
         sigprocmask(SIG_UNBLOCK,&set,NULL); kill(getpid(),sig); }
 }
