@@ -13,7 +13,7 @@ import fcntl, glob, os, re, select, shutil, signal, socket, struct, subprocess, 
 from random import Random
 import data
 
-HANG = 30  # seconds without an answer that count as a hang; the machine is busy and the build slow
+HANG = 30  # seconds of the server's processor time without an answer that count as a hang, or three times as many by the clock
 
 class Fault(Exception): pass
 
@@ -57,10 +57,19 @@ class Round:
         self.count += 1; plain = self.binary + "-plain"; binary = plain if self.count % 8 != 1 and os.path.exists(plain) else self.binary
         return subprocess.Popen([binary, "-f/dev/null", *[a.replace("\0", "") for a in args]], env=env or self.env, cwd=self.folder, **how)
 
+    def cpu(self):
+        try: return sum(map(int, open(f"/proc/{self.server}/stat").read().rsplit(")", 1)[1].split()[11:13])) / os.sysconf("SC_CLK_TCK")
+        except (OSError, AttributeError): return 0
+
+    def patience(self):
+        """Tells whether to wait longer. A busy machine and a slow build are no hang, so it counts what the server used."""
+        cpu, begin = self.cpu(), time.time()
+        return lambda: self.cpu() - cpu < self.hang and time.time() - begin < 3 * self.hang
+
     def ask(self, *args):
         """The status and output of a command that must come to an end."""
-        p = self.spawn(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); os.set_blocking(p.stdout.fileno(), False); end, out = time.time() + self.hang, b""
-        while time.time() < end:
+        p = self.spawn(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); os.set_blocking(p.stdout.fileno(), False); waits, out = self.patience(), b""
+        while waits():
             self.pump(0.01, p.stdout); new = p.stdout.read()
             if new: out += new
             elif new == b"": p.wait(); p.stdout.close(); return p.returncode, out.decode(errors="replace")
@@ -199,8 +208,8 @@ class Round:
     def finish(self):
         """kill-server, while the clients are in whatever state they are in."""
         status, out = self.ask("kill-server")
-        end = time.time() + self.hang
-        while self.alive() and time.time() < end: self.pump(0.02)
+        waits = self.patience()
+        while self.alive() and waits(): self.pump(0.02)
         if self.alive(): os.kill(self.server, signal.SIGABRT); time.sleep(3); raise Fault("does not end after kill-server")
         for path in glob.glob(self.folder + "/kmux-*/default"):
             for kind in (socket.SOCK_SEQPACKET, socket.SOCK_STREAM):
