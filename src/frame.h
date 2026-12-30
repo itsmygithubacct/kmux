@@ -14,6 +14,7 @@ typedef struct {
     /* Row y ran over into row y+1 at the full width of the terminal. The writer lets the terminal
      * wrap there by itself, so that selecting text in it joins the two rows. */
     bool *wrapped;
+    bool *kept;              /* leave row y of the terminal as it is, whatever the cells say. For frozen panes */
     struct { const char *uri,*id; } *links; size_t link_count;
     unsigned cx,cy;
     bool cursor_visible;

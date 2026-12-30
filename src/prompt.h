@@ -57,6 +57,7 @@ void km_prompt_free(KmPrompt *);                   /* NULL is fine */
 bool km_prompt_begin(KmPrompt *, KmClient *);
 void km_prompt_update(KmPrompt *, const char *label, const char *input); /* asks something else */
 unsigned km_prompt_flags(const KmPrompt *);
+KmPromptType km_prompt_kind(const KmPrompt *);
 char *km_prompt_text(const KmPrompt *);            /* what is typed so far; caller frees */
 
 typedef struct {
@@ -67,6 +68,7 @@ typedef struct {
 KmPromptResult km_prompt_key(KmPrompt *, KmClient *, KmKey);
 /* A press of button 1 at column x of the line it is drawn on. area and width are those of km_prompt_draw(). */
 KmPromptResult km_prompt_mouse(KmPrompt *, KmClient *, unsigned x, unsigned area, unsigned width);
+static inline bool km_prompt_is_click(const KmMouse *m) { return !m->release && !(m->button&(195|32)); } /* 32: moving */
 /* Draws into width columns from area on in line y. Cells it does not need stay as they are. Leaves the cursor
  * of the screen, its style and its colour as the terminal should have them. */
 void km_prompt_draw(KmPrompt *, KmScreen *, unsigned area, unsigned width, unsigned y);
@@ -76,12 +78,16 @@ void km_client_prompt(KmClient *, const KmPromptStart *); /* closes a message, a
 void km_client_clear_prompt(KmClient *);
 /* One line for the whole width, with the cursor in it. NULL if there is no prompt; caller frees. */
 KmScreen *km_status_prompt(KmClient *, unsigned *row);
-bool km_client_frozen(const KmClient *);           /* a prompt or message is open that stops the panes on the terminal */
+/* A prompt or message is open that stops the panes on the terminal. New output of programs is not shown then,
+ * unless something else has the whole window drawn again. */
+bool km_client_frozen(const KmClient *);
+KmPromptKey km_client_prompt_key(KmClient *, KmKey, const KmMouse *); /* a mouse event as it came from the terminal */
 
 /* ---- Over the last line of a pane, or the first if the status line is at the top. */
 void km_pane_prompt(KmPane *, KmClient *, const KmPromptStart *);
 void km_pane_update_prompt(KmPane *, const char *label, const char *input);
 void km_pane_clear_prompt(KmPane *);
+KmPromptKey km_pane_prompt_key(KmPane *, KmClient *, KmKey, const KmMouse *); /* the pane may be gone after it */
 KmScreen *km_pane_prompt_screen(KmPane *);         /* one line, as wide as the pane; NULL if none; caller frees */
 
 /* ---- History, in prompt_history.c. Lines are counted from 0, the oldest. */
