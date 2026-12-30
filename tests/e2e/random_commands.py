@@ -26,7 +26,7 @@ class Server:
         self.good = 0; self.errors = set()
         os.makedirs(folder)
         self.env = {"PATH": "/usr/bin:/bin", "LC_CTYPE": "C.UTF-8", "HOME": folder, "TMUX_TMPDIR": folder, "TERM": "xterm-256color", "SHELL": "/bin/sh"}
-        self.env["ASAN_OPTIONS"] = self.env["UBSAN_OPTIONS"] = f"detect_leaks=0:handle_abort=1:log_path={folder}/check"
+        self.env["ASAN_OPTIONS"] = self.env["UBSAN_OPTIONS"] = f"detect_leaks=0:handle_abort=1:print_stacktrace=1:log_path={folder}/check"
         text = self.run("list-commands", "-F", "#{command_list_name}\t#{command_list_usage}", start=True).stdout
         self.commands = []
         for line in text.splitlines():
