@@ -2,6 +2,7 @@
 #ifndef KMUX_COPY_INTERNAL_H
 #define KMUX_COPY_INTERNAL_H
 #include "copy.h"
+#include "image_screen.h"
 #include "loop.h"
 /* Shared by the copy_*.c files.
  *
@@ -19,6 +20,7 @@ typedef struct {
     uint32_t source;             /* the pane the text comes from: another one for copy-mode -s */
     KmScreen *screen;            /* what is shown; also pane->mode_screen while this mode is on top */
     KmScreen *text; KmGridCounters since; /* of the source, when the text was copied */
+    KmImages *images;           /* in it */
     KmVt *vt; bool written;      /* view mode: writes the text */
     unsigned oy,cx,cy;
     unsigned last_cx,last_length; /* the column that moving up and down tries to keep, and the length of the line it is from */

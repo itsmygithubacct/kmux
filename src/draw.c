@@ -46,6 +46,7 @@ static void describe_pane(const Picture *d, KmPane *p, KmScenePane *out) {
     const KmScope scope=km_scope(d->client,NULL,NULL,p);
     out->border=option_cell(p->options,active?"pane-active-border-style":"pane-border-style",&scope);
     describe_bar(p,out);
+    if(!p->mode_screen) out->images=p->screen->images; else if(p->mode && p->mode->images) out->images=p->mode->images(p,&out->images_x,&out->images_y);
 }
 /* From the lowest to the top one. */
 static void describe_panes(Picture *d) {
@@ -133,6 +134,7 @@ void km_client_draw(KmClient *c) {
     if(!c->frame) c->frame=km_frame_new(c->cols,c->rows);
     if(c->frame->cols!=c->cols || c->frame->rows!=c->rows) km_frame_resize(c->frame,c->cols,c->rows);
     KmFrame *f=c->frame; Picture d={.client=c,.scene=KM_SCENE_EMPTY}; KmScene *s=&d.scene; const KmScope scope=km_scope(c,NULL,NULL,NULL);
+    km_tty_cell_size(c->tty,c->cell_width,c->cell_height); s->shows=km_tty_shows(c->tty);
     s->cols=c->cols; s->rows=c->rows; s->window_cols=w->cols; s->window_rows=w->rows;
     describe_lines(&d); describe_panes(&d); choose_view(&d); focus_prompt(&d);
     s->indicators=(KmIndicators)km_options_number(w->options,"pane-border-indicators");

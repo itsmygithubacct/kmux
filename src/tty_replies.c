@@ -170,7 +170,7 @@ static int palette(KmTty *t, const char *p, size_t n, size_t *size) {
 }
 int km_tty_reply(KmTty *t, const char *p, size_t n, size_t *size) {
     static int (*const replies[])(KmTty *, const char *, size_t, size_t *)=
-        {clipboard,synchronized,attributes,secondary_attributes,version,colours,palette};
+        {clipboard,synchronized,attributes,secondary_attributes,version,colours,palette,km_tty_images_reply};
     if(p[0]!='\033') return NO;
     for(size_t i=0;i<KM_COUNT(replies);++i) {
         int result=replies[i](t,p,n,size);

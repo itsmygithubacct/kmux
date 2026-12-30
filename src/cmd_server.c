@@ -78,7 +78,7 @@ KmResult km_cmd_refresh_client(KmCommand *command, KmItem *item) {
     if(km_args_has(args,'A')) { for(unsigned i=0;i<km_args_values(args,'A');++i) control_pane(client,km_args_value(args,'A',i)); return KM_DONE; }
     if(km_args_has(args,'B')) { for(unsigned i=0;i<km_args_values(args,'B');++i) km_control_subscribe(client,km_args_value(args,'B',i)); return KM_DONE; }
     if(km_args_has(args,'C')) return control_size(item,km_args_get(args,'C'));
-    if(!km_args_has(args,'S')) km_client_redraw(client);
+    if(!km_args_has(args,'S')) { if(client->tty) km_tty_forget_images(client->tty); km_client_redraw(client); }
     client->force_status=true; km_client_redraw_status(client);
     return KM_DONE;
 }

@@ -84,6 +84,8 @@ static bool find(KmVt *vt, int type, unsigned index) {
     while(vt->requests!=r) { flush(vt); if(vt->requests!=r) remove_first(vt); }
     return true;
 }
+void km_vt_answer(KmVt *vt, const char *text) { vt_reply(vt,"%s",text); }
+int32_t km_vt_background(const KmVt *vt) { return vt->style.cell.bg; }
 void km_vt_answer_palette(KmVt *vt, unsigned index, int32_t colour) {
     if(!find(vt,VT_ASK_PALETTE,index)) return;
     char *text=colour_text("palette",index,colour,vt->requests->bel);

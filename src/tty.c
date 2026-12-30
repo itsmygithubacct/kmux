@@ -29,7 +29,7 @@ KmTty *km_tty_new(const KmTtyConfig *config, const KmTtyHost *host, void *data, 
 static void destroy(KmTty *t) {
     km_timer_stop(&t->question_timer); km_timer_stop(&t->clipboard_timer);
     km_tty_free_input(t); km_tty_free_links(t); km_tty_free_values(t); km_strings_free(&t->overrides);
-    km_buf_free(&t->scratch);
+    km_buf_free(&t->scratch); km_tty_images_free(t);
     km_free(t->shown); km_free(t->wanted); km_free(t->raw); km_free(t->joined); km_free(t->hashes); km_free(t->title); km_free(t->path); km_free(t->term); km_free(t->type);
     km_free(t);
 }
@@ -111,6 +111,7 @@ void km_tty_start(KmTty *t) {
     if(t->vt100) {
         /* Tell us when the theme changes, and what it is now. */
         km_buf_add_string(t->out,"\033[?2031h\033[?996n");
+        if(!km_tty_has_feature(t,"kitty")) km_tty_images_ask(t); /* before a question that all answer */
         if(!t->have_da) km_buf_add_string(t->out,"\033[c");
         if(!t->have_da2) km_buf_add_string(t->out,"\033[>c");
         if(!t->have_xda) km_buf_add_string(t->out,"\033[>q");
@@ -120,7 +121,7 @@ void km_tty_start(KmTty *t) {
 }
 void km_tty_stop(KmTty *t) {
     if(!t->started) return;
-    t->started=false;
+    t->started=false; km_tty_images_stop(t);
     km_timer_stop(&t->question_timer); km_timer_stop(&t->clipboard_timer);
     t->wait_size=t->wait_clipboard=t->wait_fg=t->wait_bg=false; t->wait_palette=UINT32_MAX;
     km_tty_stop_input(t);

@@ -30,10 +30,10 @@ bool copy_vi_keys(const Copy *c) { return !strcmp(km_options_choice(c->pane->win
 /* ---- the text */
 /* Lines keep their number: those at the top go into the history, or come back from it. The position follows
  * its character. */
-static void resize_text(KmScreen *s, unsigned cols, unsigned rows, unsigned *x, unsigned *line) {
+static void resize_text(KmScreen *s, KmImages *images, unsigned cols, unsigned rows, unsigned *x, unsigned *line) {
     unsigned at=km_grid_history(s->grid)+s->cy,cx=s->cx; bool wrap=cols!=s->cols;
     if(rows!=s->rows) km_grid_resize_rows(s->grid,rows,s->cy,false);
-    if(wrap) { km_grid_reflow(s->grid,cols,x,line); cx=0; at=km_grid_history(s->grid); }
+    if(wrap) { km_images_reflow(images,s->grid,cols,x,line); cx=0; at=km_grid_history(s->grid); }
     unsigned history=km_grid_history(s->grid);
     s->cols=cols; s->rows=rows; s->top=0; s->bottom=rows-1;
     if(wrap) km_screen_reset_tabs(s);
@@ -44,7 +44,7 @@ static void take_cursor(KmScreen *to, const KmScreen *from) {
     bool inside=from->cy<to->rows; to->cx=inside?from->cx:0; to->cy=inside?from->cy:to->rows-1;
 }
 /* Empty lines at the end are left out if trim. x and line get the place of the cursor, or may be NULL. */
-static KmScreen *copy_screen(const KmScreen *from, unsigned cols, unsigned rows, bool trim, unsigned *x, unsigned *line) {
+static KmScreen *copy_screen(const KmScreen *from, KmImages *images, unsigned cols, unsigned rows, bool trim, unsigned *x, unsigned *line) {
     KmScreen *to=km_screen_new(from->cols,1,0); km_grid_free(to->grid); to->grid=km_grid_copy(from->grid); KmGrid *g=to->grid;
     km_grid_keep_history(g,true); /* so that no line gets lost when the size changes */
     unsigned history=km_grid_history(g),n=km_grid_rows(g);
@@ -55,11 +55,12 @@ static KmScreen *copy_screen(const KmScreen *from, unsigned cols, unsigned rows,
     km_links_free(to->links); to->links=km_links_ref(from->links);
     to->rows=n; take_cursor(to,from);
     if(x) { *x=to->cx; *line=history+to->cy; }
-    resize_text(to,cols,rows,x,line);
+    resize_text(to,images,cols,rows,x,line);
     return to;
 }
 static void take_text(Copy *c, const KmPane *from, unsigned *x, unsigned *line) {
-    KmScreen *text=copy_screen(from->screen,c->screen->cols,c->screen->rows,from!=c->pane,x,line);
+    km_images_free(c->images); c->images=km_images_copy(from->screen);
+    KmScreen *text=copy_screen(from->screen,c->images,c->screen->cols,c->screen->rows,from!=c->pane,x,line);
     km_screen_free(c->text); c->text=text; c->since=km_grid_counters(from->screen->grid);
 }
 
@@ -75,7 +76,10 @@ static void changed(Copy *c) {
 void copy_refresh(Copy *c) {
     const KmScreen *from=c->pane->screen; bool at_end=!c->oy && c->cy==c->screen->rows-1; /* then follow the output */
     unsigned top=c->oy>copy_history(c)?0:copy_top(c);
-    if(km_grid_follow(c->text->grid,from->grid,c->since)) { c->since=km_grid_counters(from->grid); take_cursor(c->text,from); }
+    if(km_grid_follow(c->text->grid,from->grid,c->since)) {
+        c->since=km_grid_counters(from->grid); take_cursor(c->text,from);
+        km_images_free(c->images); c->images=km_images_copy(from);
+    }
     else take_text(c,c->pane,NULL,NULL);
     unsigned history=copy_history(c);
     if(at_end) { c->cy=c->screen->rows-1; c->cx=copy_limit(c,history+c->cy,false); c->oy=0; }
@@ -129,14 +133,14 @@ static bool view_open(KmPane *p, KmItem *item, const KmScope *target, KmArgs *ar
 static void copy_close(KmPane *p) {
     Copy *c=p->mode_data;
     km_timer_stop(&c->drag_timer); km_timer_stop(&c->refresh_timer); km_timer_stop(&c->draw_timer);
-    km_vt_free(c->vt); km_screen_free(c->text); km_free(c->search); km_free(c->marks); km_free(c->separators); km_free(c);
+    km_vt_free(c->vt); km_screen_free(c->text); km_images_free(c->images); km_free(c->search); km_free(c->marks); km_free(c->separators); km_free(c);
 }
 static void copy_resize(KmPane *p, unsigned cols, unsigned rows) {
     Copy *c=p->mode_data; unsigned history=copy_history(c),x=c->cx,line;
     if(c->screen->cols==cols && c->screen->rows==rows) return;
     km_screen_resize(c->screen,cols,rows,false); cols=c->screen->cols; rows=c->screen->rows;
     if(c->oy>history+c->cy) c->oy=history+c->cy;
-    line=copy_line(c); resize_text(c->text,cols,rows,&x,&line);
+    line=copy_line(c); resize_text(c->text,c->images,cols,rows,&x,&line);
     history=copy_history(c); c->cx=x;
     if(line<history) { c->cy=0; c->oy=history-line; } else { c->cy=line-history; c->oy=0; }
     if(c->cy>=rows) c->cy=rows-1;
@@ -147,6 +151,9 @@ static const char *copy_key_table(KmPane *p) { return copy_vi_keys(p->mode_data)
 static void copy_repeat(KmPane *p, unsigned count) { Copy *c=p->mode_data; c->repeat=count; }
 static KmScreen *copy_text_screen(KmPane *p) { Copy *c=p->mode_data; return c->text; }
 static void copy_position(KmPane *p, unsigned *offset, unsigned *lines) { const Copy *c=p->mode_data; *lines=copy_history(c); *offset=copy_top(c); }
+static const KmImages *copy_images(KmPane *p, int *x, int *y) {
+    const Copy *c=p->mode_data; *x=(int)copy_numbers_width(c); *y=-(int)copy_top(c); return c->images;
+}
 
 static void add(KmFormat *f, const char *name, char *value) { if(value) km_format_add(f,name,"%s",value); km_free(value); }
 static void copy_formats(KmPane *p, KmFormat *f) {
@@ -172,7 +179,7 @@ static void copy_formats(KmPane *p, KmFormat *f) {
     add(f,"copy_cursor_word",km_copy_word_at(p,c->cx,c->cy)); add(f,"copy_cursor_line",km_copy_line_at(p,c->cy));
     add(f,"copy_cursor_hyperlink",km_link_at(c->screen,c->cx,c->cy));
 }
-const KmMode km_copy_mode={.name="copy-mode",.open=copy_open,.close=copy_close,.resize=copy_resize,.key_table=copy_key_table,
+const KmMode km_copy_mode={.name="copy-mode",.images=copy_images,.open=copy_open,.close=copy_close,.resize=copy_resize,.key_table=copy_key_table,
     .command=copy_command,.repeat=copy_repeat,.formats=copy_formats,.style_changed=copy_style_changed,.screen=copy_text_screen,.history=copy_position};
 const KmMode km_view_mode={.name="view-mode",.open=view_open,.close=copy_close,.resize=copy_resize,.key_table=copy_key_table,
     .command=copy_command,.repeat=copy_repeat,.formats=copy_formats,.style_changed=copy_style_changed,.screen=copy_text_screen,.history=copy_position};

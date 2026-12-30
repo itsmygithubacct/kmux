@@ -176,6 +176,11 @@ static size_t term_csi(Terminal *t, const char *p, size_t n) {
     t->x=x; t->y=y; return i;
 #undef LIMIT
 }
+/* Images, which do not change text. */
+static size_t term_apc(const char *p, size_t n) {
+    size_t i=2; while(i<n && !(p[i]=='\033' && i+1<n && p[i+1]=='\\')) ++i;
+    return i+2;
+}
 static size_t term_osc(Terminal *t, const char *p, size_t n) {
     size_t i=2,end; char text[256];
     for(;i<n && p[i]!='\a' && !(p[i]=='\033' && i+1<n && p[i+1]=='\\');++i) {}
@@ -199,6 +204,7 @@ static void term_write(Terminal *t, const char *p, size_t n) {
             char next=i+1<n?p[i+1]:0;
             if(next=='[') i+=term_csi(t,p+i,n-i);
             else if(next==']') i+=term_osc(t,p+i,n-i);
+            else if(next=='_') i+=term_apc(p+i,n-i);
             else if(next=='(' || next==')') { if(next=='(') t->charset=i+2<n && p[i+2]=='0'; i+=3; }
             else if(next=='M') { if(t->y==t->top) term_scroll(t,-1); else if(t->y) --t->y; i+=2; }
             else if(next=='=' || next=='>') i+=2;

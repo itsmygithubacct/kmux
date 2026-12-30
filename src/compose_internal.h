@@ -31,4 +31,6 @@ static inline bool map_beside(const MapCell *c, unsigned pane) {
 }
 /* Whether a pane's box, border and bar included, that lies over the active one hides this window place. */
 bool map_covers(const KmScenePane *, const KmScene *, int x, int y);
+/* Fills the images of the frame, and marks placeholders or draws boxes in its cells. After the text. */
+void compose_images(const Map *, KmFrame *);
 #endif

@@ -30,7 +30,7 @@ bool km_tty_erases_colour(const KmTty *t) { return km_tty_number(t,KM_TTYC_BCE)!
 void km_tty_invalidate(KmTty *t) {
     for(size_t i=0;i<(size_t)t->cols*t->rows;++i) { t->shown[i]=plain; t->shown[i].size=UNKNOWN; }
     if(t->rows) memset(t->joined,0,t->rows);
-    t->cx=t->cy=KM_TTY_UNKNOWN; t->pen_known=false; t->raw_valid=false; t->lost=true;
+    t->cx=t->cy=KM_TTY_UNKNOWN; t->pen_known=false; t->raw_valid=false; t->lost=true; km_tty_images_unknown(t);
 }
 void km_tty_resize(KmTty *t, unsigned cols, unsigned rows) {
     size_t row;
@@ -105,12 +105,21 @@ static void make_blank(KmCell *c) {
     c->text[0]=' '; memset(c->text+1,0,sizeof(c->text)-1);
     c->size=c->width=1; c->flags=0;
 }
+/* A placeholder, with the numbers that its image has in this terminal. */
+static void resolve_holder(const KmTty *t, KmCell *in) {
+    int32_t image,place; if(!km_tty_holder(t,(unsigned)in->fg,&image,&place)) { make_blank(in); in->fg=KM_COLOUR_DEFAULT; in->flags=0; return; }
+    in->fg=image; in->us=place; in->flags=0;
+}
 static bool resolve_row(KmTty *t, const KmFrame *f, unsigned y) {
     const KmCell *from=&f->cells[(size_t)y*f->cols]; bool links=false;
     unsigned cols=f->cols<t->cols?f->cols:t->cols;
     for(unsigned x=0;x<cols;) {
         KmCell in=from[x],*out=wanted_at(t,x,y); unsigned end=x+1;
         if(in.link) { links=true; in.link=map_link(t,f,in.link); }
+        if(in.flags&KM_CELL_IMAGE) {
+            links=true; resolve_holder(t,&in); km_tty_resolve(t,&in,out);
+            out->fg=in.fg; out->us=in.us; x=end; continue;
+        }
         if(!is_padding(&in)) {
             unsigned width=in.width>1?in.width:1;
             while(end<cols && end-x<width && is_padding(&from[end])) ++end;
@@ -202,6 +211,8 @@ static void move(KmTty *t, unsigned x, unsigned y) {
     t->cx=x; t->cy=y;
 }
 
+void km_tty_move(KmTty *t, unsigned x, unsigned y) { move(t,x,y); }
+
 /* Drawing. */
 
 static void mark_unknown(KmTty *t, unsigned x, unsigned y) {
@@ -282,6 +293,13 @@ static void write_cell(KmTty *t, unsigned x, unsigned y, bool joins) {
     }
 }
 static bool differs(const KmTty *t, unsigned x, unsigned y) { return !same(shown_at(t,x,y),wanted_at(t,x,y)); }
+bool km_tty_row_changes(const KmTty *t, unsigned y) {
+    for(unsigned x=0;y<t->rows && x<t->cols;++x) if(differs(t,x,y)) return true;
+    return false;
+}
+void km_tty_mark(KmTty *t, unsigned x, unsigned y, unsigned cols, unsigned rows) {
+    for(unsigned row=y;row<t->rows && row-y<rows;++row) for(unsigned at=x;at<t->cols && at-x<cols;++at) mark_unknown(t,at,row);
+}
 
 /* A few unchanged cells can be shorter to write again than to jump over. */
 static bool bridge(KmTty *t, unsigned x, unsigned y) {
@@ -392,6 +410,7 @@ static void scroll(KmTty *t, Shift s) {
     bool whole=!s.top && s.bottom==t->rows-1; unsigned n=(unsigned)(s.lines<0?-s.lines:s.lines),height=s.bottom-s.top+1;
     size_t row=t->cols*sizeof(KmCell);
     km_tty_reset_pen(t); /* new rows get its background */
+    km_tty_images_moved(t,s.top,s.bottom);
     if(!whole) { km_tty_put_2(t,KM_TTYC_CSR,s.top,s.bottom); t->cx=t->cy=KM_TTY_UNKNOWN; }
     if(s.lines>0) {
         move(t,0,s.bottom);
@@ -472,7 +491,7 @@ void km_tty_draw(KmTty *t, const KmFrame *f) {
         for(unsigned y=0;y<t->rows;++y) for(unsigned x=0;x<t->cols;++x) *shown_at(t,x,y)=plain;
         t->cx=t->cy=KM_TTY_UNKNOWN;
     }
-    t->lost=false;
+    t->lost=false; bool images=km_tty_images_begin(t,f);
     resolve_frame(t,f);
     for(unsigned y=0;y<t->rows;++y) {
         unsigned n=0;
@@ -480,13 +499,15 @@ void km_tty_draw(KmTty *t, const KmFrame *f) {
         cells+=n; changed+=n>0;
     }
     /* Do not let a large change be seen half done. */
-    bool large=changed>1 && cells>LARGE,sync=(large || (f->together && cells)) && km_tty_has(t,KM_TTYC_SYNC);
+    km_tty_images_touched(t);
+    bool large=(changed>1 && cells>LARGE) || images,sync=(large || (f->together && cells)) && km_tty_has(t,KM_TTYC_SYNC);
     if(sync) km_tty_put_1(t,KM_TTYC_SYNC,1); else if(large) km_tty_hide_cursor(t);
-    if(changed>1) { scroll_if_shorter(t,f,changed); erase_below(t); }
+    if(changed>1 && !km_tty_images_in_text(t)) { scroll_if_shorter(t,f,changed); erase_below(t); }
     prepare_joins(t,f);
     for(unsigned y=0;y<t->rows;++y) draw_row(t,y,y && t->joined[y-1] && t->cx==t->cols && t->cy==y-1);
-    km_tty_reset_pen(t);
+    km_tty_reset_pen(t); km_tty_images_end(t);
     move(t,f->cx<t->cols?f->cx:t->cols-1,f->cy<t->rows?f->cy:t->rows-1);
     km_tty_update_cursor(t,f);
     if(sync) km_tty_put_1(t,KM_TTYC_SYNC,2);
+    km_tty_send(t); /* the first piece of a new image */
 }

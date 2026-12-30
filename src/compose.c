@@ -355,7 +355,7 @@ void km_composer_free(KmComposer *k) { km_free(k->rows); *k=(KmComposer){0}; }
 
 void km_compose(KmComposer *k, const KmScene *s, KmFrame *f) {
     Drawing d={.scene=s,.frame=f,.link_capacity=0};
-    f->link_count=0; km_free(f->links); f->links=NULL;
+    f->link_count=0; km_free(f->links); f->links=NULL; f->image_count=0;
     if(f->cols!=s->cols || f->rows!=s->rows) return;
     map_build(&d.map,s);
     size_t panes=s->pane_count;
@@ -372,7 +372,7 @@ void km_compose(KmComposer *k, const KmScene *s, KmFrame *f) {
             draw_run(&d,status,fills,sliders,&row[x],next-x,x,y);
         }
     }
-    draw_state(&d); find_wrapped(&d); find_scroll(k,&d);
+    compose_images(&d.map,f); draw_state(&d); find_wrapped(&d); find_scroll(k,&d);
     km_free(status); km_free(sliders); km_free(d.links); map_free(&d.map);
 }
 
