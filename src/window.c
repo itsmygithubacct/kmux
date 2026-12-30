@@ -154,7 +154,7 @@ void km_window_resize(KmWindow *w, unsigned cols, unsigned rows) {
     if(w->layout) { km_layout_resize(w->layout,cols,rows); km_layout_size(w->layout,&least_cols,&least_rows); }
     /* It can be no smaller than its layout. */
     w->cols=cols>least_cols?cols:least_cols; w->rows=rows>least_rows?rows:least_rows;
-    if(zoomed) km_window_zoom(w,zoomed);
+    if(zoomed) { km_window_apply_layout(w); km_window_zoom(w,zoomed); } /* the panes that it hides have the new sizes too */
     km_window_apply_layout(w); km_menu_fit(w);
     km_notify("window-layout-changed",NULL,w,NULL,NULL);
     if(w->cols!=old_cols || w->rows!=old_rows) km_notify_with("window-resized",NULL,w,NULL,NULL,km_event_sizes(w->cols,w->rows,old_cols,old_rows));

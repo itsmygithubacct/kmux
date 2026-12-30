@@ -14,6 +14,7 @@ typedef struct {
     KmList made;                     /* KmScreen, only for this frame */
     KmSceneScreen lines[KM_COUNT(((KmClient *)0)->status)+1],focus,menu,over;
     unsigned still_row;              /* of the message or prompt */
+    bool prompts; int prompt_x,prompt_y; /* the cursor of the client's prompt */
 } Picture;
 
 static KmCell option_cell(KmOptions *options, const char *name, const KmScope *scope) {
@@ -111,7 +112,7 @@ static void describe_lines(Picture *d) {
     KmScreen *over=message?message:km_status_prompt(c,&at); if(!over) return;
     km_list_add(&d->made,over); d->still_row=at;
     const KmSceneScreen line={over,0,(int)at}; d->lines[d->scene.line_count++]=line;
-    if(!message) { d->focus=line; d->scene.focus=&d->focus; }
+    if(!message) { d->focus=line; d->scene.focus=&d->focus; d->prompts=true; d->prompt_x=(int)over->cx; d->prompt_y=(int)(at+over->cy); }
 }
 
 /* A menu over the panes and a popup over everything. The one on top has the cursor and says which mouse events
@@ -176,6 +177,9 @@ void km_client_draw(KmClient *c) {
     /* With a prompt the panes still say if all movement is wanted. */
     if(s->focus && !w->menu && !c->overlay) for(size_t i=0;i<s->pane_count;++i) if(d.shown[i].screen->mode&KM_MODE_MOUSE_ALL) s->mouse_moves=true;
     km_compose(&c->composer,s,f); default_cursor(&d,f);
+    /* With a menu or popup on top a prompt still has the cursor, but they say if it shows. */
+    if(d.prompts && (w->menu || c->overlay) && d.prompt_x<(int)f->cols && d.prompt_y<(int)f->rows) { f->cx=(unsigned)d.prompt_x; f->cy=(unsigned)d.prompt_y; }
+    else if(w->menu && !c->overlay && d.focus.y+(int)d.focus.screen->cy>=(int)f->rows) { f->cx=(unsigned)(d.focus.x+(int)d.focus.screen->cx); f->cy=f->rows-1; if(f->cx>=f->cols) f->cx=f->cols-1; }
     if(c->message) f->cursor_visible=false;
     /* Under a message or prompt that freezes the panes only the status lines change, until all is drawn again. */
     bool frozen=km_client_frozen(c) && !c->redraw; int row=km_status_row(c);
