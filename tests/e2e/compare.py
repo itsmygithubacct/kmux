@@ -19,6 +19,8 @@ class Side:
                     "set -g automatic-rename off\n")
         self.env = {"PATH": "/usr/bin:/bin", "LC_CTYPE": "C.UTF-8", "HOME": folder, "TMUX_TMPDIR": folder,
                     "TERM": "xterm-256color", "PS1": "$ ", "SHELL": "/bin/sh"}
+        # A build with checks writes what it finds here. Clients leave small things to exit(), as tmux does.
+        self.env["ASAN_OPTIONS"] = self.env["UBSAN_OPTIONS"] = f"detect_leaks=0:log_path={folder}/check"
         self.outer_env = dict(self.env, TMUX_TMPDIR=folder + "/outer"); os.makedirs(folder + "/outer")
         self.command = [binary, "-f", self.config]
 
@@ -51,7 +53,7 @@ class Side:
     def open(self, *args, cols=80, rows=24):
         """A terminal with this command in it, seen through the outer server."""
         line = " ".join("'" + a.replace("'", "'\\''") + "'" for a in [*self.command, *args])
-        environment = [x for k in ("TMUX_TMPDIR", "HOME", "PS1", "LC_CTYPE", "SHELL") for x in ("-e", f"{k}={self.env[k]}")]
+        environment = [x for k in ("TMUX_TMPDIR", "HOME", "PS1", "LC_CTYPE", "SHELL", "ASAN_OPTIONS", "UBSAN_OPTIONS") for x in ("-e", f"{k}={self.env[k]}")]
         self.out("new-session", "-d", "-x", str(cols), "-y", str(rows), *environment,
                  f"unset TMUX TMUX_PANE; cd {self.folder}; {line}; echo status $?; exec sleep 1000")
         self.out("set", "-g", "status", "off"); self.out("set", "-g", "escape-time", "0")
@@ -214,8 +216,11 @@ def main():
         try: GROUPS[name](s)
         except Exception as e: s.note("stopped", f"{type(e).__name__}: {e}")
         finally:
-            try: s.close()
+            try: s.close(); time.sleep(0.3)
             except Exception: pass
+            for name in sorted(os.listdir(s.folder)):
+                if name.startswith("check."):
+                    with open(f"{s.folder}/{name}", errors="replace") as f: s.note("memory check", "\n".join(f.read().splitlines()[:40]))
         return s.log
     jobs = [(name, side) for name in names for side in (("tmux", reference), ("kmux", candidate))]
     # Each has its own servers and folder, and mostly waits.
