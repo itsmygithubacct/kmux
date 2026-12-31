@@ -69,6 +69,11 @@ static void command_event(KmPane *p, const char *event) {
     if(p->command_end) km_format_add_time(f,"hook_command_end_time",p->command_end);
     km_notify_with(event,km_target_from_pane(p,&at)?at.session:NULL,p->window,p,NULL,f);
 }
+static void mark_line_above(KmPane *p, unsigned mark) {
+    const KmScreen *s=p->screen; unsigned row=km_grid_history(s->grid)+s->cy;
+    if(s->cx || s->saved_grid || !row--) return;
+    unsigned flags=km_grid_line_flags(s->grid,row); if(!(flags&KM_LINE_WRAPPED)) km_grid_set_line_flags(s->grid,row,flags|mark);
+}
 static void on_event(void *data, KmVtEvent event, int value) {
     KmPane *p=data; KmWindow *w=p->window;
     switch(event) {
@@ -91,11 +96,11 @@ static void on_event(void *data, KmVtEvent event, int value) {
     /* Shells with OSC 133 say where a prompt is and when a command starts and ends. */
     case KM_VT_PROMPT: p->prompt_time=km_time(); km_notify("pane-shell-prompt",NULL,w,p,NULL); break;
     case KM_VT_COMMAND_START:
-        p->command_start=km_time(); p->command_end=0; p->command_running=true; p->command_status=-1;
+        mark_line_above(p,KM_LINE_OUTPUT_BELOW); p->command_start=km_time(); p->command_end=0; p->command_running=true; p->command_status=-1;
         command_event(p,"pane-command-started"); break;
     case KM_VT_COMMAND_END:
         /* Some shells give this mark twice, or for an empty line. That ends no command. */
-        if(p->command_running) ++p->command_count;
+        if(p->command_running) { ++p->command_count; mark_line_above(p,KM_LINE_OUTPUT_ABOVE); }
         p->command_end=km_time(); p->command_running=false; p->command_status=value; command_event(p,"pane-command-finished"); break;
     case KM_VT_MODES: {
         bool wanted=(p->screen->mode&KM_MODE_THEME_UPDATES)!=0;

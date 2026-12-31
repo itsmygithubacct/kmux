@@ -38,7 +38,10 @@ static void join(Target *t, KmGrid *g, unsigned row, unsigned width) {
     line_touch(line);
     if(taken<from->used) { line_cut(from,taken,from->used-taken); --lines; } /* it is the last one looked at */
     else if(!wrapped) line->flags&=(uint16_t)~KM_LINE_WRAPPED;
-    for(unsigned y=row+1;y<row+1+lines;++y) { line_free(grid_line(g,y)); grid_line(g,y)->flags=KM_LINE_DEAD; }
+    for(unsigned y=row+1;y<row+1+lines;++y) {
+        line->flags|=grid_line(g,y)->flags&(KM_LINE_OUTPUT_BELOW|KM_LINE_OUTPUT_ABOVE);
+        line_free(grid_line(g,y)); grid_line(g,y)->flags=KM_LINE_DEAD;
+    }
     unsigned to=(unsigned)t->count-1;
     if(g->scrolled>to+lines) g->scrolled-=lines; else if(g->scrolled>to) g->scrolled=to;
 }

@@ -499,31 +499,38 @@ static char *history_all_bytes(const View *v) {
 /* What the last command wrote, or has written so far, from the marks of its shell (OSC 133): from the cell start to the one
  * before end. Rows count from the oldest line. cut: the start is no longer there. False if there is no such text. */
 typedef struct { unsigned row,col; } Cell;
+static unsigned line_after(const KmGrid *grid, unsigned row, unsigned last) {
+    while(row<last && km_grid_line_flags(grid,row)&KM_LINE_WRAPPED) ++row;
+    return row<last?row+1:last;
+}
 static bool command_output(const KmPane *pane, Cell *start, Cell *end, bool *cut) {
     enum { STOPS=KM_LINE_PROMPT|KM_LINE_SECOND_PROMPT|KM_LINE_OUTPUT_END };
     const KmScreen *s=pane->screen; const KmGrid *grid=s->grid; unsigned row=km_grid_history(grid)+s->cy;
     if(s->saved_grid || (!pane->command_running && !pane->command_end)) return false;
     *cut=false; *start=(Cell){0}; *end=(Cell){row,s->cx};
     if(!pane->command_running) {
-        while(!(km_grid_line_flags(grid,row)&(KM_LINE_OUTPUT_END|KM_LINE_OUTPUT))) if(!row--) return false;
-        KmLineMarks m=km_grid_line_marks(grid,row);
+        enum { ENDS=KM_LINE_OUTPUT_END|KM_LINE_OUTPUT_ABOVE, STARTS=KM_LINE_OUTPUT|KM_LINE_OUTPUT_BELOW };
+        while(!(km_grid_line_flags(grid,row)&(ENDS|STARTS))) if(!row--) return false;
+        KmLineMarks m=km_grid_line_marks(grid,row); unsigned flags=km_grid_line_flags(grid,row);
         /* A prompt that starts in the same line takes the place of the other marks. */
-        if(km_grid_line_flags(grid,row)&KM_LINE_OUTPUT_END) *end=(Cell){row,m.output_end?m.output_end:m.prompt};
+        if(flags&KM_LINE_OUTPUT_ABOVE) *end=(Cell){line_after(grid,row,end->row),0};
+        else if(flags&KM_LINE_OUTPUT_END) *end=(Cell){row,m.output_end?m.output_end:m.prompt};
         /* A resize lost the end, as it does if text of the command wrapped into that line. Then this ends at the cursor, and
          * not with what an earlier command wrote. */
-        else row=end->row;
+        row=end->row;
     }
     for(;;--row) {
         unsigned flags=km_grid_line_flags(grid,row);
+        if(row<end->row && flags&KM_LINE_OUTPUT_BELOW) { *start=(Cell){line_after(grid,row,end->row),0}; break; }
         if(flags&KM_LINE_OUTPUT) {
             unsigned col=km_grid_line_marks(grid,row).output;
             if(row<end->row || col<=end->col) { *start=(Cell){row,col}; break; }
         }
         /* A program that clears the first line of its output takes the mark away. Then the output starts after the prompt. */
-        if(row<end->row && flags&STOPS) {
-            while(row<end->row && km_grid_line_flags(grid,row)&KM_LINE_WRAPPED) ++row;
-            *start=(Cell){row+1,0}; break;
-        }
+        if(row<end->row && flags&STOPS) { *start=(Cell){line_after(grid,row,end->row),0}; break; }
+        /* The same if the prompt has no mark: it is what follows the output of the command before. */
+        unsigned prompt=flags&KM_LINE_OUTPUT_ABOVE?line_after(grid,row,end->row):end->row;
+        if(prompt<end->row) { *start=(Cell){line_after(grid,prompt,end->row),0}; break; }
         if(!row) { *cut=true; break; }
     }
     return start->row<end->row || (start->row==end->row && start->col<end->col);

@@ -9572,6 +9572,16 @@ set\-environment \-g PROMPT_COMMAND "printf \e
 A
 .Pa \[ti]/.bashrc
 that sets one of the two itself takes the place of that line.
+.Pp
+fish marks its commands without help.
+zsh does it with these lines in
+.Pa \[ti]/.zshrc :
+.Bd -literal -offset indent
+precmd_functions=(marks_end $precmd_functions)
+preexec_functions+=(marks_start)
+marks_end() { print -n "\ee]133;D;$?\ea\ee]133;A\ea" }
+marks_start() { print -n '\ee]133;C\ea' }
+.Ed
 .Sh SEE ALSO
 .Xr tmux 1 ,
 .Xr pty 4

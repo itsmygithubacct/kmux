@@ -15,7 +15,10 @@ enum { KM_LINE_WRAPPED=1,        /* continues on the next line */
        KM_LINE_DEAD=4,           /* never seen from outside */
        KM_LINE_PROMPT=8, KM_LINE_OUTPUT=16, /* OSC 133 marks: a prompt or output starts here */
        KM_LINE_SECOND_PROMPT=32, KM_LINE_COMMAND=64, KM_LINE_OUTPUT_END=128,
-       KM_LINE_LINK=256 };       /* has held a hyperlink */
+       KM_LINE_LINK=256,         /* has held a hyperlink */
+       /* The output of a command starts, or ended, where the line after this one starts. Only kmux has these. A shell that
+        * clears the line of its prompt takes the marks above away, but not these. In a wrapped line they are in any part. */
+       KM_LINE_OUTPUT_BELOW=512, KM_LINE_OUTPUT_ABOVE=1024 };
 enum { KM_LINE_MARKS=KM_LINE_PROMPT|KM_LINE_OUTPUT|KM_LINE_SECOND_PROMPT|KM_LINE_COMMAND|KM_LINE_OUTPUT_END };
 /* The columns of the OSC 133 marks, and the exit status of the command that ended. */
 typedef struct { uint16_t prompt,command,output,output_end; uint8_t status; } KmLineMarks;

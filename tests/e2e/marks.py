@@ -83,6 +83,19 @@ def raw(s):
     s.write(f"q\r\n{C}before\r\n\033[?1049h"); s.same("full screen", s.range(), "[] []"); s.same("runs", s.get("#{pane_command_running}"), "1")
     s.write(f"\033[?1049l{D}{A}$ "); s.same("after it", s.output(), "before\n")
     s.write(f"\r\n  $ {C}same line\r\n{D}{A}$ "); s.same("output in the line of the prompt", s.output(), "same line\n"); s.same("its start", s.get(START).split(".")[1:], ["4"])
+def cleared(s):
+    """zsh marks its prompt, then clears from there on and draws it. That takes the marks of this line away."""
+    p = f"{A}\r\033[0m\033[J% "; s.write(f"\033[H\033[2J{p}")
+    s.write(f"x\r\n{C}out\r\n{D}{p}"); s.same("one line", (s.range(), s.output()), ("[1] [1]", "out\n"))
+    s.write(f"true\r\n{C}{D}{p}"); s.same("nothing", s.range(), "[] []"); s.same("both count", s.get("#{pane_command_count}"), "2")
+    s.write(f"y\r\n{C}no end{D}\r\n{p}"); s.same("no newline", s.output(), "no end\n")
+    s.write("c" * 90 + f"\r\n{C}" + "w" * 45 + f"\r\nlast\r\n{D}{p}")
+    for cols in (40, 30, 60, 100, 20, 40): s.run("resize-window", "-x", str(cols), "-y", "10"); s.same(f"{cols} columns", s.output(), "w" * 45 + "\nlast\n")
+    s.write(f"true\r\n{C}{D}{p}")
+    for cols in (20, 100, 40): s.run("resize-window", "-x", str(cols), "-y", "10"); s.same(f"nothing, {cols} columns", s.range(), "[] []")
+    s.write(f"sleep\r\n{C}"); s.same("runs, nothing yet", s.range(), "[] []"); s.write("now\r\n"); s.same("runs", s.output(), "now\n"); s.write(f"{D}{p}"); s.same("has run", s.output(), "now\n")
+    s.write(f"\033[A\033[2K\033[A\033[2K% z\r\n{C}rest\r\n{D}{p}"); s.same("after lines that a program wiped", s.output(), "rest\n")
+    s.write(f"clear\r\n{C}\033[H\033[2J{D}{p}"); s.same("clear", s.range(), "[] []"); s.write(f"e\r\n{C}new\r\n{D}{p}"); s.same("after clear", s.output(), "new\n")
 def columns(s):
     s.write("\033[H\033[2J0123456789\r\nabcdefghij\r\nxyz"); cap = lambda *a: s.run("capture-pane", "-p", *a)
     s.same("columns", cap("-S", "0.2", "-E", "1.4"), "23456789\nabcd\n"); s.same("one line", cap("-S", "1.3", "-E", "1.6"), "def\n"); s.same("nothing", cap("-S", "1.6", "-E", "1.3"), "\n")
@@ -106,7 +119,7 @@ def main():
         if f.read().strip() != "BashOS-Disposable": sys.exit("marks.py: only in the test VM")
     tmux, kmux = sys.argv[1:3]; root = tempfile.mkdtemp(prefix="marks.")
     cases = {"shell": (shell, lambda f: Server(kmux, f, BASH)), "lines": (lines, lambda f: Server(kmux, f, BASH)), "limited": (limited, lambda f: Limited(kmux, f, BASH)),
-             "raw": (raw, lambda f: Raw(kmux, f)), "columns": (columns, lambda f: Raw(kmux, f)), "manual": (manual, lambda f: Server(kmux, f, "exec sleep 1000", env={})), "version": (version, lambda f: Raw(kmux, f)), "reference": (reference, lambda f: Raw(tmux, f))}
+             "raw": (raw, lambda f: Raw(kmux, f)), "cleared": (cleared, lambda f: Raw(kmux, f)), "columns": (columns, lambda f: Raw(kmux, f)), "manual": (manual, lambda f: Server(kmux, f, "exec sleep 1000", env={})), "version": (version, lambda f: Raw(kmux, f)), "reference": (reference, lambda f: Raw(tmux, f))}
     def one(name):
         run, make = cases[name]; s = make(f"{root}/{name}")
         try: run(s)
